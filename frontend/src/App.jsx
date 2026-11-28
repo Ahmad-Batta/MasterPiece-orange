@@ -4,7 +4,6 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { useTranslation } from 'react-i18next';
 import { MotionConfig } from 'motion/react';
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'));
-const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const AdminOverviewPage = lazy(() => import('./pages/AdminOverviewPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const AdminCompaniesPage = lazy(() => import('./pages/AdminCompaniesPage'));
@@ -26,6 +25,7 @@ const CompanyJobsPage = lazy(() => import('./pages/CompanyJobsPage'));
 const CompanyProfilePage = lazy(() => import('./pages/CompanyProfilePage'));
 const CompanyApplicantsPage = lazy(() => import('./pages/CompanyApplicantsPage'));
 const CompanySettingsPage = lazy(() => import('./pages/CompanySettingsPage'));
+const CompanyOverviewPage = lazy(() => import('./pages/CompanyOverviewPage'));
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import DashboardLayout from './layouts/DashboardLayout';
@@ -72,11 +72,14 @@ function ApplicationRoutes() {
           <Route path="applications" element={<SeekerApplicationsPage />} />
           <Route path="settings" element={<SeekerSettingsPage />} />
         </Route>
-        <Route path="/company/dashboard" element={<ProtectedRoute role="company"><DashboardPage role="company" /></ProtectedRoute>} />
-        <Route path="/company/jobs" element={<ProtectedRoute role="company"><CompanyJobsPage /></ProtectedRoute>} />
-        <Route path="/company/profile" element={<ProtectedRoute role="company"><CompanyProfilePage /></ProtectedRoute>} />
-        <Route path="/company/applicants" element={<ProtectedRoute role="company"><CompanyApplicantsPage /></ProtectedRoute>} />
-        <Route path="/company/settings" element={<ProtectedRoute role="company"><CompanySettingsPage /></ProtectedRoute>} />
+        <Route path="/company" element={<ProtectedRoute role="company"><DashboardLayout /></ProtectedRoute>}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<CompanyOverviewPage />} />
+          <Route path="jobs" element={<CompanyJobsPage />} />
+          <Route path="profile" element={<CompanyProfilePage />} />
+          <Route path="applicants" element={<CompanyApplicantsPage />} />
+          <Route path="settings" element={<CompanySettingsPage />} />
+        </Route>
         <Route path="/payments/success" element={<PaymentReturn status="returned" />} />
         <Route path="/payments/cancelled" element={<PaymentReturn status="cancelled" />} />
         <Route path="/admin" element={<ProtectedRoute role="admin"><DashboardLayout /></ProtectedRoute>}>

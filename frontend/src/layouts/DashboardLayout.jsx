@@ -31,6 +31,14 @@ const seekerNavigation = [
   { to: '/seeker/settings', key: 'settings', Icon: Settings2 },
 ];
 
+const companyNavigation = [
+  { to: '/company/dashboard', key: 'overview', Icon: LayoutDashboard, end: true },
+  { to: '/company/profile', key: 'profile', Icon: Building2 },
+  { to: '/company/jobs', key: 'jobs', Icon: BriefcaseBusiness },
+  { to: '/company/applicants', key: 'applicants', Icon: Users },
+  { to: '/company/settings', key: 'settings', Icon: Settings2 },
+];
+
 function responsePayload(response) {
   return response?.data?.data ?? {};
 }
@@ -181,33 +189,34 @@ export default function DashboardLayout() {
   const { t } = useTranslation();
   const { role, user, logout } = useAuth();
   const isSeeker = role === 'seeker';
+  const isCompany = role === 'company';
   const { notify } = useToast();
   const navigate = useNavigate();
   const preferences = useAdminPreferences();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [pendingVerifications, setPendingVerifications] = useState(0);
   const [profile, setProfile] = useState(null);
-  const [profileLoading, setProfileLoading] = useState(isSeeker);
+  const [profileLoading, setProfileLoading] = useState(isSeeker || isCompany);
   const [profileError, setProfileError] = useState(false);
   const [resumeDraft, setResumeDraft] = useState(null);
-  const displayName = profile?.name || user?.name || user?.username || user?.email || '';
-  const imageUrl = profile?.image_url || user?.image_url;
+  const displayName = profile?.name || profile?.company_name || user?.name || user?.username || user?.email || '';
+  const imageUrl = profile?.image_url || profile?.logo_url || user?.image_url;
 
   const reloadProfile = useCallback(async (signal) => {
     setProfileLoading(true);
     setProfileError(false);
     try {
-      const response = await api.get('/seeker/profile', { signal });
+      const response = await api.get(isCompany ? '/company/profile' : '/seeker/profile', { signal });
       if (!signal?.aborted) setProfile(getApiData(response));
     } catch (error) {
       if (!signal?.aborted && error.code !== 'ERR_CANCELED') setProfileError(true);
     } finally {
       if (!signal?.aborted) setProfileLoading(false);
     }
-  }, []);
+  }, [isCompany]);
 
   useEffect(() => {
-    if (!isSeeker) return undefined;
+    if (!isSeeker && !isCompany) return undefined;
     let controller;
     const refresh = () => {
       controller?.abort();
@@ -221,7 +230,7 @@ export default function DashboardLayout() {
       controller.abort();
       events.forEach((event) => window.removeEventListener(event, refresh));
     };
-  }, [isSeeker, reloadProfile]);
+  }, [isSeeker, isCompany, reloadProfile]);
 
   const loadPendingVerifications = useCallback(async (signal) => {
     try {
@@ -263,18 +272,18 @@ export default function DashboardLayout() {
     <div className="min-h-screen bg-[#FAF9F5] lg:flex">
       <aside className="border-b border-[#E5E2DC] bg-white lg:fixed lg:inset-y-0 lg:start-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-b-0 lg:border-e">
         <div className="flex items-center gap-3 px-4 py-3 lg:px-6 lg:py-6">
-          {isSeeker
+          {isSeeker || isCompany
             ? <ProfileAvatar src={imageUrl} name={displayName} className="h-9 w-9 text-xs" />
             : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2B362E] text-xs font-semibold text-white" aria-hidden="true">CH</span>}
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[#2B362E]">{t('nav.brand')}</p>
-            <p className="mt-0.5 text-[10px] font-medium tracking-wide text-[#A37E5E]">{t(isSeeker ? 'seeker.workspace' : 'admin.shell.label')}</p>
+            <p className="mt-0.5 text-[10px] font-medium tracking-wide text-[#A37E5E]">{t(isSeeker ? 'seeker.workspace' : isCompany ? 'companyOverview.workspace' : 'admin.shell.label')}</p>
           </div>
-          {!isSeeker && <ShieldCheck className="ms-auto h-4 w-4 shrink-0 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />}
+          {!isSeeker && !isCompany && <ShieldCheck className="ms-auto h-4 w-4 shrink-0 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />}
         </div>
 
-        <nav className="flex gap-2 overflow-x-auto px-4 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:px-4 lg:py-4" aria-label={t(isSeeker ? 'seeker.navigationLabel' : 'admin.shell.navigation')}>
-          {(isSeeker ? seekerNavigation : adminNavigation).map(({ to, key, Icon, end }) => (
+        <nav className="flex gap-2 overflow-x-auto px-4 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:px-4 lg:py-4" aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
+          {(isSeeker ? seekerNavigation : isCompany ? companyNavigation : adminNavigation).map(({ to, key, Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -282,15 +291,15 @@ export default function DashboardLayout() {
               className={({ isActive }) => `inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 lg:w-full ${isActive ? 'bg-[#2B362E] text-white' : 'text-[#1C221E] hover:bg-[#FAF9F5]'}`}
             >
               <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              {t(`${isSeeker ? 'seeker' : 'admin'}.navigation.${key}`)}
-              {key === 'companies' && preferences.showPendingVerificationBadge && pendingVerifications > 0 && (
+              {t(isCompany ? `companyOverview.navigation.${key}` : `${isSeeker ? 'seeker' : 'admin'}.navigation.${key}`)}
+              {!isCompany && key === 'companies' && preferences.showPendingVerificationBadge && pendingVerifications > 0 && (
                 <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#8E6B4D]" aria-label={t('admin.navigation.pendingVerifications', { count: pendingVerifications })}>
                   {pendingVerifications > 99 ? '99+' : pendingVerifications}
                 </span>
               )}
             </NavLink>
           ))}
-          {isSeeker ? <button type="button" className="button-secondary shrink-0 lg:mt-auto lg:w-full" onClick={openBilling}>
+          {isSeeker || isCompany ? <button type="button" className="button-secondary shrink-0 lg:mt-auto lg:w-full" onClick={openBilling}>
             <CreditCard className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('billing.title')}
           </button> : <div className="mt-auto hidden border-t border-[#E5E2DC] pt-4 lg:block">
             <p className="px-3 text-[10px] leading-relaxed text-[#1C221E]/60">{t('admin.shell.sidebarNote')}</p>
@@ -302,11 +311,11 @@ export default function DashboardLayout() {
         <header className="sticky top-0 z-20 border-b border-[#E5E2DC] bg-white/95 backdrop-blur">
           <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
-              {isSeeker && <ProfileAvatar src={imageUrl} name={displayName} className="h-8 w-8 text-xs" />}
+              {(isSeeker || isCompany) && <ProfileAvatar src={imageUrl} name={displayName} className="h-8 w-8 text-xs" />}
               <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-[#2B362E]" dir="auto">{displayName}</p>
               <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#E5E2DC] bg-[#FAF9F5] px-2 py-0.5 text-[10px] font-medium text-[#2B362E]">
-                {isSeeker ? t('admin.usersCompanies.roles.seeker') : <><ShieldCheck className="h-3 w-3 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />{t('admin.shell.roleBadge')}</>}
+                {isSeeker ? t('admin.usersCompanies.roles.seeker') : isCompany ? t('admin.usersCompanies.roles.company') : <><ShieldCheck className="h-3 w-3 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />{t('admin.shell.roleBadge')}</>}
               </span>
               </div>
             </div>
