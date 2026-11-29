@@ -120,12 +120,7 @@ export default function SeekerOverviewPage() {
             <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
               {matches.map(({ job, match_percentage }) => <JobCard key={job.id} job={job} matchPercentage={match_percentage} />)}
             </div>
-            <PaginationBar page={page} lastPage={recommendations?.pagination?.last_page ?? 1} onChange={setPage}
-              labels={{
-                page: (current, total) => t('seeker.pagination.page', { current, total }),
-                previous: t('seeker.pagination.previous'), previousPage: t('seeker.pagination.previous'),
-                next: t('seeker.pagination.next'), nextPage: t('seeker.pagination.next'),
-              }} />
+            <PaginationBar page={page} lastPage={recommendations?.pagination?.last_page ?? 1} onChange={setPage} />
           </> : <div className="surface-card flex flex-col items-center gap-4 text-center">
             <IconBadge icon={Sparkles} tone="bronze" large />
             <p className="text-sm leading-relaxed">{t('seeker.overview.noRecommendations')}</p>

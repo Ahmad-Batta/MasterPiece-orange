@@ -175,11 +175,7 @@ function BillingPanel({ request, onClose }) {
                 </li>)}
               </ul> : <p className="text-sm">{t('billing.noHistory')}</p>}
           <PaginationBar page={page} lastPage={history?.pagination?.last_page ?? 1} onChange={setPage}
-            disabled={historyLoading || Boolean(busy)} labels={{
-              page: (current, total) => t('seeker.pagination.page', { current, total }),
-              previous: t('seeker.pagination.previous'), previousPage: t('seeker.pagination.previous'),
-              next: t('seeker.pagination.next'), nextPage: t('seeker.pagination.next'),
-            }} />
+            disabled={historyLoading || Boolean(busy)} />
         </section>
       </section>
     </ModalShell>

@@ -134,18 +134,24 @@ class CandidateController extends Controller
 
         return ApiResponse::success([
             'items' => $items,
-            'pagination' => ['current_page' => $matches->currentPage(), 'last_page' => $matches->lastPage(), 'total' => $matches->total()],
+            'pagination' => ['current_page' => $matches->currentPage(), 'last_page' => $matches->lastPage(), 'per_page' => $matches->perPage(), 'total' => $matches->total()],
         ]);
     }
 
     public function applications(Request $request): JsonResponse
     {
-        $applications = $this->candidateService->applications($request->user());
+        $filters = $request->validate([
+            'status' => ['sometimes', 'string', 'max:50'],
+            'job_post_ids' => ['sometimes', 'array', 'min:1', 'max:15'],
+            'job_post_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ]);
+        $applications = $this->candidateService->applications($request->user(), $filters);
         $items = $applications->getCollection()->map(fn ($application) => (new ApplicationResource($application))->resolve())->all();
 
         return ApiResponse::success([
             'items' => $items,
-            'pagination' => ['current_page' => $applications->currentPage(), 'last_page' => $applications->lastPage(), 'total' => $applications->total()],
+            'pagination' => ['current_page' => $applications->currentPage(), 'last_page' => $applications->lastPage(), 'per_page' => $applications->perPage(), 'total' => $applications->total()],
+            ...(! isset($filters['job_post_ids']) ? ['summary' => $this->candidateService->applicationSummary($request->user())] : []),
         ]);
     }
 }

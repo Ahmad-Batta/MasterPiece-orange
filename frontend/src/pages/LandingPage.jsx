@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, BriefcaseBusiness, CalendarCheck2, CheckCircle2, FileText, MapPin, Quote, Search, SlidersHorizontal, Sparkles, Target } from 'lucide-react';
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import { Link } from 'react-router-dom';
@@ -9,6 +9,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import api from '../api/axios';
 import JobCardSkeleton from '../components/JobCardSkeleton';
 import Footer from '../components/Footer';
+import PaginationBar from '../components/PaginationBar';
+import { getApiData, getApiItems } from '../utils/apiResponse';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -66,14 +68,6 @@ function categoryName(job) {
   return category?.name || category?.title || job.category_name || job.academic_major_requirement || job.academic_major || '';
 }
 
-function jobSearchText(job) {
-  const company = typeof job.company === 'string' ? job.company : job.company?.name;
-  return [job.title, job.description, company, job.company_name, job.location, categoryName(job), job.academic_major_requirement]
-    .filter(Boolean)
-    .join(' ')
-    .toLocaleLowerCase();
-}
-
 function formatMoney(value, currency, language) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return '';
@@ -94,22 +88,6 @@ function salaryLabel(job, language, t) {
   const maximum = formatMoney(job.salary_max, job.currency, language);
   if (minimum && maximum) return `${minimum} – ${maximum}`;
   return minimum || maximum || t('jobs.salaryMissing');
-}
-
-function matchesCategory(job, categoryFilter, categories) {
-  if (!categoryFilter) return true;
-  const name = categoryName(job).toLocaleLowerCase();
-  const categoryId = job.category_id ?? (typeof job.category === 'object' ? job.category?.id : null);
-
-  if (categoryFilter.startsWith('api:')) {
-    const id = categoryFilter.slice(4);
-    if (categoryId != null) return String(categoryId) === id;
-    const selected = categories.find((category) => String(category.id) === id)?.name?.toLocaleLowerCase();
-    return selected ? name.includes(selected) : false;
-  }
-
-  const selectedFilter = specializationFilters.find((filter) => `pill:${filter.key}` === categoryFilter);
-  return selectedFilter ? selectedFilter.searchTerms.some((term) => name.includes(term)) : true;
 }
 
 function JobListingCard({ job, session, t, language }) {
@@ -166,6 +144,9 @@ export default function LandingPage() {
   const jobsRef = useRef(null);
   const marqueeControls = useAnimationControls();
   const [jobs, setJobs] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ last_page: 1, total: 0 });
+  const [attempt, setAttempt] = useState(0);
   const [categories, setCategories] = useState([]);
   const [plansByRole, setPlansByRole] = useState({ seeker: [], company: [] });
   const [pricingRole, setPricingRole] = useState('seeker');
@@ -176,22 +157,31 @@ export default function LandingPage() {
   const [selectedPill, setSelectedPill] = useState(null);
   const [activeFilters, setActiveFilters] = useState({ keyword: '', category: '' });
 
-  const loadJobs = useCallback(async (signal) => {
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
     setLoading(true);
     setLoadError(false);
-    try {
-      const { data } = await api.get('/jobs', { signal });
-      setJobs(responseItems(data));
-    } catch (error) {
+    const { keyword: search, category } = activeFilters;
+    const categoryTerms = specializationFilters.find(({ key }) => category === `pill:${key}`)?.searchTerms;
+    api.get('/jobs', { signal, params: {
+      page, keyword: search || undefined,
+      category_id: category.startsWith('api:') ? category.slice(4) : undefined,
+      category_terms: categoryTerms,
+    } }).then((response) => {
+      if (signal.aborted) return;
+      const payload = getApiData(response);
+      setJobs(getApiItems(payload));
+      setPagination(payload.pagination);
+      if (page > payload.pagination.last_page) setPage(payload.pagination.last_page);
+    }).catch((error) => {
       if (error.code !== 'ERR_CANCELED') setLoadError(true);
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, []);
+    }).finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [activeFilters, page, attempt]);
 
   useEffect(() => {
     const controller = new AbortController();
-    loadJobs(controller.signal);
     api.get('/categories', { signal: controller.signal })
       .then(({ data }) => {
         const availableCategories = responseItems(data).map((category) => ({
@@ -204,7 +194,7 @@ export default function LandingPage() {
         if (error.code !== 'ERR_CANCELED') setCategories([]);
       });
     return () => controller.abort();
-  }, [loadJobs]);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -296,11 +286,6 @@ export default function LandingPage() {
     return () => context.revert();
   }, [isArabic]);
 
-  const filteredJobs = useMemo(() => jobs.filter((job) => {
-    const queryMatches = !activeFilters.keyword || jobSearchText(job).includes(activeFilters.keyword.toLocaleLowerCase());
-    return queryMatches && matchesCategory(job, activeFilters.category, categories);
-  }), [activeFilters, categories, jobs]);
-
   const fallbackCategories = [
     { key: 'engineering', name: t('hero.filterEngineering') },
     { key: 'it', name: t('hero.filterIt') },
@@ -319,6 +304,7 @@ export default function LandingPage() {
   const submitSearch = (event) => {
     event.preventDefault();
     setSelectedPill(null);
+    setPage(1);
     setActiveFilters({ keyword: keyword.trim(), category: categoryQuery });
     scrollToJobs();
   };
@@ -327,12 +313,13 @@ export default function LandingPage() {
     const nextCategory = filterKey ? `pill:${filterKey}` : '';
     setSelectedPill(filterKey);
     setCategoryQuery('');
+    setPage(1);
     setActiveFilters({ keyword: keyword.trim(), category: nextCategory });
     scrollToJobs();
   };
 
-  const retryJobs = () => loadJobs();
-  const countLabel = new Intl.NumberFormat(i18n.language === 'ar' ? 'ar-JO' : 'en-US').format(filteredJobs.length);
+  const retryJobs = () => setAttempt((value) => value + 1);
+  const countLabel = new Intl.NumberFormat(i18n.language === 'ar' ? 'ar-JO' : 'en-US').format(pagination.total);
   const rolePlans = plansByRole[pricingRole] || [];
   const proPlan = rolePlans.find((plan) => `${plan.slug || ''} ${plan.name || ''}`.toLocaleLowerCase().includes('pro')) || rolePlans[0];
   const pricingCards = [
@@ -514,16 +501,19 @@ export default function LandingPage() {
               <p className="max-w-prose text-sm leading-relaxed text-[#1C221E]">{t('jobs.loadErrorBody')}</p>
               <button className="button-primary" type="button" onClick={retryJobs}>{t('jobs.retry')}</button>
             </div>
-          ) : filteredJobs.length === 0 ? (
+          ) : jobs.length === 0 ? (
             <div className="surface-card flex flex-col items-center gap-4 text-center">
               <Search className="h-8 w-8 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />
               <h3 className="text-base font-semibold text-[#2B362E]">{t(activeFilters.keyword || activeFilters.category ? 'jobs.filteredEmptyTitle' : 'jobs.emptyTitle')}</h3>
               <p className="max-w-prose text-sm leading-relaxed text-[#1C221E]">{t(activeFilters.keyword || activeFilters.category ? 'jobs.filteredEmptyBody' : 'jobs.emptyBody')}</p>
-              {(activeFilters.keyword || activeFilters.category) && <button className="button-primary" type="button" onClick={() => { setKeyword(''); setCategoryQuery(''); setSelectedPill(null); setActiveFilters({ keyword: '', category: '' }); }}>{t('jobs.clearFilters')}</button>}
+              {(activeFilters.keyword || activeFilters.category) && <button className="button-primary" type="button" onClick={() => { setKeyword(''); setCategoryQuery(''); setSelectedPill(null); setPage(1); setActiveFilters({ keyword: '', category: '' }); }}>{t('jobs.clearFilters')}</button>}
             </div>
           ) : (
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {filteredJobs.map((job) => <div key={job.id} className="gsap-reveal"><JobListingCard job={job} session={session} t={t} language={i18n.language} /></div>)}
+            <div className="space-y-6">
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {jobs.map((job) => <JobListingCard key={job.id} job={job} session={session} t={t} language={i18n.language} />)}
+              </div>
+              <PaginationBar page={page} lastPage={pagination.last_page} onChange={(next) => { setPage(next); scrollToJobs(); }} />
             </div>
           )}
         </div>

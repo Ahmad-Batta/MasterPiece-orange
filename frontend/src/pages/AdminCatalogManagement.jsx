@@ -55,7 +55,7 @@ function CategoryModal({ mode, category, isSaving, errors, onClose, onSubmit, t 
   );
 }
 
-function CatalogEntityModal({ kind, mode, record, categories, companies, onClose, onSubmit, t }) {
+function CatalogEntityModal({ kind, mode, record, categories, onClose, onSubmit, t }) {
   const isStandardJob = kind === 'standardJob';
   const isEditing = mode === 'edit';
   const [values, setValues] = useState(() => ({
@@ -72,8 +72,40 @@ function CatalogEntityModal({ kind, mode, record, categories, companies, onClose
   }));
   const [errors, setErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
+  const [companyPage, setCompanyPage] = useState(1);
+  const [companyLastPage, setCompanyLastPage] = useState(1);
+  const [companies, setCompanies] = useState([]);
+  const [companyLoading, setCompanyLoading] = useState(isStandardJob);
+  const [companyError, setCompanyError] = useState(false);
+  const [companyAttempt, setCompanyAttempt] = useState(0);
+  const [selectedCompany, setSelectedCompany] = useState(() => {
+    const id = record?.company_id ?? record?.company?.id;
+    const name = typeof record?.company === 'string' ? record.company : record?.company?.name;
+    return id ? { id, label: name || record.company_name || String(id) } : null;
+  });
+
+  useEffect(() => {
+    if (!isStandardJob) return undefined;
+    const controller = new AbortController();
+    setCompanyLoading(true);
+    setCompanyError(false);
+    api.get('/admin/users', { params: { role: 'company', page: companyPage, per_page: 25 }, signal: controller.signal })
+      .then(({ data }) => {
+        setCompanies(getApiItems(data?.data).map((company) => ({ id: company.id, label: company.company_profile?.company_name || company.name })));
+        const last = data?.data?.pagination?.last_page ?? 1;
+        setCompanyLastPage(last);
+        if (companyPage > last) setCompanyPage(last);
+      })
+      .catch((error) => { if (error.code !== 'ERR_CANCELED') setCompanyError(true); })
+      .finally(() => { if (!controller.signal.aborted) setCompanyLoading(false); });
+    return () => controller.abort();
+  }, [isStandardJob, companyPage, companyAttempt]);
+
+  const companyOptions = selectedCompany && !companies.some(({ id }) => String(id) === String(selectedCompany.id))
+    ? [selectedCompany, ...companies] : companies;
 
   const setField = (field) => (event) => {
+    if (field === 'company_id') setSelectedCompany(companyOptions.find(({ id }) => String(id) === event.target.value) ?? null);
     setValues((current) => ({ ...current, [field]: event.target.value }));
     setErrors((current) => ({ ...current, [field]: '' }));
   };
@@ -111,7 +143,7 @@ function CatalogEntityModal({ kind, mode, record, categories, companies, onClose
   const select = (name, label, options, placeholder) => (
     <label className="block text-xs font-medium text-[#1C221E]" htmlFor={`catalog-${name}`}>
       {label}<span aria-hidden="true"> *</span>
-      <select id={`catalog-${name}`} className={`${inputClass} mt-1 ${errors[name] ? 'border-[#B91C1C] focus:border-[#B91C1C] focus-visible:ring-[#B91C1C]' : ''}`} value={values[name]} onChange={setField(name)} disabled={isSaving} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `catalog-${name}-error` : undefined}>
+      <select id={`catalog-${name}`} className={`${inputClass} mt-1 ${errors[name] ? 'border-[#B91C1C] focus:border-[#B91C1C] focus-visible:ring-[#B91C1C]' : ''}`} value={values[name]} onChange={setField(name)} disabled={isSaving || (name === 'company_id' && companyLoading)} aria-invalid={Boolean(errors[name])} aria-describedby={errors[name] ? `catalog-${name}-error` : undefined}>
         <option value="">{placeholder}</option>
         {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
       </select>
@@ -127,7 +159,12 @@ function CatalogEntityModal({ kind, mode, record, categories, companies, onClose
           <button className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#2B362E] transition-colors hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" type="button" onClick={onClose} disabled={isSaving} aria-label={t('common.close')}><X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></button>
         </div>
         <form className="mt-5 space-y-4" onSubmit={submit} noValidate>
-          {isStandardJob && select('company_id', t('admin.catalog.forms.company'), companies, t('admin.catalog.forms.selectCompany'))}
+          {isStandardJob && <div className="min-w-0 space-y-2">
+            {select('company_id', t('admin.catalog.forms.company'), companyOptions, t('admin.catalog.forms.selectCompany'))}
+            {companyError && <button type="button" className={actionClass} onClick={() => setCompanyAttempt((value) => value + 1)}>{t('admin.catalog.retry')}</button>}
+            <PaginationBar page={companyPage} lastPage={companyLastPage} onChange={setCompanyPage}
+              disabled={companyLoading || isSaving} label={t('common.pagination.options')} />
+          </div>}
           {!isStandardJob && <div className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-2 text-xs text-[#1C221E]"><span className="font-medium">{t('admin.catalog.forms.company')}: </span>{record?.company?.name || record?.company_name || t('admin.catalog.jobs.companyUnknown')}<span className="mt-1 block text-[10px] text-[#1C221E]/65">{t('admin.catalog.jobs.companyReadOnly')}</span></div>}
           {select('category_id', t('admin.catalog.forms.category'), categories, t('admin.catalog.forms.selectCategory'))}
           {input('title', t('admin.catalog.forms.title'), { required: true, placeholder: t('admin.catalog.forms.titlePlaceholder') })}
@@ -161,7 +198,7 @@ function StandardJobsList({ jobs, onEdit, onDelete, onCreate, page, lastPage, on
   if (jobs.length === 0) {
     return <div className="flex flex-col items-center gap-4 rounded-xl border border-[#E5E2DC] bg-[#FAF9F5] p-8 text-center"><BriefcaseBusiness className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><h2 className="text-sm font-semibold text-[#2B362E]">{t('admin.catalog.standardJobs.emptyTitle')}</h2><p className="max-w-prose text-xs leading-relaxed text-[#4A544D]">{t('admin.catalog.standardJobs.emptyBody')}</p><button className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#2B362E] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2" type="button" onClick={onCreate}><Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('admin.catalog.standardJobs.add')}</button></div>;
   }
-  return <div className="space-y-3">{jobs.map((job) => <article key={job.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5E2DC] bg-white p-6"><div className="min-w-0 flex-1"><h2 className="text-sm font-semibold text-[#1C221E]" dir="auto">{job.title}</h2><p className="mt-1 text-xs text-[#4A544D]" dir="auto">{job.company || t('admin.catalog.jobs.companyUnknown')} · {job.category || t('admin.catalog.jobs.categoryUnknown')} · {job.location || t('admin.catalog.jobs.locationUnknown')} · {job.job_type || t('admin.catalog.jobs.typeUnknown')}</p><p className="mt-1 text-[10px] text-[#7A827C]">#{job.id}</p></div><div className="flex items-center gap-2"><button className={actionClass} type="button" onClick={() => onEdit(job)}><Edit3 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.edit')}</button><button className={actionClass} type="button" onClick={() => onDelete(job)}><Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.delete')}</button></div></article>)}<PaginationBar page={page} lastPage={lastPage} onChange={onPageChange} labels={{ page: (current, total) => t('admin.catalog.page', { current, total }), previous: t('admin.catalog.previous'), next: t('admin.catalog.next'), previousPage: t('admin.catalog.previousPage'), nextPage: t('admin.catalog.nextPage') }} /></div>;
+  return <div className="space-y-3">{jobs.map((job) => <article key={job.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5E2DC] bg-white p-6"><div className="min-w-0 flex-1"><h2 className="text-sm font-semibold text-[#1C221E]" dir="auto">{job.title}</h2><p className="mt-1 text-xs text-[#4A544D]" dir="auto">{job.company || t('admin.catalog.jobs.companyUnknown')} · {job.category || t('admin.catalog.jobs.categoryUnknown')} · {job.location || t('admin.catalog.jobs.locationUnknown')} · {job.job_type || t('admin.catalog.jobs.typeUnknown')}</p><p className="mt-1 text-[10px] text-[#7A827C]">#{job.id}</p></div><div className="flex items-center gap-2"><button className={actionClass} type="button" onClick={() => onEdit(job)}><Edit3 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.edit')}</button><button className={actionClass} type="button" onClick={() => onDelete(job)}><Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.delete')}</button></div></article>)}<PaginationBar page={page} lastPage={lastPage} onChange={onPageChange} /></div>;
 }
 
 export default function AdminCatalogManagement({ mode = 'catalog' }) {
@@ -179,7 +216,6 @@ export default function AdminCatalogManagement({ mode = 'catalog' }) {
   const [lastPage, setLastPage] = useState(1);
   const [categories, setCategories] = useState([]);
   const [categoryOptions, setCategoryOptions] = useState([]);
-  const [companies, setCompanies] = useState([]);
   const [standardJobs, setStandardJobs] = useState([]);
   const [jobPosts, setJobPosts] = useState([]);
   const [counts, setCounts] = useState({ categories: null, standardJobs: null, jobs: null });
@@ -208,19 +244,14 @@ export default function AdminCatalogManagement({ mode = 'catalog' }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    api.get('/admin/categories', { params: { per_page: 100 }, signal: controller.signal })
+    api.get('/categories', { signal: controller.signal })
       .then(({ data }) => {
         const payload = data?.data ?? {};
-        setCategoryOptions(getApiItems(payload));
+        setCategoryOptions(getApiItems(payload).map(({ id, name }) => ({ id, category_name: name })));
         setCounts((current) => ({ ...current, categories: Number(payload.pagination?.total ?? getApiItems(payload).length) }));
       })
       .catch((error) => { if (error.code !== 'ERR_CANCELED') setCategoryOptions([]); });
     if (!isJobsView) {
-      api.get('/admin/users', { params: { role: 'company', per_page: 100 }, signal: controller.signal })
-        .then(({ data }) => {
-          if (!controller.signal.aborted) setCompanies(getApiItems(data?.data ?? {}).map((company) => ({ id: company.company_profile?.id ?? company.id, label: company.company_profile?.company_name || company.name })));
-        })
-        .catch((error) => { if (error.code !== 'ERR_CANCELED') setCompanies([]); });
       api.get('/admin/jobs', { params: { per_page: 1 }, signal: controller.signal })
         .then(({ data }) => {
           if (!controller.signal.aborted) setCounts((current) => ({ ...current, standardJobs: Number(data?.data?.pagination?.total ?? 0) }));
@@ -239,7 +270,7 @@ export default function AdminCatalogManagement({ mode = 'catalog' }) {
   const loadActiveList = useCallback(async (signal) => {
     setIsLoading(true);
     setLoadError(false);
-    const params = { per_page: 100, page };
+    const params = { per_page: 25, page };
     let endpoint;
     if (tab === 'categories') {
       endpoint = '/admin/categories';
@@ -268,7 +299,9 @@ export default function AdminCatalogManagement({ mode = 'catalog' }) {
         setJobPosts(items);
         setCounts((current) => ({ ...current, jobs: Number(payload.pagination?.total ?? items.length) }));
       }
-      setLastPage(Number(payload.pagination?.last_page ?? 1));
+      const last = Number(payload.pagination?.last_page ?? 1);
+      setLastPage(last);
+      if (page > last) setPage(last);
     } catch (error) {
       if (error.code !== 'ERR_CANCELED') setLoadError(true);
     } finally {
@@ -467,12 +500,12 @@ export default function AdminCatalogManagement({ mode = 'catalog' }) {
         </div>
 
         <div id="admin-catalog-panel" role={isJobsView ? 'region' : 'tabpanel'} aria-labelledby={isJobsView ? undefined : `admin-catalog-tab-${tab}`} aria-busy={isLoading} className="mt-5">
-          {isLoading ? <LoadingRows /> : loadError ? <div className="flex flex-col items-center gap-3 rounded-xl border border-[#E5E2DC] bg-[#FAF9F5] p-8 text-center" role="alert"><CircleAlert className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><p className="text-sm text-[#4A544D]">{t('admin.catalog.loadError')}</p><button className={`${actionClass} bg-[#2B362E] text-white hover:bg-[#1F2822]`} type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>{t('admin.catalog.retry')}</button></div> : tab === 'categories' ? categories.length === 0 ? <div className="flex flex-col items-center gap-3 rounded-xl border border-[#E5E2DC] bg-[#FAF9F5] p-8 text-center"><Tags className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><h2 className="text-sm font-semibold text-[#2B362E]">{t('admin.catalog.categories.emptyTitle')}</h2><p className="max-w-prose text-xs leading-relaxed text-[#4A544D]">{t('admin.catalog.categories.emptyBody')}</p><button className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#2B362E] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" type="button" onClick={openCreateModal}><Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('admin.catalog.categories.add')}</button></div> : <div className="space-y-3">{categories.map((category) => <article key={category.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5E2DC] bg-white p-6"><div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FAF9F5] text-[#2B362E]"><BookOpen className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></span><div><h2 className="text-sm font-semibold text-[#1C221E]" dir="auto">{category.category_name}</h2><p className="mt-1 text-xs text-[#7A827C]">{t('admin.catalog.categories.identifier', { id: category.id })}</p></div></div><div className="flex items-center gap-2"><button className={actionClass} type="button" onClick={() => openEditModal(category)}>{t('common.edit')}</button><button className={actionClass} type="button" onClick={() => deleteCategory(category)}><Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.delete')}</button></div></article>)}<PaginationBar page={page} lastPage={lastPage} onChange={setPage} labels={{ page: (current, total) => t('admin.catalog.page', { current, total }), previous: t('admin.catalog.previous'), next: t('admin.catalog.next'), previousPage: t('admin.catalog.previousPage'), nextPage: t('admin.catalog.nextPage') }} /></div> : tab === 'standardJobs' ? <StandardJobsList jobs={standardJobs} onCreate={() => openEntityModal('standardJob', 'create')} onEdit={(job) => openEntityModal('standardJob', 'edit', job)} onDelete={deleteStandardJob} page={page} lastPage={lastPage} onPageChange={setPage} t={t} /> : visibleJobs.length === 0 ? <div className="flex flex-col items-center gap-3 rounded-xl border border-[#E5E2DC] bg-[#FAF9F5] p-8 text-center"><BriefcaseBusiness className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><h2 className="text-sm font-semibold text-[#2B362E]">{t('admin.catalog.jobs.emptyTitle')}</h2><p className="max-w-prose text-xs leading-relaxed text-[#4A544D]">{t('admin.catalog.jobs.emptyBody')}</p><button className={`${actionClass} bg-[#2B362E] text-white hover:bg-[#1F2822]`} type="button" onClick={() => { setSearch(''); setCategoryFilter('all'); setJobStatus('all'); setLoadAttempt((attempt) => attempt + 1); }}><RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('admin.catalog.retry')}</button></div> : <><div className="overflow-x-auto rounded-xl border border-[#E5E2DC]"><table className={`w-full min-w-[840px] border-collapse text-start ${preferences.tableDensity === 'compact' ? '[&_td]:py-2' : '[&_td]:py-4'}`}><thead className="bg-[#FAF9F5] text-xs text-[#4A544D]"><tr><th className="px-4 py-3 text-start font-semibold">{t('admin.catalog.jobs.columns.job')}</th><th className="px-4 py-3 text-start font-semibold">{t('admin.catalog.jobs.columns.company')}</th><th className="px-4 py-3 text-start font-semibold">{t('admin.catalog.jobs.columns.category')}</th><th className="px-4 py-3 text-start font-semibold">{t('admin.catalog.jobs.columns.locationType')}</th><th className="px-4 py-3 text-start font-semibold">{t('admin.catalog.jobs.columns.status')}</th><th className="px-4 py-3 text-start font-semibold">{t('common.actions')}</th></tr></thead><tbody className="divide-y divide-[#E5E2DC]">{visibleJobs.map((job) => { const isBusy = String(busyJobId) === String(job.id); return <tr key={job.id}><td className="px-4 py-4"><p className="max-w-56 truncate text-sm font-semibold text-[#1C221E]" dir="auto">{job.title}</p><p className="mt-1 text-xs text-[#7A827C]">#{job.id}</p></td><td className="px-4 py-4 text-sm text-[#4A544D]" dir="auto">{job.company?.name || job.company_name || t('admin.catalog.jobs.companyUnknown')}</td><td className="px-4 py-4"><span className="whitespace-nowrap rounded-full border border-[#E5E2DC] bg-[#FAF9F5] px-2.5 py-1 text-[10px] font-medium text-[#2B362E]">{job.category || t('admin.catalog.jobs.categoryUnknown')}</span></td><td className="px-4 py-4 text-xs text-[#4A544D]" dir="auto"><span className="block">{job.location || t('admin.catalog.jobs.locationUnknown')}</span><span className="mt-1 block text-[#7A827C]">{job.job_type || t('admin.catalog.jobs.typeUnknown')}</span></td><td className="px-4 py-4"><StatusPill status={job.status} t={t} /></td><td className="px-4 py-4"><div className="flex flex-wrap gap-2"><button className={actionClass} type="button" onClick={() => openEntityModal('jobPost', 'edit', job)} disabled={isBusy}><Edit3 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.edit')}</button><button className={actionClass} type="button" onClick={() => toggleJobStatus(job)} disabled={isBusy}>{isBusy ? <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <Archive className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}{t(job.status === 'active' ? 'admin.catalog.jobs.closeAction' : 'admin.catalog.jobs.openAction')}</button><button className={actionClass} type="button" onClick={() => removeJob(job)} disabled={isBusy}><Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.delete')}</button></div></td></tr>; })}</tbody></table></div><div className="mt-4"><PaginationBar page={page} lastPage={lastPage} onChange={setPage} labels={{ page: (current, total) => t('admin.catalog.page', { current, total }), previous: t('admin.catalog.previous'), next: t('admin.catalog.next'), previousPage: t('admin.catalog.previousPage'), nextPage: t('admin.catalog.nextPage') }} /></div></>}
+          {isLoading ? <LoadingRows /> : loadError ? <div className="flex flex-col items-center gap-3 rounded-xl border border-[#E5E2DC] bg-[#FAF9F5] p-8 text-center" role="alert"><CircleAlert className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><p className="text-sm text-[#4A544D]">{t('admin.catalog.loadError')}</p><button className={`${actionClass} bg-[#2B362E] text-white hover:bg-[#1F2822]`} type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>{t('admin.catalog.retry')}</button></div> : tab === 'categories' ? categories.length === 0 ? <div className="flex flex-col items-center gap-3 rounded-xl border border-[#E5E2DC] bg-[#FAF9F5] p-8 text-center"><Tags className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><h2 className="text-sm font-semibold text-[#2B362E]">{t('admin.catalog.categories.emptyTitle')}</h2><p className="max-w-prose text-xs leading-relaxed text-[#4A544D]">{t('admin.catalog.categories.emptyBody')}</p><button className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#2B362E] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" type="button" onClick={openCreateModal}><Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('admin.catalog.categories.add')}</button></div> : <div className="space-y-3">{categories.map((category) => <article key={category.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5E2DC] bg-white p-6"><div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FAF9F5] text-[#2B362E]"><BookOpen className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></span><div><h2 className="text-sm font-semibold text-[#1C221E]" dir="auto">{category.category_name}</h2><p className="mt-1 text-xs text-[#7A827C]">{t('admin.catalog.categories.identifier', { id: category.id })}</p></div></div><div className="flex items-center gap-2"><button className={actionClass} type="button" onClick={() => openEditModal(category)}>{t('common.edit')}</button><button className={actionClass} type="button" onClick={() => deleteCategory(category)}><Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.delete')}</button></div></article>)}<PaginationBar page={page} lastPage={lastPage} onChange={setPage} /></div> : tab === 'standardJobs' ? <StandardJobsList jobs={standardJobs} onCreate={() => openEntityModal('standardJob', 'create')} onEdit={(job) => openEntityModal('standardJob', 'edit', job)} onDelete={deleteStandardJob} page={page} lastPage={lastPage} onPageChange={setPage} t={t} /> : visibleJobs.length === 0 ? <div className="flex flex-col items-center gap-3 rounded-xl border border-[#E5E2DC] bg-[#FAF9F5] p-8 text-center"><BriefcaseBusiness className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><h2 className="text-sm font-semibold text-[#2B362E]">{t('admin.catalog.jobs.emptyTitle')}</h2><p className="max-w-prose text-xs leading-relaxed text-[#4A544D]">{t('admin.catalog.jobs.emptyBody')}</p><button className={`${actionClass} bg-[#2B362E] text-white hover:bg-[#1F2822]`} type="button" onClick={() => { setSearch(''); setCategoryFilter('all'); setJobStatus('all'); setLoadAttempt((attempt) => attempt + 1); }}><RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('admin.catalog.retry')}</button></div> : <><div className="overflow-x-auto rounded-xl border border-[#E5E2DC]"><table className={`w-full min-w-[840px] border-collapse text-start ${preferences.tableDensity === 'compact' ? '[&_td]:py-2' : '[&_td]:py-4'}`}><thead className="bg-[#FAF9F5] text-xs text-[#4A544D]"><tr><th className="px-4 py-3 text-start font-semibold">{t('admin.catalog.jobs.columns.job')}</th><th className="px-4 py-3 text-start font-semibold">{t('admin.catalog.jobs.columns.company')}</th><th className="px-4 py-3 text-start font-semibold">{t('admin.catalog.jobs.columns.category')}</th><th className="px-4 py-3 text-start font-semibold">{t('admin.catalog.jobs.columns.locationType')}</th><th className="px-4 py-3 text-start font-semibold">{t('admin.catalog.jobs.columns.status')}</th><th className="px-4 py-3 text-start font-semibold">{t('common.actions')}</th></tr></thead><tbody className="divide-y divide-[#E5E2DC]">{visibleJobs.map((job) => { const isBusy = String(busyJobId) === String(job.id); return <tr key={job.id}><td className="px-4 py-4"><p className="max-w-56 truncate text-sm font-semibold text-[#1C221E]" dir="auto">{job.title}</p><p className="mt-1 text-xs text-[#7A827C]">#{job.id}</p></td><td className="px-4 py-4 text-sm text-[#4A544D]" dir="auto">{job.company?.name || job.company_name || t('admin.catalog.jobs.companyUnknown')}</td><td className="px-4 py-4"><span className="whitespace-nowrap rounded-full border border-[#E5E2DC] bg-[#FAF9F5] px-2.5 py-1 text-[10px] font-medium text-[#2B362E]">{job.category || t('admin.catalog.jobs.categoryUnknown')}</span></td><td className="px-4 py-4 text-xs text-[#4A544D]" dir="auto"><span className="block">{job.location || t('admin.catalog.jobs.locationUnknown')}</span><span className="mt-1 block text-[#7A827C]">{job.job_type || t('admin.catalog.jobs.typeUnknown')}</span></td><td className="px-4 py-4"><StatusPill status={job.status} t={t} /></td><td className="px-4 py-4"><div className="flex flex-wrap gap-2"><button className={actionClass} type="button" onClick={() => openEntityModal('jobPost', 'edit', job)} disabled={isBusy}><Edit3 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.edit')}</button><button className={actionClass} type="button" onClick={() => toggleJobStatus(job)} disabled={isBusy}>{isBusy ? <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <Archive className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}{t(job.status === 'active' ? 'admin.catalog.jobs.closeAction' : 'admin.catalog.jobs.openAction')}</button><button className={actionClass} type="button" onClick={() => removeJob(job)} disabled={isBusy}><Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.delete')}</button></div></td></tr>; })}</tbody></table></div><div className="mt-4"><PaginationBar page={page} lastPage={lastPage} onChange={setPage} /></div></>}
         </div>
       </div>
 
       <AnimatePresence>{modalMode && <CategoryModal mode={modalMode} category={editingCategory} isSaving={isSavingCategory} errors={categoryErrors} onClose={closeModal} onSubmit={saveCategory} t={t} />}</AnimatePresence>
-      <AnimatePresence>{entityModal && <CatalogEntityModal key={`${entityModal.kind}-${entityModal.mode}-${entityModal.record?.id || 'new'}`} kind={entityModal.kind} mode={entityModal.mode} record={entityModal.record} categories={categoryOptions.map((item) => ({ id: item.category_id ?? item.id, label: item.category_name }))} companies={companies} onClose={() => { if (!isSavingEntity) setEntityModal(null); }} onSubmit={saveEntity} t={t} />}</AnimatePresence>
+      <AnimatePresence>{entityModal && <CatalogEntityModal key={`${entityModal.kind}-${entityModal.mode}-${entityModal.record?.id || 'new'}`} kind={entityModal.kind} mode={entityModal.mode} record={entityModal.record} categories={categoryOptions.map((item) => ({ id: item.category_id ?? item.id, label: item.category_name }))} onClose={() => { if (!isSavingEntity) setEntityModal(null); }} onSubmit={saveEntity} t={t} />}</AnimatePresence>
     </section>
   );
 }

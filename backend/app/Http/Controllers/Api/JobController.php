@@ -34,12 +34,16 @@ class JobController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $jobs = $this->jobService->discover($request->only(['keyword', 'category_id', 'major', 'location', 'salary_min', 'salary_max', 'job_type']));
+        $categoryTerms = $request->validate([
+            'category_terms' => ['sometimes', 'array', 'min:1', 'max:8'],
+            'category_terms.*' => ['required', 'string', 'max:50'],
+        ]);
+        $jobs = $this->jobService->discover($request->only(['keyword', 'category_id', 'major', 'location', 'salary_min', 'salary_max', 'job_type']) + $categoryTerms);
         $items = $jobs->getCollection()->map(fn (JobPost $post) => (new JobPostResource($post))->resolve())->all();
 
         return ApiResponse::success([
             'items' => $items,
-            'pagination' => ['current_page' => $jobs->currentPage(), 'last_page' => $jobs->lastPage(), 'total' => $jobs->total()],
+            'pagination' => ['current_page' => $jobs->currentPage(), 'last_page' => $jobs->lastPage(), 'per_page' => $jobs->perPage(), 'total' => $jobs->total()],
         ]);
     }
 

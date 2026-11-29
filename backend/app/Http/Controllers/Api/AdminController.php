@@ -37,7 +37,7 @@ class AdminController extends Controller
 
         return ApiResponse::success([
             'items' => $items,
-            'pagination' => ['current_page' => $companies->currentPage(), 'last_page' => $companies->lastPage(), 'total' => $companies->total()],
+            'pagination' => ['current_page' => $companies->currentPage(), 'last_page' => $companies->lastPage(), 'per_page' => $companies->perPage(), 'total' => $companies->total()],
         ]);
     }
 

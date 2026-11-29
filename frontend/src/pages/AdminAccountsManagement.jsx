@@ -257,7 +257,9 @@ export default function AdminAccountsManagement({ view = 'users' }) {
         };
       });
       setCompanies(merged);
-      setLastPage(Number(companyPayload.pagination?.last_page ?? 1));
+      const last = Number(companyPayload.pagination?.last_page ?? 1);
+      setLastPage(last);
+      if (page > last) setPage(last);
     } catch (error) {
       if (error.code !== 'ERR_CANCELED') setLoadError(true);
     } finally {
@@ -275,7 +277,9 @@ export default function AdminAccountsManagement({ view = 'users' }) {
       const { data } = await api.get('/admin/users', { params, signal });
       const payload = data?.data ?? {};
       setUsers(getApiItems(payload));
-      setLastPage(Number(payload.pagination?.last_page ?? 1));
+      const last = Number(payload.pagination?.last_page ?? 1);
+      setLastPage(last);
+      if (page > last) setPage(last);
     } catch (error) {
       if (error.code !== 'ERR_CANCELED') setLoadError(true);
     } finally {
@@ -609,7 +613,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                 </table>
               </div>
               <div className="mt-4">
-                <PaginationBar page={page} lastPage={lastPage} onChange={setPage} disabled={isLoading} labels={{ page: (current, total) => t('admin.usersCompanies.page', { current, total }), previous: t('admin.usersCompanies.previous'), next: t('admin.usersCompanies.next'), previousPage: t('admin.usersCompanies.previousPage'), nextPage: t('admin.usersCompanies.nextPage') }} />
+                <PaginationBar page={page} lastPage={lastPage} onChange={setPage} disabled={isLoading} />
               </div>
             </>
           )}

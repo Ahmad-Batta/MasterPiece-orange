@@ -12,7 +12,7 @@ class NotificationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $notifications = $request->user()->notifications()->latest()->paginate(25);
+        $notifications = $request->user()->notifications()->latest()->orderByDesc('id')->paginate(25);
 
         return ApiResponse::success([
             'items' => $notifications->getCollection()->map(fn (Notification $notification): array => $this->serialize($notification))->all(),

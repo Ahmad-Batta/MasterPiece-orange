@@ -235,6 +235,7 @@
     "title": "CareerHub — فرص تناسب مسارك"
   },
   "common": {
+    "pagination": {"label":"التنقل بين الصفحات","summary":"الصفحة {{current}} من {{total}}","goTo":"الصفحة {{page}}","previous":"الصفحة السابقة","next":"الصفحة التالية","results":"صفحات النتائج","options":"صفحات الخيارات"},
     "skipToContent": "انتقل إلى المحتوى الرئيسي",
     "language": "اللغة",
     "switchToEnglish": "التبديل إلى الإنجليزية",

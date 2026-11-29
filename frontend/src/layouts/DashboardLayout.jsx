@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import ProfileAvatar from '../components/ProfileAvatar';
+import PaginationBar from '../components/PaginationBar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData, getApiItems } from '../utils/apiResponse';
@@ -59,21 +60,26 @@ function NotificationMenu() {
   const [isUpdating, setIsUpdating] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
 
   const loadNotifications = useCallback(async (signal) => {
     setIsLoading(true);
     try {
-      const response = await api.get('/notifications', { signal });
+      const response = await api.get('/notifications', { signal, params: { page } });
       const payload = responsePayload(response);
       const items = notificationItems(payload);
       setNotifications(items);
+      const totalPages = payload.pagination?.last_page ?? 1;
+      setLastPage(totalPages);
+      if (page > totalPages) setPage(totalPages);
       setUnreadCount(Number(payload.unread_count ?? items.filter((item) => !item.read_at).length));
     } catch (error) {
       if (error.code !== 'ERR_CANCELED') notify(t('admin.notifications.loadError'), 'error');
     } finally {
       if (!signal?.aborted) setIsLoading(false);
     }
-  }, [notify, t]);
+  }, [notify, page, t]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,7 +134,7 @@ function NotificationMenu() {
         {isOpen && (
           <motion.section
             id="admin-notifications-menu"
-            className="absolute end-0 top-12 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[#E5E2D9] bg-white shadow-sm"
+            className="fixed inset-x-4 top-16 z-50 overflow-hidden rounded-xl border border-[#E5E2D9] bg-white shadow-sm sm:absolute sm:start-auto sm:end-0 sm:top-12 sm:w-[min(22rem,calc(100vw-2rem))]"
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
@@ -150,7 +156,7 @@ function NotificationMenu() {
               </div>
             </div>
 
-            <div className="max-h-80 overflow-y-auto" aria-busy={isLoading}>
+            <div key={page} className="max-h-60 overflow-y-auto" aria-busy={isLoading}>
               {isLoading ? (
                 <div className="space-y-3 p-4" aria-label={t('common.loading')}>
                   {[0, 1, 2].map((item) => <div key={item} className="animate-pulse space-y-2"><div className="h-3 w-2/3 rounded-lg bg-[#E5E2DC]/60" /><div className="h-3 w-full rounded-lg bg-[#E5E2DC]/60" /></div>)}
@@ -178,6 +184,9 @@ function NotificationMenu() {
                 </ul>
               )}
             </div>
+            {lastPage > 1 && <div className="px-3 pb-3">
+              <PaginationBar page={page} lastPage={lastPage} onChange={setPage} disabled={isLoading || isUpdating} />
+            </div>}
           </motion.section>
         )}
       </AnimatePresence>

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Admin;
+use App\Models\Application;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Job;
@@ -89,6 +90,71 @@ class CoreBusinessApiTest extends TestCase
         $this->postJson('/api/seeker/cv', [
             'resume' => UploadedFile::fake()->create('notes.txt', 10, 'text/plain'),
         ])->assertUnprocessable()->assertJsonPath('status', 'error')->assertJsonStructure(['errors' => ['resume']]);
+    }
+
+    public function test_public_category_filter_is_applied_before_pagination(): void
+    {
+        $company = $this->makeCompany(verificationStatus: 'verified');
+        $category = Category::query()->create(['category_name' => 'Engineering']);
+        $other = Category::query()->create(['category_name' => 'Medicine']);
+        foreach (range(1, 16) as $number) {
+            $this->makePaginationPost($company, $category, "Role $number");
+        }
+        $this->makePaginationPost($company, $other, 'Other role');
+
+        $this->getJson('/api/jobs?category_terms[]=engineering&page=2')->assertOk()
+            ->assertJsonPath('data.pagination.total', 16)
+            ->assertJsonPath('data.pagination.last_page', 2)
+            ->assertJsonPath('data.items.0.title', 'Role 1')
+            ->assertJsonCount(1, 'data.items');
+        $this->getJson('/api/jobs?category_id='.$category->category_id)->assertOk()
+            ->assertJsonPath('data.pagination.total', 16);
+        $this->getJson('/api/jobs?keyword=Engineering&page=2')->assertOk()
+            ->assertJsonPath('data.pagination.total', 16)->assertJsonCount(1, 'data.items');
+    }
+
+    public function test_seeker_application_pages_filter_before_pagination_and_keep_global_summary(): void
+    {
+        $company = $this->makeCompany();
+        $category = Category::query()->create(['category_name' => 'Engineering']);
+        $seeker = $this->makeSeeker($category);
+        $other = $this->makeSeeker($category, email: 'other@example.test');
+        $firstPost = null;
+        foreach (range(1, 17) as $number) {
+            $post = $this->makePaginationPost($company, $category, "Role $number");
+            $firstPost ??= $post;
+            Application::query()->create([
+                'seeker_id' => $seeker->seeker_id, 'job_id' => $post->job_id, 'job_post_id' => $post->post_id,
+                'status' => $number === 17 ? 'Shortlisted' : 'pending', 'applied_at' => now(),
+            ]);
+        }
+        Application::query()->create([
+            'seeker_id' => $other->seeker_id, 'job_id' => $firstPost->job_id, 'job_post_id' => $firstPost->post_id,
+            'status' => 'pending', 'applied_at' => now(),
+        ]);
+        Sanctum::actingAs($seeker, ['role:seeker']);
+
+        $this->getJson('/api/seeker/applications?status=Pending&page=2')->assertOk()
+            ->assertJsonPath('data.pagination.total', 16)->assertJsonPath('data.pagination.per_page', 15)
+            ->assertJsonCount(1, 'data.items')->assertJsonPath('data.items.0.job.id', $firstPost->post_id)
+            ->assertJsonPath('data.summary', ['total' => 17, 'review' => 16, 'shortlisted' => 1]);
+        $this->getJson('/api/seeker/applications?job_post_ids[]='.$firstPost->post_id)->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)->assertJsonMissingPath('data.summary');
+        $this->getJson('/api/seeker/applications?job_post_ids=invalid')->assertUnprocessable();
+    }
+
+    private function makePaginationPost(Company $company, Category $category, string $title): JobPost
+    {
+        $job = Job::query()->create([
+            'company_id' => $company->company_id, 'category_id' => $category->category_id,
+            'title' => $title, 'description' => $title, 'location' => 'Amman',
+            'job_type' => 'Full-time', 'required_skills' => '[]',
+        ]);
+
+        return JobPost::query()->create([
+            'company_id' => $company->company_id, 'job_id' => $job->job_id, 'category_id' => $category->category_id,
+            'title' => $title, 'content' => $title, 'post_type' => 'job', 'status' => 'active',
+        ]);
     }
 
     public function test_company_can_manage_job_posts_and_submit_verification_request(): void

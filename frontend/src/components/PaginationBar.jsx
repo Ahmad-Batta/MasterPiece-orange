@@ -1,21 +1,55 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
-const buttonClass = 'inline-flex h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#E5E2DC] bg-white px-3 text-xs font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+const control = 'inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-lg border text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2';
+const available = 'cursor-pointer border-[#E5E2D9] bg-white text-[#2B362E] hover:bg-[#FAF9F5] disabled:cursor-not-allowed disabled:opacity-50';
 
-export default function PaginationBar({ page, lastPage, onChange, disabled = false, labels }) {
-  if (lastPage < 2) return null;
+function pageNumbers(page, lastPage) {
+  const candidates = [1, 2, page - 1, page, page + 1, lastPage - 1, lastPage];
+  const ordered = [...new Set(candidates.filter((number) => number >= 1 && number <= lastPage))].sort((a, b) => a - b);
+  return ordered.flatMap((number, index) => {
+    const previous = ordered[index - 1];
+    if (number - previous === 2) return [previous + 1, number];
+    return number - previous > 2 ? [`gap-${previous}`, number] : [number];
+  });
+}
+
+export default function PaginationBar({ page, lastPage, onChange, disabled = false, label }) {
+  const { t, i18n } = useTranslation();
+  const total = Number(lastPage);
+  if (!Number.isInteger(total) || total < 2) return null;
+  const current = Math.min(total, Math.max(1, Number(page) || 1));
+  const format = new Intl.NumberFormat(i18n.resolvedLanguage || i18n.language, { useGrouping: false });
+  const text = (key) => t(`common.pagination.${key}`);
 
   return (
-    <div className="flex items-center justify-between gap-4 border-t border-[#E5E2DC] pt-4">
-      <p className="tabular-nums text-xs text-[#4A544D]">{labels.page(page, lastPage)}</p>
-      <div className="flex gap-2">
-        <button className={buttonClass} type="button" onClick={() => onChange(page - 1)} disabled={disabled || page <= 1} aria-label={labels.previousPage}>
-          <ChevronLeft className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />{labels.previous}
+    <nav className="min-w-0 space-y-2 border-t border-[#E5E2D9] pt-4" aria-label={label || text('label')}>
+      <p className="text-center text-xs tabular-nums text-[#1C221E]/75" aria-live="polite">
+        {t('common.pagination.summary', { current: format.format(current), total: format.format(total) })}
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-1">
+        <button className={`${control} ${available} px-2`} type="button" onClick={() => onChange(current - 1)} disabled={disabled || current === 1} aria-label={text('previous')}>
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
+          <span className="hidden sm:inline">{text('previous')}</span>
         </button>
-        <button className={buttonClass} type="button" onClick={() => onChange(page + 1)} disabled={disabled || page >= lastPage} aria-label={labels.nextPage}>
-          {labels.next}<ChevronRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
+        {pageNumbers(current, total).map((number) => {
+          if (typeof number === 'string') return <span key={number} className="px-1 text-[#1C221E]/70" aria-hidden="true">…</span>;
+          const isCurrent = number === current;
+          return (
+            <button key={number} type="button"
+              className={`${control} px-2 ${isCurrent ? 'border-[#2B362E] bg-[#2B362E] text-white' : available}`}
+              aria-label={t('common.pagination.goTo', { page: format.format(number) })}
+              aria-current={isCurrent ? 'page' : undefined} disabled={disabled}
+              onClick={() => { if (!isCurrent) onChange(number); }}>
+              {format.format(number)}
+            </button>
+          );
+        })}
+        <button className={`${control} ${available} px-2`} type="button" onClick={() => onChange(current + 1)} disabled={disabled || current === total} aria-label={text('next')}>
+          <span className="hidden sm:inline">{text('next')}</span>
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
-    </div>
+    </nav>
   );
 }

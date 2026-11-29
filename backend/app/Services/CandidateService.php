@@ -175,13 +175,29 @@ class CandidateService
             ->paginate(15);
     }
 
-    public function applications(Seeker $seeker): LengthAwarePaginator
+    public function applications(Seeker $seeker, array $filters = []): LengthAwarePaginator
     {
         return Application::query()
             ->where('seeker_id', $seeker->seeker_id)
+            ->when(isset($filters['status']), fn ($query) => $query->whereRaw('LOWER(status) = ?', [strtolower($filters['status'])]))
+            ->when(isset($filters['job_post_ids']), fn ($query) => $query->whereIn('job_post_id', $filters['job_post_ids']))
             ->with(['jobPost.company', 'jobPost.job.category'])
             ->orderByDesc('applied_at')
+            ->orderByDesc('application_id')
             ->paginate(15);
+    }
+
+    public function applicationSummary(Seeker $seeker): array
+    {
+        $counts = Application::query()->where('seeker_id', $seeker->seeker_id)
+            ->selectRaw('LOWER(status) AS status_key, COUNT(*) AS aggregate')
+            ->groupByRaw('LOWER(status)')->pluck('aggregate', 'status_key');
+
+        return [
+            'total' => (int) $counts->sum(),
+            'review' => (int) $counts->only(['applied', 'pending', 'interview scheduled', 'interview'])->sum(),
+            'shortlisted' => (int) $counts->only(['shortlisted', 'offered'])->sum(),
+        ];
     }
 
     private function decodedSkills(Seeker $seeker): array

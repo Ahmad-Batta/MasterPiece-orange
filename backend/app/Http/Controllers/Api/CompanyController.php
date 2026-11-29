@@ -77,7 +77,7 @@ class CompanyController extends Controller
 
         return ApiResponse::success([
             'items' => $items,
-            'pagination' => ['current_page' => $jobs->currentPage(), 'last_page' => $jobs->lastPage(), 'total' => $jobs->total()],
+            'pagination' => ['current_page' => $jobs->currentPage(), 'last_page' => $jobs->lastPage(), 'per_page' => $jobs->perPage(), 'total' => $jobs->total()],
         ]);
     }
 
@@ -119,7 +119,7 @@ class CompanyController extends Controller
 
         return ApiResponse::success([
             'items' => $items,
-            'pagination' => ['current_page' => $applications->currentPage(), 'last_page' => $applications->lastPage(), 'total' => $applications->total()],
+            'pagination' => ['current_page' => $applications->currentPage(), 'last_page' => $applications->lastPage(), 'per_page' => $applications->perPage(), 'total' => $applications->total()],
         ]);
     }
 

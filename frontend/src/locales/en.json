@@ -231,6 +231,7 @@
     "title": "CareerHub — Find work that fits your path"
   },
   "common": {
+    "pagination": {"label":"Pagination","summary":"Page {{current}} of {{total}}","goTo":"Page {{page}}","previous":"Previous page","next":"Next page","results":"Results pages","options":"Option pages"},
     "skipToContent": "Skip to main content",
     "language": "Language",
     "switchToEnglish": "Switch to English",

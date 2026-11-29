@@ -16,6 +16,8 @@ All API responses use one JSON envelope.
 
 Validation errors return HTTP `422`. Unauthenticated and forbidden requests return `401` and `403`; missing resources return `404`; conflicts such as duplicate applications return `409`.
 
+Paginated lists accept a one-based `page` query parameter (default 1). They return `data.items` and `data.pagination` with `current_page`, `last_page`, `per_page`, and `total`. Filters apply before pagination, and `total` counts matching records across all pages. Endpoints that support a configurable page size document `per_page` as a query parameter.
+
 ## 1. Unified Authentication
 
 ### `POST /api/login`
@@ -68,13 +70,15 @@ Success returns HTTP `201` with `{ "status": "success", "message": "...", "data"
 - `POST /api/seeker/image` accepts seeker-authenticated `multipart/form-data` with an `image` file (JPG, JPEG, PNG, or WEBP, up to 2 MB). On success, returns the updated profile with `data.image_url` and replaces the previous uploaded image. Images use the Laravel public disk and require the `public/storage` link (`php artisan storage:link`).
 - `POST /api/seeker/cv` accepts `multipart/form-data` with `resume` (PDF/DOCX, max 10 MB) and optional `certifications` and `languages` (JSON arrays in multipart text fields or indexed fields). Provided lists replace the corresponding section, including `[]` to clear it. Omitted lists are preserved. Returns the updated profile including both lists, `cv_path`, `has_cv`, and `profile_strength`. Standard upload parses text privately without AI extraction.
 - `GET /api/seeker/recommendations` returns cached AI job matches. Pass `?refresh=1` to request fresh analyses for active jobs.
-- `GET /api/seeker/applications` returns the authenticated seeker's applications, status, job summary, and AI evaluation.
+- `GET /api/seeker/applications` returns the authenticated seeker's applications, status, job summary, and AI evaluation. Pass `page` and an optional case-insensitive `status` filter. `data.pagination` contains `current_page`, `last_page`, `per_page` (15), and the filtered `total`. `data.summary` contains account-wide `total`, `review`, and `shortlisted` counts. For checking application badges on a job results page, send up to 15 distinct `job_post_ids[]`; the results remain scoped to the seeker and omit `summary`.
 
 ## 3. Job Discovery and Applications
 
 - `GET /api/categories` is public and returns all academic categories as `data.items`, with `id` and `name` per item, sorted by name then ID.
 
 ### `GET /api/jobs`
+
+Pass `page` to select one of the 15-result pages. Optional `category_terms[]` accepts up to eight category-name search terms (50 characters each) and matches any of them before pagination. The landing page combines it with the existing keyword filter for specialization shortcuts.
 
 Public endpoint. Optional query parameters: `keyword`, `category_id`, `major`, `location`, `salary_min`, `salary_max`, and `job_type` (exact standardized job type, case-insensitive on the configured MySQL collation). SQL filtering and pagination return only active job posts from active, verified companies. Results use `data.items` and `data.pagination`. Each job item includes `company: { id, name, image_url, verification_status, location }`; `image_url` maps to the company's nullable `logo_url`. The verified badge must be shown only when `verification_status` is `verified`.
 

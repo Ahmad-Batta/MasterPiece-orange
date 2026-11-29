@@ -32,13 +32,30 @@ class JobService
             $query->where(function (Builder $query) use ($keyword): void {
                 $query->where('title', 'like', $keyword)
                     ->orWhere('content', 'like', $keyword)
-                    ->orWhereHas('job', fn (Builder $job) => $job->where('description', 'like', $keyword)->orWhere('required_skills', 'like', $keyword))
+                    ->orWhere('location', 'like', $keyword)
+                    ->orWhereHas('job', fn (Builder $job) => $job->where('description', 'like', $keyword)
+                        ->orWhere('required_skills', 'like', $keyword)->orWhere('location', 'like', $keyword))
+                    ->orWhereHas('category', fn (Builder $category) => $category->where('category_name', 'like', $keyword))
+                    ->orWhereHas('job.category', fn (Builder $category) => $category->where('category_name', 'like', $keyword))
                     ->orWhereHas('company', fn (Builder $company) => $company->where('company_name', 'like', $keyword));
             });
         }
 
         if (filled($filters['category_id'] ?? null)) {
-            $query->whereHas('job', fn (Builder $job) => $job->where('category_id', $filters['category_id']));
+            $query->where(fn (Builder $post) => $post->where('category_id', $filters['category_id'])
+                ->orWhere(fn (Builder $legacy) => $legacy->whereNull('category_id')
+                    ->whereHas('job', fn (Builder $job) => $job->where('category_id', $filters['category_id']))));
+        }
+
+        if (isset($filters['category_terms'])) {
+            $query->where(function (Builder $post) use ($filters): void {
+                foreach ($filters['category_terms'] as $term) {
+                    $pattern = '%'.mb_strtolower($term).'%';
+                    $matches = fn (Builder $category) => $category->whereRaw('LOWER(category_name) LIKE ?', [$pattern]);
+                    $post->orWhereHas('category', $matches)
+                        ->orWhere(fn (Builder $legacy) => $legacy->whereNull('category_id')->whereHas('job.category', $matches));
+                }
+            });
         }
 
         if (filled($filters['major'] ?? null)) {
@@ -64,13 +81,13 @@ class JobService
             $query->where(fn (Builder $query) => $query->whereNull('salary_min')->orWhere('salary_min', '<=', $filters['salary_max']));
         }
 
-        return $query->orderByDesc('created_at')->paginate(15);
+        return $query->orderByDesc('created_at')->orderByDesc('post_id')->paginate(15);
     }
 
     public function companyJobs(Company $company): LengthAwarePaginator
     {
         return JobPost::query()->where('company_id', $company->company_id)
-            ->with(['company', 'job.category'])->orderByDesc('created_at')->paginate(15);
+            ->with(['company', 'job.category'])->orderByDesc('created_at')->orderByDesc('post_id')->paginate(15);
     }
 
     public function createPost(Company $company, array $input): JobPost
@@ -125,7 +142,7 @@ class JobService
 
         return ($filters['sort'] ?? 'match_score') === 'latest'
             ? $query->orderByDesc('applied_at')->orderByDesc('application_id')->paginate(25)
-            : $query->orderByDesc('match_percentage')->orderByDesc('applied_at')->paginate(25);
+            : $query->orderByDesc('match_percentage')->orderByDesc('applied_at')->orderByDesc('application_id')->paginate(25);
     }
 
     public function companyApplication(Company $company, int $applicationId): Application

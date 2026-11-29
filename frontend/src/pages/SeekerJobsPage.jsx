@@ -13,11 +13,10 @@ import PaginationBar from '../components/PaginationBar';
 import { useToast } from '../context/ToastContext';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 
-async function allApplications(signal) {
-  const first = getApiData(await api.get('/seeker/applications', { signal }));
-  const pages = Number(first.pagination?.last_page || 1);
-  const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, index) => api.get('/seeker/applications', { params: { page: index + 2 }, signal }).then(getApiData)));
-  return [first, ...rest].flatMap((page) => getApiItems(page));
+async function applicationsForJobs(jobIds, signal) {
+  if (!jobIds.length) return [];
+  const response = await api.get('/seeker/applications', { params: { job_post_ids: jobIds }, signal });
+  return getApiItems(getApiData(response));
 }
 
 function JobDetails({ job, applied, applying, onApply, onClose, t, language }) {
@@ -55,14 +54,17 @@ export default function SeekerJobsPage() {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => { const controller = new AbortController(); api.get('/categories', { signal: controller.signal }).then((response) => setCategories(getApiItems(getApiData(response)))).catch(() => {}); return () => controller.abort(); }, []);
-  useEffect(() => { const controller = new AbortController(); allApplications(controller.signal).then((applications) => setAppliedIds(new Set(applications.map((application) => Number(application.job?.id)).filter(Boolean)))).catch(() => {}); return () => controller.abort(); }, []);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError(false);
     const params = { ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)), page };
     (async () => {
       const result = getApiData(await api.get('/jobs', { params, signal: controller.signal }));
-      setItems(getApiItems(result));
+      const jobs = getApiItems(result);
+      const applications = await applicationsForJobs(jobs.map((job) => job.id), controller.signal).catch(() => []);
+      if (controller.signal.aborted) return;
+      setItems(jobs);
+      setAppliedIds((current) => new Set([...current, ...applications.map((application) => Number(application.job?.id)).filter(Boolean)]));
       setPagination(result.pagination || { last_page: 1, total: 0 });
     })().catch((reason) => { if (reason.code !== 'ERR_CANCELED') setError(true); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -75,7 +77,7 @@ export default function SeekerJobsPage() {
     catch (reason) {
       if (reason.response?.status === 409) {
         try {
-          const applications = await allApplications();
+          const applications = await applicationsForJobs([id]);
           if (applications.some((application) => Number(application.job?.id) === Number(id))) setAppliedIds((current) => new Set(current).add(Number(id)));
         } catch { /* Keep the conflict message if history cannot be reloaded. */ }
         notify(t('seeker.jobs.alreadyApplied'));
@@ -83,7 +85,6 @@ export default function SeekerJobsPage() {
     }
     finally { setApplying(false); }
   };
-  const labels = { page: (current, total) => t('seeker.pagination.page', { current, total }), previous: t('seeker.pagination.previous'), next: t('seeker.pagination.next'), previousPage: t('admin.usersCompanies.previousPage'), nextPage: t('admin.usersCompanies.nextPage') };
 
   return <section className="space-y-8">
     <header className="flex items-center gap-4"><IconBadge icon={Search} large /><div><h1 className="section-title">{t('seeker.navigation.jobs')}</h1><p className="mt-1 text-sm text-[#1C221E]/70">{t('seeker.jobs.intro')}</p></div></header>
@@ -94,7 +95,7 @@ export default function SeekerJobsPage() {
       <div><label htmlFor="seeker-job-type" className="mb-2 block text-sm font-semibold text-[#2B362E]">{t('seeker.jobs.type')}</label><select id="seeker-job-type" className="control-input" value={draft.job_type} onChange={(event) => setDraft({ ...draft, job_type: event.target.value })}><option value="">{t('seeker.jobs.allTypes')}</option>{types.map((type) => <option key={type} value={type}>{t(`seeker.jobs.types.${type}`)}</option>)}</select></div>
       <div className="flex flex-wrap gap-3 md:col-span-2 xl:col-span-4"><Button type="submit">{t('common.search')}</Button><Button variant="secondary" onClick={() => { const reset = { keyword: '', category_id: '', location: '', job_type: '' }; setDraft(reset); setFilters(reset); setPage(1); }}>{t('seeker.jobs.clear')}</Button></div>
     </form>
-    {loading ? <div className="grid gap-6 md:grid-cols-2" role="status" aria-label={t('common.loading')}>{[0, 1, 2, 3].map((index) => <JobCardSkeleton key={index} />)}</div> : error ? <div className="surface-card text-center" role="alert"><p>{t('seeker.jobs.loadError')}</p><Button className="mt-4" onClick={() => setAttempt((value) => value + 1)}>{t('seeker.retry')}</Button></div> : items.length ? <><p className="text-xs text-[#1C221E]/70 tabular-nums">{t('seeker.jobs.resultCount', { count: pagination.total })}</p><div className="grid gap-6 md:grid-cols-2">{items.map((job) => <button key={job.id} type="button" className="surface-card flex cursor-pointer flex-col gap-4 text-start transition-colors duration-150 hover:border-[#2B362E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={() => setSelected(job)}><IconBadge icon={BriefcaseBusiness} tone="bronze" /><span className="text-base font-semibold text-[#2B362E]" dir="auto">{job.title}</span><span className="flex flex-wrap items-center gap-2 text-sm text-[#1C221E]/75"><span dir="auto">{job.company?.name || t('jobs.companyFallback')}</span>{job.company?.verification_status === 'verified' && <span className="inline-flex items-center gap-1 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2 py-1 text-xs font-medium text-[#15803D]"><ShieldCheck className="h-4 w-4" strokeWidth={1.75} />{t('jobs.verified')}</span>}</span><span className="flex flex-wrap items-center gap-2 text-xs text-[#1C221E]/70"><MapPin className="h-4 w-4" strokeWidth={1.75} />{job.location || t('seeker.jobs.unspecified')} · {job.category || t('seeker.jobs.unspecified')}</span>{appliedIds.has(Number(job.id)) && <span className="self-start rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-xs font-medium text-[#15803D]">{t('seeker.jobs.applied')}</span>}</button>)}</div><PaginationBar page={page} lastPage={pagination.last_page} onChange={setPage} disabled={loading} labels={labels} /></> : <div className="surface-card flex flex-col items-center gap-3 text-center"><IconBadge icon={Search} large /><h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.jobs.emptyTitle')}</h2><p className="text-sm text-[#1C221E]/70">{t('seeker.jobs.emptyBody')}</p><Button onClick={() => { const reset = { keyword: '', category_id: '', location: '', job_type: '' }; setDraft(reset); setFilters(reset); setPage(1); }}>{t('seeker.jobs.clear')}</Button></div>}
+    {loading ? <div className="grid gap-6 md:grid-cols-2" role="status" aria-label={t('common.loading')}>{[0, 1, 2, 3].map((index) => <JobCardSkeleton key={index} />)}</div> : error ? <div className="surface-card text-center" role="alert"><p>{t('seeker.jobs.loadError')}</p><Button className="mt-4" onClick={() => setAttempt((value) => value + 1)}>{t('seeker.retry')}</Button></div> : items.length ? <><p className="text-xs text-[#1C221E]/70 tabular-nums">{t('seeker.jobs.resultCount', { count: pagination.total })}</p><div className="grid gap-6 md:grid-cols-2">{items.map((job) => <button key={job.id} type="button" className="surface-card flex cursor-pointer flex-col gap-4 text-start transition-colors duration-150 hover:border-[#2B362E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={() => setSelected(job)}><IconBadge icon={BriefcaseBusiness} tone="bronze" /><span className="text-base font-semibold text-[#2B362E]" dir="auto">{job.title}</span><span className="flex flex-wrap items-center gap-2 text-sm text-[#1C221E]/75"><span dir="auto">{job.company?.name || t('jobs.companyFallback')}</span>{job.company?.verification_status === 'verified' && <span className="inline-flex items-center gap-1 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2 py-1 text-xs font-medium text-[#15803D]"><ShieldCheck className="h-4 w-4" strokeWidth={1.75} />{t('jobs.verified')}</span>}</span><span className="flex flex-wrap items-center gap-2 text-xs text-[#1C221E]/70"><MapPin className="h-4 w-4" strokeWidth={1.75} />{job.location || t('seeker.jobs.unspecified')} · {job.category || t('seeker.jobs.unspecified')}</span>{appliedIds.has(Number(job.id)) && <span className="self-start rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-xs font-medium text-[#15803D]">{t('seeker.jobs.applied')}</span>}</button>)}</div><PaginationBar page={page} lastPage={pagination.last_page} onChange={setPage} disabled={loading} /></> : <div className="surface-card flex flex-col items-center gap-3 text-center"><IconBadge icon={Search} large /><h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.jobs.emptyTitle')}</h2><p className="text-sm text-[#1C221E]/70">{t('seeker.jobs.emptyBody')}</p><Button onClick={() => { const reset = { keyword: '', category_id: '', location: '', job_type: '' }; setDraft(reset); setFilters(reset); setPage(1); }}>{t('seeker.jobs.clear')}</Button></div>}
     <AnimatePresence>{selected && <JobDetails job={selected} applied={appliedIds.has(Number(selected.id))} applying={applying} onApply={apply} onClose={() => setSelected(null)} t={t} language={i18n.language} />}</AnimatePresence>
   </section>;
 }
