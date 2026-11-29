@@ -942,6 +942,30 @@
       "search": "Search account name or email"
     }
   },
+  "companyProfileUploads": {
+    "loadError": "Could not load the company profile.",
+    "uploadError": "Could not upload the file. Try again.",
+    "logo": {
+      "title": "Company logo",
+      "choose": "Drop an image here or choose a file",
+      "hint": "JPG, PNG, or WEBP · Up to 2 MB",
+      "submit": "Upload logo",
+      "invalid": "Choose a JPG, PNG, or WEBP image up to 2 MB.",
+      "success": "Company logo updated."
+    },
+    "document": {
+      "title": "Verification document",
+      "choose": "Drop a document here or choose a file",
+      "hint": "PDF, JPG, or PNG · Up to 5 MB",
+      "submit": "Submit document",
+      "invalid": "Choose a PDF, JPG, or PNG file up to 5 MB.",
+      "success": "Verification document saved.",
+      "attached": "A verification document is on file.",
+      "missing": "No verification document is available.",
+      "download": "Download document",
+      "downloadError": "Could not download the verification document."
+    }
+  },
   "companyOverview": {
     "title": "Company overview", "intro": "Your hiring activity and next actions in one place.", "workspace": "Company workspace", "navigationLabel": "Company navigation", "navigation": { "overview": "Overview", "profile": "Company profile", "jobs": "Manage jobs", "applicants": "Applicants", "settings": "Settings" }, "verification": { "verified": "Verified company", "pending": "Pending review", "unverified": "Action required" }, "verificationHint": { "verified": "Your active jobs can appear to seekers.", "pending": "Your verification request is being reviewed.", "unverified": "Request verification before publishing live jobs." }, "viewProfile": "View company profile", "activeJobs": "Active jobs", "applicants": "Total applicants", "quota": "Remaining AI uses", "unlimited": "Unlimited", "recent": "Recent applicants", "noApplicants": "No applications yet. Publish a job to get started.", "quickActions": "Quick actions", "postJob": "Post a job with AI", "reviewApplicants": "Review applicants", "loadError": "Could not load the company overview."
   },

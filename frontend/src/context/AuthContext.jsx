@@ -48,8 +48,12 @@ export function AuthProvider({ children }) {
   }, [acceptSession, session]);
 
   const updateProfileImage = useCallback((imageUrl) => {
-    if (session?.role !== 'seeker' || window.localStorage.getItem(TOKEN_KEY) !== session.token) return;
-    updateCurrentUser({ ...session.user, image_url: imageUrl });
+    if (!['seeker', 'company'].includes(session?.role) || window.localStorage.getItem(TOKEN_KEY) !== session.token) return;
+    updateCurrentUser({
+      ...session.user,
+      image_url: imageUrl,
+      ...(session.role === 'company' ? { logo_url: imageUrl } : {}),
+    });
   }, [session, updateCurrentUser]);
 
   useEffect(() => {

@@ -224,6 +224,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [documentId, setDocumentId] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [accountModal, setAccountModal] = useState(null);
   const [query, setQuery] = useState('');
@@ -294,6 +295,27 @@ export default function AdminAccountsManagement({ view = 'users' }) {
     const timer = window.setTimeout(() => setFeedback(''), 4500);
     return () => window.clearTimeout(timer);
   }, [feedback]);
+
+  const downloadVerificationDocument = async (company) => {
+    const companyId = company.company_profile?.id ?? company.id;
+    setDocumentId(company.id);
+    try {
+      const { data } = await api.get(`/admin/companies/${companyId}/verification-document`, { responseType: 'blob' });
+      const extension = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' }[data.type];
+      const url = URL.createObjectURL(data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = extension ? `verification-document.${extension}` : 'verification-document';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      notify(t(error.response?.status === 404 ? 'companyProfileUploads.document.missing' : 'companyProfileUploads.document.downloadError'), 'error');
+    } finally {
+      setDocumentId(null);
+    }
+  };
 
   const updateCompany = async (company, verificationStatus) => {
     const companyId = company.company_profile?.id ?? company.id;
@@ -552,6 +574,12 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                                 <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.edit')}
                               </button>
                               {isCompany && <>
+                                {account.company_profile?.has_verification_document && (
+                                  <button className={compactButton} type="button" onClick={() => downloadVerificationDocument(account)} disabled={documentId !== null}>
+                                    {documentId === account.id && <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />}
+                                    {t('companyProfileUploads.document.download')}
+                                  </button>
+                                )}
                                 <button className="button-primary h-9 px-3 text-xs" type="button" onClick={() => updateCompany(account, 'verified')} disabled={isBusy || isVerified}>
                                   {isBusy ? <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <BadgeCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}{t(isPending ? 'admin.usersCompanies.approve' : 'admin.usersCompanies.verify')}
                                 </button>

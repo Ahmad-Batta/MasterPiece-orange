@@ -946,6 +946,30 @@
       "search": "ابحث باسم الحساب أو بريده"
     }
   },
+  "companyProfileUploads": {
+    "loadError": "تعذّر تحميل ملف الشركة.",
+    "uploadError": "تعذّر رفع الملف. حاول مجددًا.",
+    "logo": {
+      "title": "شعار الشركة",
+      "choose": "اسحب الصورة إلى هنا أو اختر ملفًا",
+      "hint": "JPG أو PNG أو WEBP · حتى 2 ميغابايت",
+      "submit": "رفع الشعار",
+      "invalid": "اختر صورة JPG أو PNG أو WEBP بحجم لا يتجاوز 2 ميغابايت.",
+      "success": "تم تحديث شعار الشركة."
+    },
+    "document": {
+      "title": "مستند التوثيق",
+      "choose": "اسحب المستند إلى هنا أو اختر ملفًا",
+      "hint": "PDF أو JPG أو PNG · حتى 5 ميغابايت",
+      "submit": "إرسال المستند",
+      "invalid": "اختر ملف PDF أو JPG أو PNG بحجم لا يتجاوز 5 ميغابايت.",
+      "success": "تم حفظ مستند التوثيق.",
+      "attached": "يوجد مستند توثيق مرفوع.",
+      "missing": "لا يوجد مستند توثيق متاح.",
+      "download": "تنزيل المستند",
+      "downloadError": "تعذّر تنزيل مستند التوثيق."
+    }
+  },
   "companyOverview": {
     "title": "نظرة عامة للشركة", "intro": "نشاط التوظيف والخطوات التالية في مكان واحد.", "workspace": "مساحة الشركة", "navigationLabel": "تنقل الشركة", "navigation": { "overview": "نظرة عامة", "profile": "ملف الشركة", "jobs": "إدارة الوظائف", "applicants": "المتقدمون", "settings": "الإعدادات" }, "verification": { "verified": "شركة موثّقة", "pending": "قيد المراجعة", "unverified": "إجراء مطلوب" }, "verificationHint": { "verified": "يمكن أن تظهر وظائفك النشطة للباحثين.", "pending": "طلب التوثيق قيد المراجعة.", "unverified": "اطلب التوثيق قبل نشر وظائف نشطة." }, "viewProfile": "عرض ملف الشركة", "activeJobs": "الوظائف النشطة", "applicants": "إجمالي المتقدمين", "quota": "استخدامات AI المتبقية", "unlimited": "غير محدود", "recent": "أحدث المتقدمين", "noApplicants": "لا توجد طلبات بعد. انشر وظيفة للبدء.", "quickActions": "إجراءات سريعة", "postJob": "انشر وظيفة بمساعدة AI", "reviewApplicants": "مراجعة المتقدمين", "loadError": "تعذّر تحميل نظرة الشركة العامة."
   },

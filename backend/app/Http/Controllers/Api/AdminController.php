@@ -18,6 +18,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminController extends Controller
 {
@@ -47,6 +49,18 @@ class AdminController extends Controller
         return ApiResponse::success((new CompanyResource($company))->resolve(), 'Company verification status updated.');
     }
 
+    public function downloadVerificationDocument(int $id): StreamedResponse
+    {
+        $path = Company::query()->findOrFail($id)->verification_document_path;
+        $disk = Storage::disk('local');
+        abort_unless($path && str_starts_with($path, 'company-verification/'.$id.'/') && $disk->exists($path), 404);
+
+        return $disk->download($path, 'verification-document.'.pathinfo($path, PATHINFO_EXTENSION), [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function users(Request $request): JsonResponse
     {
         $filters = $request->validate([
@@ -66,6 +80,7 @@ class AdminController extends Controller
         $details = $this->userSummary($user, $role);
         if ($role === 'company') {
             $details += $user->only(['industry', 'description', 'website', 'location', 'verification_status']);
+            $details['has_verification_document'] = filled($user->verification_document_path);
             $details['company_profile'] = ['id' => $id, 'company_name' => $user->company_name] + $details;
         } elseif ($role === 'seeker') {
             $details += $user->only(['major', 'location', 'category_id', 'biography', 'linkedin_url', 'github_url']);

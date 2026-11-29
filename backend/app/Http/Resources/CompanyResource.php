@@ -19,6 +19,8 @@ class CompanyResource extends JsonResource
             'location' => $this->location,
             'website' => $this->website,
             'logo_url' => $this->logo_url,
+            'image_url' => $this->logo_url,
+            'has_verification_document' => filled($this->verification_document_path),
             'verification_status' => $this->verification_status,
             'profile_score' => (int) $this->profile_score,
             'plan' => $this->plan ?? 'free',

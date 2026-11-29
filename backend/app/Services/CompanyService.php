@@ -5,10 +5,80 @@ namespace App\Services;
 use App\Models\Application;
 use App\Models\Company;
 use App\Models\JobPost;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class CompanyService
 {
+    public function uploadLogo(Company $company, UploadedFile $image): Company
+    {
+        $directory = 'company-logos/'.$company->getKey();
+        $disk = Storage::disk('public');
+        $path = $disk->putFile($directory, $image);
+        if (! $path) {
+            throw ValidationException::withMessages(['image' => 'The logo could not be stored.']);
+        }
+
+        try {
+            [$saved, $previousUrl] = DB::transaction(function () use ($company, $disk, $path): array {
+                $current = Company::query()->lockForUpdate()->findOrFail($company->getKey());
+                $previousUrl = $current->logo_url;
+                $current->update(['logo_url' => $disk->url($path)]);
+
+                return [$current, $previousUrl];
+            });
+        } catch (Throwable $error) {
+            $disk->delete($path);
+            throw $error;
+        }
+
+        $baseUrl = rtrim($disk->url($directory), '/').'/';
+        if (is_string($previousUrl) && str_starts_with($previousUrl, $baseUrl)) {
+            $filename = substr($previousUrl, strlen($baseUrl));
+            if (preg_match('/\A[a-zA-Z0-9]{40}\.(jpeg|jpg|png|webp)\z/', $filename)) {
+                $disk->delete($directory.'/'.$filename);
+            }
+        }
+
+        return $saved;
+    }
+
+    public function uploadVerificationDocument(Company $company, UploadedFile $document): Company
+    {
+        $disk = Storage::disk('local');
+        $directory = 'company-verification/'.$company->getKey();
+        $path = $disk->putFile($directory, $document);
+        if (! $path) {
+            throw ValidationException::withMessages(['document' => 'The verification document could not be stored.']);
+        }
+
+        try {
+            [$saved, $previousPath] = DB::transaction(function () use ($company, $path): array {
+                $current = Company::query()->lockForUpdate()->findOrFail($company->getKey());
+                $previousPath = $current->verification_document_path;
+                $current->verification_document_path = $path;
+                if ($current->verification_status !== 'verified') {
+                    $current->verification_status = 'pending';
+                }
+                $current->save();
+
+                return [$current, $previousPath];
+            });
+        } catch (Throwable $error) {
+            $disk->delete($path);
+            throw $error;
+        }
+
+        if ($previousPath && $previousPath !== $path && str_starts_with($previousPath, $directory.'/')) {
+            $disk->delete($previousPath);
+        }
+
+        return $saved;
+    }
+
     public function stats(Company $company): array
     {
         $applications = Application::query()->whereHas('jobPost', fn ($query) => $query->where('company_id', $company->company_id));

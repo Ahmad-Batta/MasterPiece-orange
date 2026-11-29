@@ -54,6 +54,22 @@ class CompanyController extends Controller
         return ApiResponse::success($this->companyService->stats($request->user()));
     }
 
+    public function uploadLogo(Request $request): JsonResponse
+    {
+        $request->validate(['image' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048']);
+        $company = $this->companyService->uploadLogo($request->user(), $request->file('image'));
+
+        return ApiResponse::success((new CompanyResource($company))->resolve(), 'Company logo updated.');
+    }
+
+    public function uploadVerificationDocument(Request $request): JsonResponse
+    {
+        $request->validate(['document' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120']);
+        $company = $this->companyService->uploadVerificationDocument($request->user(), $request->file('document'));
+
+        return ApiResponse::success((new CompanyResource($company))->resolve(), 'Verification document uploaded.');
+    }
+
     public function indexJobs(Request $request): JsonResponse
     {
         $jobs = $this->jobService->companyJobs($request->user());

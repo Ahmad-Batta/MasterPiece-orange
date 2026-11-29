@@ -63,6 +63,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/profile', [CompanyController::class, 'profile']);
         Route::put('/profile', [CompanyController::class, 'updateProfile']);
         Route::post('/verify-request', [CompanyController::class, 'requestVerification']);
+        Route::post('/logo', [CompanyController::class, 'uploadLogo']);
+        Route::post('/verification-document', [CompanyController::class, 'uploadVerificationDocument']);
         Route::get('/jobs', [CompanyController::class, 'indexJobs']);
         Route::post('/jobs/ai-description', [CompanyController::class, 'writeJobDescription']);
         Route::post('/jobs', [CompanyController::class, 'storeJob']);
@@ -84,6 +86,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/stats', [AdminController::class, 'stats']);
         Route::get('/verifications', [AdminController::class, 'verifications']);
         Route::patch('/companies/{id}/verify', [AdminController::class, 'verifyCompany']);
+        Route::get('/companies/{id}/verification-document', [AdminController::class, 'downloadVerificationDocument'])->whereNumber('id');
         Route::get('/users', [AdminController::class, 'users']);
         Route::post('/users', [AdminController::class, 'createUser']);
         Route::put('/users/{id}', [AdminController::class, 'updateUser']);

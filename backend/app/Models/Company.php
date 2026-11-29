@@ -33,7 +33,7 @@ class Company extends Authenticatable
         'plan', 'plan_expires_at', 'free_ai_uses_remaining',
     ];
 
-    protected $hidden = ['password'];
+    protected $hidden = ['password', 'verification_document_path'];
 
     protected function casts(): array
     {

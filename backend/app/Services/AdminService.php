@@ -86,9 +86,9 @@ class AdminService
         $last = $grammar->wrap('last name');
         $seekerName = DB::getDriverName() === 'sqlite' ? "TRIM($first || ' ' || $last)" : "TRIM(CONCAT($first, ' ', $last))";
         $queries = [
-            'admin' => DB::table('admin')->selectRaw("admin_id AS id, username AS name, email, 'admin' AS role, is_active, ".$grammar->wrap('created at')." AS created_at, NULL AS industry, NULL AS verification_status, 'free' AS plan, NULL AS plan_expires_at"),
-            'seeker' => DB::table('seeker')->selectRaw("seeker_id AS id, $seekerName AS name, email, 'seeker' AS role, is_active, ".$grammar->wrap('created at').' AS created_at, NULL AS industry, NULL AS verification_status, plan, plan_expires_at'),
-            'company' => DB::table('companies')->selectRaw("company_id AS id, company_name AS name, email, 'company' AS role, is_active, created_at, industry, verification_status, plan, plan_expires_at"),
+            'admin' => DB::table('admin')->selectRaw("admin_id AS id, username AS name, email, 'admin' AS role, is_active, ".$grammar->wrap('created at')." AS created_at, NULL AS industry, NULL AS verification_status, 'free' AS plan, NULL AS plan_expires_at, 0 AS has_verification_document"),
+            'seeker' => DB::table('seeker')->selectRaw("seeker_id AS id, $seekerName AS name, email, 'seeker' AS role, is_active, ".$grammar->wrap('created at').' AS created_at, NULL AS industry, NULL AS verification_status, plan, plan_expires_at, 0 AS has_verification_document'),
+            'company' => DB::table('companies')->selectRaw("company_id AS id, company_name AS name, email, 'company' AS role, is_active, created_at, industry, verification_status, plan, plan_expires_at, CASE WHEN verification_document_path IS NOT NULL AND verification_document_path <> '' THEN 1 ELSE 0 END AS has_verification_document"),
         ];
         if ($role) {
             return DB::query()->fromSub($queries[$role], 'accounts');
@@ -106,9 +106,11 @@ class AdminService
             ->orderByDesc('created_at')->orderBy('role')->orderByDesc('id')->paginate($filters['per_page'] ?? 25);
         $page->setCollection($page->getCollection()->map(function ($row): array {
             $result = (array) $row;
+            unset($result['has_verification_document']);
             $result['is_active'] = (bool) $row->is_active;
             if ($row->role === 'company') {
                 $result['company_profile'] = ['id' => $row->id, 'company_name' => $row->name, 'industry' => $row->industry, 'verification_status' => $row->verification_status];
+                $result['company_profile']['has_verification_document'] = (bool) $row->has_verification_document;
             }
 
             return $result;

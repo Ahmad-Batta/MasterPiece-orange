@@ -355,6 +355,9 @@ class AuthController extends Controller
         if ($account instanceof Seeker) {
             $user['image_url'] = $account->imageUrl();
         }
+        if ($account instanceof Company) {
+            $user['image_url'] = $user['logo_url'] = $account->logo_url;
+        }
 
         return $user;
     }

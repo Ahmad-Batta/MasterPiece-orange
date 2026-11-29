@@ -86,7 +86,9 @@ New application statuses are `Applied`, `Shortlisted`, `Interview Scheduled`, `O
 
 ## 4. Company APIs
 
-- `GET /api/company/profile` returns company details, `verification_status`, and `profile_score` (0–100).
+- `GET /api/company/profile` returns company details, `verification_status`, `profile_score` (0–100), and the boolean `has_verification_document`. Company profile responses and the company `data.user` from `GET /api/me` expose the same nullable logo URL under both `image_url` and `logo_url`.
+- `POST /api/company/logo` accepts multipart `image` (JPEG, PNG, or WEBP, up to 2 MB). Returns the updated profile with both logo URL fields. Replaces the previous managed logo on the public disk. Public logo URLs use Laravel's `public/storage` link.
+- `POST /api/company/verification-document` accepts multipart `document` (PDF, JPEG, or PNG, up to 5 MB). Returns the updated profile with `has_verification_document: true`. Unverified companies enter the manual queue as `pending`. Pending and verified companies retain their current status when replacing a document. Documents are stored privately and their paths are omitted from responses. Invalid uploads return a field-specific `422`.
 - `PUT /api/company/profile` accepts optional `company_name`, `email`, `industry`, `about`, `culture`, `location`, `website`, and `logo_url`; it recalculates `profile_score`.
 - `POST /api/company/verify-request` changes an `unverified` company to `pending`.
 - `GET /api/company/jobs` lists the authenticated company's posts.
@@ -129,7 +131,8 @@ Admin lists filter in SQL before pagination. `GET /api/admin/stats` additionally
 
 - `GET /api/admin/stats` returns `total_seekers`, `total_companies`, `active_job_posts`, `total_applications`, `average_ai_match_score`, and `recent_activities` (up to 10 newest events, each `{ "type": "application | seeker_registered | company_registered | job_post_published", "occurred_at": "timestamp", "description": "...", "entity_id": 1 }`). Events are sorted newest first.
 - Admin statistics also return `total_revenue`, the sum of paid transaction amounts.
-- `GET /api/admin/verifications` lists pending companies.
+- `GET /api/admin/verifications` lists pending companies and includes `has_verification_document`. The same flag is available on `company_profile` from the admin users list and detail endpoints.
+- `GET /api/admin/companies/{id}/verification-document` downloads the current PDF or image as a private attachment. Admin authentication is required. Missing companies or files return `404`.
 - `PATCH /api/admin/companies/{id}/verify` accepts `{ "verification_status": "verified | unverified" }` for any company. The Admin UI may label `unverified` as Rejected. `{id}` is the company's `company_id` (the same ID returned as `company_profile.id` on the admin users endpoint).
 - `GET /api/admin/users` returns paginated `data.items` and `data.pagination`; supports `search`, `role=seeker|company|admin`, `status=active|inactive`, and `per_page=1..100`. User summaries never include credentials. Company entries include `company_profile: { "id", "company_name", "industry", "verification_status" }` for every company.
 - `POST /api/admin/users` creates a seeker or company. Required: `{ "role": "seeker|company", "name": "...", "email": "...", "password": "..." }`. Optional profile fields include `industry`, `description`, `location`, `major`, and `category_id`. Email is checked globally across all account tables. Success is `201`.
