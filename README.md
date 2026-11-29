@@ -14,6 +14,8 @@ CareerHub is a bilingual recruitment and career platform for job seekers and emp
 
 ## Implemented features
 
+Public job listings, dashboard lists, and notifications use server-side pagination with shared smart-ellipsis page controls in Arabic and English.
+
 ### Job seeker
 
 - Onboarding supports uploading an existing CV or starting with a blank one. Job seekers can update their profile, photo, skills, and links, and see their profile strength.
