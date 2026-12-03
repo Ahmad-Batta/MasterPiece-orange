@@ -14,7 +14,7 @@ import { useAdminPreferences } from '../utils/adminPreferences';
 import { openBilling } from '../utils/seekerProfile';
 
 const adminNavigation = [
-  { to: '/admin', key: 'overview', Icon: LayoutDashboard, end: true },
+  { to: '/admin/overview', key: 'overview', Icon: LayoutDashboard, end: true },
   { to: '/admin/users', key: 'users', Icon: Users },
   { to: '/admin/companies', key: 'companies', Icon: Building2 },
   { to: '/admin/catalog', key: 'catalog', Icon: Tags },

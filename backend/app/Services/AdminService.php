@@ -19,6 +19,8 @@ use Illuminate\Validation\ValidationException;
 
 class AdminService
 {
+    public function __construct(private readonly PaymentService $paymentService) {}
+
     public function stats(): array
     {
         $averageMatch = MatchingJob::query()->whereNotNull('match_percentage')->avg('match_percentage');
@@ -31,6 +33,12 @@ class AdminService
             'total_companies' => Company::query()->count(),
             'active_job_posts' => JobPost::query()->where('status', 'active')->count(),
             'total_applications' => Application::query()->count(),
+            'applications_by_status' => $this->applicationsByStatus(),
+            'action_required' => [
+                'pending_verifications' => Company::query()->where('verification_status', 'pending')->count(),
+                'failed_payments' => Payment::query()->where('status', 'failed')->count(),
+            ],
+            'revenue_breakdown' => $this->paymentService->revenueTotals(byGateway: false),
             'average_ai_match_score' => round((float) $averageMatch, 2),
             'total_revenue' => number_format((float) Payment::query()->where('status', 'paid')->sum('amount'), 2, '.', ''),
             'recent_activities' => $this->recentActivities(),
@@ -46,6 +54,25 @@ class AdminService
             ])->map(fn (array $bucket): array => ['range' => $bucket['range'], 'count' => MatchingJob::query()
                 ->whereRaw('COALESCE(match_percentage, match_score) BETWEEN ? AND ?', [$bucket['min'], $bucket['max']])->count()])->all(),
         ];
+    }
+
+    private function applicationsByStatus(): array
+    {
+        $counts = array_fill_keys(['pending', 'reviewed', 'shortlisted', 'interview', 'accepted', 'rejected', 'other'], 0);
+        $statuses = Application::query()->selectRaw('LOWER(TRIM(status)) AS status_key, COUNT(*) AS aggregate')
+            ->groupByRaw('LOWER(TRIM(status))')->pluck('aggregate', 'status_key');
+        foreach ($statuses as $status => $count) {
+            $bucket = match ($status) {
+                'applied', 'pending' => 'pending',
+                'reviewed', 'shortlisted', 'rejected' => $status,
+                'interview', 'interview scheduled' => 'interview',
+                'offered', 'accepted' => 'accepted',
+                default => 'other',
+            };
+            $counts[$bucket] += (int) $count;
+        }
+
+        return $counts;
     }
 
     private function recentActivities(): array

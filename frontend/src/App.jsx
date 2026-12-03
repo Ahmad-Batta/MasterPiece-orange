@@ -83,8 +83,9 @@ function ApplicationRoutes() {
         <Route path="/payments/success" element={<PaymentReturn status="returned" />} />
         <Route path="/payments/cancelled" element={<PaymentReturn status="cancelled" />} />
         <Route path="/admin" element={<ProtectedRoute role="admin"><DashboardLayout /></ProtectedRoute>}>
-          <Route index element={<AdminOverviewPage />} />
-          <Route path="dashboard" element={<Navigate to="/admin" replace />} />
+          <Route index element={<Navigate to="overview" replace />} />
+          <Route path="overview" element={<AdminOverviewPage />} />
+          <Route path="dashboard" element={<Navigate to="../overview" replace />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="companies" element={<AdminCompaniesPage />} />
           <Route path="users-companies" element={<Navigate to="/admin/users" replace />} />

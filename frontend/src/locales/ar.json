@@ -534,6 +534,29 @@
     "nameLength": "أدخل اسمًا من حرفين على الأقل."
   },
   "admin": {
+    "insights": {
+      "label": "مؤشرات تشغيل المنصة",
+      "actionRequired": "يتطلّب إجراءً",
+      "pendingVerifications": "طلبات توثيق الشركات قيد المراجعة",
+      "failedPayments": "عمليات الدفع الفاشلة",
+      "liveRevenue": "الإيرادات الفعلية حسب العملة",
+      "noLiveRevenue": "لا توجد إيرادات فعلية بعد.",
+      "testPaymentsExcluded": "الأرقام لا تشمل المدفوعات التجريبية ومدفوعات الاختبار.",
+      "unknownPaymentsExcluded": "الأرقام لا تشمل المدفوعات مجهولة الوضع.",
+      "hiringFunnel": "مراحل التوظيف",
+      "hiringSubtitle": "عدد طلبات التوظيف حسب مرحلتها الحالية.",
+      "scoreDistribution": "توزيع درجات التوافق بالذكاء الاصطناعي",
+      "scoreSubtitle": "عدد تقييمات التوافق في كل نطاق من ٠ إلى ١٠٠.",
+      "stages": {
+        "pending": "تم التقديم / قيد المراجعة",
+        "reviewed": "تمت المراجعة",
+        "shortlisted": "القائمة المختصرة",
+        "interview": "المقابلة",
+        "accepted": "عرض وظيفي / قبول",
+        "rejected": "مرفوض",
+        "other": "أخرى"
+      }
+    },
     "shell": {
       "label": "لوحة الإدارة",
       "navigation": "قائمة إدارة المنصة",

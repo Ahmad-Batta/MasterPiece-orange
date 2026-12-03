@@ -84,6 +84,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/users/{role}/{id}', [AdminController::class, 'userDetails'])->whereIn('role', ['admin', 'seeker', 'company']);
         Route::get('/payments', [PaymentController::class, 'adminIndex']);
         Route::get('/stats', [AdminController::class, 'stats']);
+        Route::get('/overview', [AdminController::class, 'stats']);
         Route::get('/verifications', [AdminController::class, 'verifications']);
         Route::patch('/companies/{id}/verify', [AdminController::class, 'verifyCompany']);
         Route::get('/companies/{id}/verification-document', [AdminController::class, 'downloadVerificationDocument'])->whereNumber('id');

@@ -3,12 +3,19 @@
 namespace Tests\Feature;
 
 use App\Models\Admin;
+use App\Models\Application;
+use App\Models\Category;
 use App\Models\Company;
+use App\Models\Job;
 use App\Models\JobPost;
+use App\Models\MatchingJob;
+use App\Models\Payment;
+use App\Models\Plan;
 use App\Models\PlatformSetting;
 use App\Models\Seeker;
 use App\Services\AdminService;
 use App\Services\CompanyService;
+use Database\Seeders\PlansSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
@@ -92,5 +99,63 @@ class AdminFinalizationTest extends TestCase
         $expired = $this->company('Expired');
         $expired->update(['plan' => 'pro', 'plan_expires_at' => now()->subDay()]);
         $this->getJson('/api/admin/subscriptions?role=company')->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.name', 'Active');
+    }
+
+    public function test_overview_groups_operational_counts_and_keeps_live_revenue_separate(): void
+    {
+        $company = $this->company('Pending');
+        $company->update(['verification_status' => 'pending']);
+        $this->company('Unverified');
+        $category = Category::query()->create(['category_name' => 'Engineering']);
+        $job = Job::query()->create(['company_id' => $company->company_id, 'category_id' => $category->category_id, 'title' => 'Engineer', 'description' => 'Test position', 'location' => 'Amman', 'job_type' => 'Full-time', 'required_skills' => '[]']);
+        $seeker = Seeker::query()->create(['first name' => 'Test', 'last name' => 'Seeker', 'email' => 'overview@example.com', 'hashed password' => '', 'password' => 'password123', 'headline' => '', 'biography' => '', 'resume url' => '', 'linkedIn url' => '', 'skills' => '[]', 'location' => '', 'major' => 'Engineering']);
+        foreach (['Applied', 'Pending', 'Reviewed', 'Shortlisted', 'Interview Scheduled', 'Interview', 'Offered', 'Accepted', 'Rejected', 'Legacy'] as $status) {
+            $post = JobPost::query()->create(['company_id' => $company->company_id, 'title' => $status, 'content' => 'Test position', 'status' => 'active']);
+            Application::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'status' => $status, 'applied_at' => now()]);
+            if ($status === 'Applied') {
+                MatchingJob::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'match_score' => 15, 'match_percentage' => 80]);
+            }
+        }
+
+        $this->seed(PlansSeeder::class);
+        $plan = Plan::query()->where('slug', 'company-pro')->firstOrFail();
+        foreach ([
+            ['stripe', 'cs_live_usd1', 'USD', 20, 'paid'],
+            ['stripe', 'cs_live_usd2', 'USD', 5, 'paid'],
+            ['stripe', 'cs_live_jod1', 'JOD', 10, 'paid'],
+            ['stripe', 'cs_test_usd1', 'USD', 30, 'paid'],
+            ['demo', null, 'USD', 40, 'paid'],
+            ['stripe', null, 'USD', 60, 'paid'],
+            ['stripe', 'cs_live_failed', 'USD', 50, 'failed'],
+        ] as [$gateway, $session, $currency, $amount, $status]) {
+            Payment::query()->create([
+                'payable_type' => Company::class, 'payable_id' => $company->company_id, 'plan_id' => $plan->id,
+                'gateway' => $gateway, 'gateway_session_id' => $session, 'currency' => $currency,
+                'amount' => $amount, 'status' => $status,
+            ]);
+        }
+
+        Sanctum::actingAs($company, ['role:company']);
+        $this->getJson('/api/admin/overview')->assertForbidden();
+        Sanctum::actingAs($this->admin(), ['role:admin']);
+        $data = $this->getJson('/api/admin/overview')->assertOk()->json('data');
+        $this->assertSame([
+            'pending' => 2, 'reviewed' => 1, 'shortlisted' => 1, 'interview' => 2,
+            'accepted' => 2, 'rejected' => 1, 'other' => 1,
+        ], $data['applications_by_status']);
+        $this->assertSame(['pending_verifications' => 1, 'failed_payments' => 1], $data['action_required']);
+        $this->assertSame([
+            ['currency' => 'JOD', 'mode' => 'live', 'amount' => '10.00', 'transactions' => 1],
+            ['currency' => 'USD', 'mode' => 'demo', 'amount' => '40.00', 'transactions' => 1],
+            ['currency' => 'USD', 'mode' => 'live', 'amount' => '25.00', 'transactions' => 2],
+            ['currency' => 'USD', 'mode' => 'test', 'amount' => '30.00', 'transactions' => 1],
+            ['currency' => 'USD', 'mode' => 'unknown', 'amount' => '60.00', 'transactions' => 1],
+        ], $data['revenue_breakdown']);
+        $this->assertSame([
+            ['range' => '0-19', 'count' => 0], ['range' => '20-39', 'count' => 0],
+            ['range' => '40-59', 'count' => 0], ['range' => '60-79', 'count' => 0],
+            ['range' => '80-100', 'count' => 1],
+        ], $data['match_score_distribution']);
+        $this->getJson('/api/admin/stats')->assertOk()->assertJsonPath('data.action_required', $data['action_required']);
     }
 }

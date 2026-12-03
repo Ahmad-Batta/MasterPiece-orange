@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { BadgeCheck, Building2, Check, CircleAlert, LoaderCircle, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -216,7 +217,15 @@ export default function AdminAccountsManagement({ view = 'users' }) {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState(view === 'users' ? 'seeker' : 'all');
   const [accountStatus, setAccountStatus] = useState('all');
-  const [companyStatus, setCompanyStatus] = useState('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const verificationFilter = searchParams.get('verification_status');
+  const companyStatus = ['unverified', 'pending', 'verified'].includes(verificationFilter) ? verificationFilter : 'all';
+  function setCompanyStatus(value) {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'all') next.delete('verification_status');
+    else next.set('verification_status', value);
+    setSearchParams(next);
+  }
   const [page, setPage] = useState(1);
   const [companies, setCompanies] = useState([]);
   const [users, setUsers] = useState([]);

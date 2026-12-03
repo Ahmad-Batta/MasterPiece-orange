@@ -530,6 +530,29 @@
     "nameLength": "Enter a name with 2 or more characters."
   },
   "admin": {
+    "insights": {
+      "label": "Operational insights",
+      "actionRequired": "Action required",
+      "pendingVerifications": "Pending company verifications",
+      "failedPayments": "Failed payments",
+      "liveRevenue": "Live revenue by currency",
+      "noLiveRevenue": "No live revenue yet.",
+      "testPaymentsExcluded": "Demo and test payments are excluded.",
+      "unknownPaymentsExcluded": "Payments with an unknown mode are excluded.",
+      "hiringFunnel": "Hiring funnel",
+      "hiringSubtitle": "Applications by their current hiring stage.",
+      "scoreDistribution": "AI match score distribution",
+      "scoreSubtitle": "Number of AI evaluations in each score range (0–100).",
+      "stages": {
+        "pending": "Applied / Pending",
+        "reviewed": "Reviewed",
+        "shortlisted": "Shortlisted",
+        "interview": "Interview",
+        "accepted": "Offered / Accepted",
+        "rejected": "Rejected",
+        "other": "Other"
+      }
+    },
     "shell": {
       "label": "Admin console",
       "navigation": "Admin navigation",

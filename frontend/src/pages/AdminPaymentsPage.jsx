@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CreditCard, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import Button from '../components/Button';
 import PaginationBar from '../components/PaginationBar';
@@ -14,7 +15,15 @@ export default function AdminPaymentsPage() {
   const { t, i18n } = useTranslation();
   const preferences = useAdminPreferences();
   const [tab, setTab] = useState('history');
-  const [status, setStatus] = useState('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusFilter = searchParams.get('status');
+  const status = ['paid', 'pending', 'failed'].includes(statusFilter) ? statusFilter : 'all';
+  function setStatus(value) {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'all') next.delete('status');
+    else next.set('status', value);
+    setSearchParams(next);
+  }
   const [role, setRole] = useState('all');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');

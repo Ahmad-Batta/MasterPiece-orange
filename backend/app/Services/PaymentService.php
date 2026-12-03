@@ -199,12 +199,18 @@ class PaymentService
         ];
     }
 
-    public function revenueTotals(): array
+    public function revenueTotals(bool $byGateway = true): array
     {
         // SUBSTR is portable across MySQL and SQLite and treats underscores literally.
         $mode = "CASE WHEN gateway = 'demo' THEN 'demo' WHEN SUBSTR(gateway_session_id, 1, 8) = 'cs_live_' THEN 'live' WHEN SUBSTR(gateway_session_id, 1, 8) = 'cs_test_' THEN 'test' ELSE 'unknown' END";
 
-        return Payment::query()->where('status', 'paid')->selectRaw('currency, gateway, '.$mode.' AS mode, SUM(amount) AS amount, COUNT(*) AS transactions')
-            ->groupBy('currency', 'gateway')->groupByRaw($mode)->orderBy('currency')->get()->toArray();
+        $query = Payment::query()->where('status', 'paid')
+            ->selectRaw('currency, '.$mode.' AS mode, SUM(amount) AS amount, COUNT(*) AS transactions')
+            ->groupBy('currency')->groupByRaw($mode);
+        if ($byGateway) {
+            $query->addSelect('gateway')->groupBy('gateway');
+        }
+
+        return $query->orderBy('currency')->orderBy('mode')->get()->toArray();
     }
 }

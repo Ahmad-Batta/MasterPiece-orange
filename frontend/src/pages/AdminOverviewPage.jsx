@@ -4,12 +4,8 @@ import { ArrowUpRight, BriefcaseBusiness, Building2, ChartNoAxesCombined, Circle
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
-import { getApiData, getApiItems } from '../utils/apiResponse';
-
-function paginationTotal(payload) {
-  const total = payload?.pagination?.total;
-  return Number.isFinite(Number(total)) ? Number(total) : null;
-}
+import IconBadge from '../components/IconBadge';
+import { getApiData } from '../utils/apiResponse';
 
 function ActivitySkeleton() {
   return (
@@ -148,7 +144,7 @@ function PlatformDonut({ stats, t, number, reducedMotion }) {
   );
 }
 
-function ActivityTrajectory({ series, revenue, t, number, language, reducedMotion }) {
+function ActivityTrajectory({ series, t, number, language, reducedMotion }) {
   const [selectedIndex, setSelectedIndex] = useState(null);
   const chart = { left: 44, right: 612, top: 38, bottom: 190 };
   const maximum = Math.max(1, ...series.map((point) => point.events));
@@ -169,10 +165,6 @@ function ActivityTrajectory({ series, revenue, t, number, language, reducedMotio
           <p className="text-xs font-semibold tracking-wide text-[#A37E5E]">{t('admin.charts.trajectoryEyebrow')}</p>
           <h2 className="mt-2 text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.charts.trajectoryTitle')}</h2>
           <p className="mt-1 max-w-prose text-xs leading-7 text-[#1C221E]/70">{t('admin.charts.trajectorySubtitle')}</p>
-        </div>
-        <div className="rounded-lg border border-[#2B362E]/10 bg-[#FAF9F5] px-3 py-2">
-          <p className="text-[10px] font-medium text-[#1C221E]/65">{t('admin.charts.revenueTotal')}</p>
-          <p className="tabular-nums text-sm font-semibold text-[#2B362E]">{number(revenue)}</p>
         </div>
       </div>
 
@@ -252,45 +244,104 @@ const activityIcons = {
   job_post_published: BriefcaseBusiness,
 };
 
+const insightCard = 'min-w-0 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm';
+const hiringStages = ['pending', 'reviewed', 'shortlisted', 'interview', 'accepted', 'rejected'];
+
+function InsightBars({ title, subtitle, rows, number, color }) {
+  const maximum = Math.max(1, ...rows.map(({ count }) => count));
+
+  return (
+    <article className={insightCard}>
+      <h2 className="text-base font-semibold text-[#2B362E] sm:text-lg">{title}</h2>
+      <p className="mt-2 text-sm text-[#1C221E]/75">{subtitle}</p>
+      <ul className="mt-4 space-y-4">
+        {rows.map(({ key, label, count }) => (
+          <li key={key}>
+            <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+              <span className="min-w-0 text-[#1C221E]" dir="auto">{label}</span>
+              <strong className="tabular-nums text-[#2B362E]">{number(count)}</strong>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-[#FAF9F5]" aria-hidden="true">
+              <div className={`h-full rounded-full ${color}`} style={{ width: `${(count / maximum) * 100}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
+function OperationalInsights({ stats, t, number, language }) {
+  const actions = [
+    { key: 'pendingVerifications', count: stats.action_required.pending_verifications, to: '/admin/companies?verification_status=pending', Icon: Building2, tone: 'olive' },
+    { key: 'failedPayments', count: stats.action_required.failed_payments, to: '/admin/payments?status=failed', Icon: CircleDollarSign, tone: 'bronze' },
+  ];
+  const liveRevenue = stats.revenue_breakdown.filter(({ mode }) => mode === 'live');
+  const hasTestPayments = stats.revenue_breakdown.some(({ mode }) => mode === 'demo' || mode === 'test');
+  const hasUnknownPayments = stats.revenue_breakdown.some(({ mode }) => mode === 'unknown');
+  const stages = stats.applications_by_status.other > 0 ? [...hiringStages, 'other'] : hiringStages;
+  const hiringRows = stages.map((key) => ({ key, label: t(`admin.insights.stages.${key}`), count: stats.applications_by_status[key] }));
+  const scores = stats.match_score_distribution.map(({ range, count }) => {
+    const [minimum, maximum] = range.split('-').map(Number);
+    return { key: range, label: `${number(minimum)}–${number(maximum)}`, count };
+  });
+
+  return (
+    <section className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2" aria-label={t('admin.insights.label')}>
+      <article className={insightCard}>
+        <h2 className="text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.insights.actionRequired')}</h2>
+        <div className="mt-4 space-y-2">
+          {actions.map(({ key, count, to, Icon, tone }) => (
+            <Link key={key} to={to} className="flex min-h-12 items-center gap-3 rounded-lg border border-[#E5E2D9] p-2 text-start text-[#2B362E] transition-colors hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">
+              <IconBadge icon={Icon} tone={tone} />
+              <span className="min-w-0 flex-1 text-sm font-medium">{t(`admin.insights.${key}`)}</span>
+              <strong className="tabular-nums">{number(count)}</strong>
+              <ArrowUpRight className="h-4 w-4 shrink-0 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
+            </Link>
+          ))}
+        </div>
+      </article>
+      <article className={insightCard}>
+        <h2 className="text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.insights.liveRevenue')}</h2>
+        {liveRevenue.length ? (
+          <dl className="mt-4 divide-y divide-[#E5E2D9]">
+            {liveRevenue.map(({ currency, amount }) => (
+              <div key={currency} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                <dt className="text-sm font-medium text-[#1C221E]">{currency}</dt>
+                <dd className="tabular-nums font-semibold text-[#2B362E]" dir="auto">{new Intl.NumberFormat(language, { style: 'currency', currency, currencyDisplay: 'code' }).format(Number(amount))}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : <p className="mt-4 text-sm text-[#1C221E]/75">{t('admin.insights.noLiveRevenue')}</p>}
+        {hasTestPayments && <p className="mt-3 text-xs text-[#1C221E]/75">{t('admin.insights.testPaymentsExcluded')}</p>}
+        {hasUnknownPayments && <p className="mt-3 text-xs text-[#1C221E]/75">{t('admin.insights.unknownPaymentsExcluded')}</p>}
+      </article>
+      <InsightBars title={t('admin.insights.hiringFunnel')} subtitle={t('admin.insights.hiringSubtitle')} rows={hiringRows} number={number} color="bg-[#2B362E]" />
+      <InsightBars title={t('admin.insights.scoreDistribution')} subtitle={t('admin.insights.scoreSubtitle')} rows={scores} number={number} color="bg-[#A37E5E]" />
+    </section>
+  );
+}
+
 export default function AdminOverviewPage() {
   const { t, i18n } = useTranslation();
   const reducedMotion = useReducedMotion();
   const [stats, setStats] = useState(null);
-  const [pendingVerifications, setPendingVerifications] = useState(null);
-  const [paidTransactions, setPaidTransactions] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
   const loadOverview = useCallback(async (signal) => {
     setIsLoading(true);
     setHasError(false);
-    const results = await Promise.allSettled([
-      api.get('/admin/stats', { signal }),
-      api.get('/admin/verifications', { signal }),
-      api.get('/admin/payments', { params: { status: 'paid', per_page: 1 }, signal }),
-    ]);
-
-    if (signal?.aborted) return;
-
-    if (results[0].status === 'fulfilled') {
-      setStats(getApiData(results[0].value));
-    } else {
+    try {
+      const response = await api.get('/admin/overview', { signal });
+      if (!signal?.aborted) setStats(getApiData(response));
+    } catch {
+      if (signal?.aborted) return;
       setStats(null);
       setHasError(true);
+    } finally {
+      if (!signal?.aborted) setIsLoading(false);
     }
-
-    if (results[1].status === 'fulfilled') {
-      setPendingVerifications(paginationTotal(getApiData(results[1].value)));
-    } else {
-      setPendingVerifications(null);
-    }
-
-    if (results[2].status === 'fulfilled') {
-      setPaidTransactions(paginationTotal(getApiData(results[2].value)));
-    } else {
-      setPaidTransactions(null);
-    }
-    setIsLoading(false);
   }, []);
 
   useEffect(() => {
@@ -306,9 +357,9 @@ export default function AdminOverviewPage() {
 
   const metrics = [
     { key: 'seekers', value: stats?.total_seekers, Icon: Users },
-    { key: 'companies', value: stats?.total_companies, Icon: Building2, detailKey: 'pendingVerifications', detailValue: pendingVerifications },
+    { key: 'companies', value: stats?.total_companies, Icon: Building2, detailKey: 'pendingVerifications', detailValue: stats?.action_required.pending_verifications },
     { key: 'activeJobs', value: stats?.active_job_posts, Icon: BriefcaseBusiness },
-    { key: 'applications', value: stats?.total_applications, Icon: FileText, detailKey: 'paidProTransactions', detailValue: paidTransactions },
+    { key: 'applications', value: stats?.total_applications, Icon: FileText },
   ];
 
   return (
@@ -353,6 +404,12 @@ export default function AdminOverviewPage() {
       </section>
 
       {isLoading ? (
+        <div className="grid gap-6 lg:grid-cols-2" aria-busy="true">
+          {[0, 1, 2, 3].map((item) => <div key={item} className={insightCard}><ActivitySkeleton /></div>)}
+        </div>
+      ) : stats && <OperationalInsights stats={stats} t={t} number={number} language={i18n.language} />}
+
+      {isLoading ? (
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-label={t('admin.charts.loadingLabel')} aria-busy="true">
           <div className="animate-pulse rounded-xl border border-[#2B362E]/10 bg-white p-6 lg:col-span-5"><div className="h-4 w-1/2 rounded-lg bg-[#E5E2DC]/60" /><div className="mt-5 h-48 rounded-lg bg-[#E5E2DC]/60" /></div>
           <div className="animate-pulse rounded-xl border border-[#2B362E]/10 bg-white p-6 lg:col-span-7"><div className="h-4 w-1/2 rounded-lg bg-[#E5E2DC]/60" /><div className="mt-5 h-48 rounded-lg bg-[#E5E2DC]/60" /></div>
@@ -361,7 +418,7 @@ export default function AdminOverviewPage() {
       ) : stats && (
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-label={t('admin.charts.sectionLabel')}>
           <PlatformDonut stats={stats} t={t} number={number} reducedMotion={reducedMotion} />
-          <ActivityTrajectory series={activitySeries} revenue={stats.total_revenue} t={t} number={number} language={i18n.language} reducedMotion={reducedMotion} />
+          <ActivityTrajectory series={activitySeries} t={t} number={number} language={i18n.language} reducedMotion={reducedMotion} />
           <SpecializationBars categories={categorySeries} t={t} number={number} reducedMotion={reducedMotion} />
         </section>
       )}
@@ -420,10 +477,6 @@ export default function AdminOverviewPage() {
               <div className="flex items-center justify-between gap-3 border-b border-[#E5E2DC] pb-4">
                 <span className="inline-flex items-center gap-2 text-xs text-[#1C221E]/75"><ChartNoAxesCombined className="h-4 w-4 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />{t('admin.summary.averageMatch')}</span>
                 <span className="tabular-nums text-sm font-semibold text-[#2B362E]">{stats.average_ai_match_score == null ? '—' : `${number(stats.average_ai_match_score)}%`}</span>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-b border-[#E5E2DC] pb-4">
-                <span className="inline-flex items-center gap-2 text-xs text-[#1C221E]/75"><CircleDollarSign className="h-4 w-4 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />{t('admin.summary.totalRevenue')}</span>
-                <span className="tabular-nums text-sm font-semibold text-[#2B362E]">{stats.total_revenue == null ? '—' : number(stats.total_revenue)}</span>
               </div>
               <Link className="button-primary h-10 w-full px-4 text-xs" to="/admin/users">{t('admin.actions.manageUsers')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></Link>
               <Link className="button-secondary h-10 w-full px-4 text-xs" to="/admin/catalog">{t('admin.actions.manageCatalog')}</Link>

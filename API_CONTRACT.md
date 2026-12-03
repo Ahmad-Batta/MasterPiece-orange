@@ -134,7 +134,11 @@ Admin lists filter in SQL before pagination. `GET /api/admin/stats` additionally
 `GET /api/admin/subscriptions` lists unexpired Pro seeker/company accounts, with optional `role=seeker|company`, `search`, and `per_page=1..100` filters.
 
 - `GET /api/admin/stats` returns `total_seekers`, `total_companies`, `active_job_posts`, `total_applications`, `average_ai_match_score`, and `recent_activities` (up to 10 newest events, each `{ "type": "application | seeker_registered | company_registered | job_post_published", "occurred_at": "timestamp", "description": "...", "entity_id": 1 }`). Events are sorted newest first.
-- Admin statistics also return `total_revenue`, the sum of paid transaction amounts.
+- `GET /api/admin/overview` is an admin-only alias of `GET /api/admin/stats`. Both return these fields in `data`:
+  - `applications_by_status`: integer counts under `pending`, `reviewed`, `shortlisted`, `interview`, `accepted`, `rejected`, and `other`, including zero counts. Stored `Applied` and `Pending` map to `pending`, `Interview Scheduled` and `Interview` to `interview`, and `Offered` and `Accepted` to `accepted`. Other legacy values are counted under `other`. These are current statuses, not historical stage transitions.
+  - `action_required`: `{ "pending_verifications": 0, "failed_payments": 0 }` with the counts of companies pending verification and payment records in failed status.
+  - `revenue_breakdown`: one `{ "currency": "USD", "mode": "live", "amount": "25.00", "transactions": 1 }` row per currency/mode among paid records. Modes are `live`, `test`, `demo`, and `unknown` using the same classification as Admin Payments. Only `live` rows count toward live revenue.
+  - `total_revenue` remains available for compatibility and sums paid amounts across currencies and modes. Use `revenue_breakdown` for reporting.
 - `GET /api/admin/verifications` lists pending companies and includes `has_verification_document`. The same flag is available on `company_profile` from the admin users list and detail endpoints.
 - `GET /api/admin/companies/{id}/verification-document` downloads the current PDF or image as a private attachment. Admin authentication is required. Missing companies or files return `404`.
 - `PATCH /api/admin/companies/{id}/verify` accepts `{ "verification_status": "verified | unverified" }` for any company. The Admin UI may label `unverified` as Rejected. `{id}` is the company's `company_id` (the same ID returned as `company_profile.id` on the admin users endpoint).
