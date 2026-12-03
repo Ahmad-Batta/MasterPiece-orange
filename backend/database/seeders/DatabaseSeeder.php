@@ -14,9 +14,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(PlansSeeder::class);
-
-        Admin::query()->updateOrCreate(
+        Admin::query()->firstOrCreate(
             ['email' => 'admin@careerhub.com'],
             ['username' => 'CAREERhub Admin', 'role' => 'admin', 'password' => 'password'],
         );
@@ -36,7 +34,7 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Cedar Digital', 'industry' => 'Information Technology', 'email' => 'digital@careerhub.com', 'location' => 'Irbid'],
         ];
         $companies = collect($companyData)->mapWithKeys(function (array $data): array {
-            $company = Company::query()->updateOrCreate(
+            $company = Company::query()->firstOrCreate(
                 ['email' => $data['email']],
                 [
                     'company_name' => $data['name'],
@@ -56,7 +54,7 @@ class DatabaseSeeder extends Seeder
             ['first' => 'Lina', 'last' => 'Haddad', 'email' => 'lina.haddad@careerhub.com', 'major' => 'Medicine', 'category' => 'Medicine'],
         ];
         foreach ($seekerData as $data) {
-            Seeker::query()->updateOrCreate(
+            Seeker::query()->firstOrCreate(
                 ['email' => $data['email']],
                 [
                     'first name' => $data['first'],
@@ -111,5 +109,7 @@ class DatabaseSeeder extends Seeder
                 ],
             );
         }
+
+        $this->call(DemoDataSeeder::class);
     }
 }

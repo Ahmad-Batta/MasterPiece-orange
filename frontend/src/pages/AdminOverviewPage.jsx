@@ -276,9 +276,7 @@ function OperationalInsights({ stats, t, number, language }) {
     { key: 'pendingVerifications', count: stats.action_required.pending_verifications, to: '/admin/companies?verification_status=pending', Icon: Building2, tone: 'olive' },
     { key: 'failedPayments', count: stats.action_required.failed_payments, to: '/admin/payments?status=failed', Icon: CircleDollarSign, tone: 'bronze' },
   ];
-  const liveRevenue = stats.revenue_breakdown.filter(({ mode }) => mode === 'live');
-  const hasTestPayments = stats.revenue_breakdown.some(({ mode }) => mode === 'demo' || mode === 'test');
-  const hasUnknownPayments = stats.revenue_breakdown.some(({ mode }) => mode === 'unknown');
+  const revenueByCurrency = stats.revenue_breakdown;
   const stages = stats.applications_by_status.other > 0 ? [...hiringStages, 'other'] : hiringStages;
   const hiringRows = stages.map((key) => ({ key, label: t(`admin.insights.stages.${key}`), count: stats.applications_by_status[key] }));
   const scores = stats.match_score_distribution.map(({ range, count }) => {
@@ -302,19 +300,17 @@ function OperationalInsights({ stats, t, number, language }) {
         </div>
       </article>
       <article className={insightCard}>
-        <h2 className="text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.insights.liveRevenue')}</h2>
-        {liveRevenue.length ? (
+        <h2 className="text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.insights.revenueByCurrency')}</h2>
+        {revenueByCurrency.length ? (
           <dl className="mt-4 divide-y divide-[#E5E2D9]">
-            {liveRevenue.map(({ currency, amount }) => (
-              <div key={currency} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                <dt className="text-sm font-medium text-[#1C221E]">{currency}</dt>
-                <dd className="tabular-nums font-semibold text-[#2B362E]" dir="auto">{new Intl.NumberFormat(language, { style: 'currency', currency, currencyDisplay: 'code' }).format(Number(amount))}</dd>
+            {revenueByCurrency.map(({ currency, amount, transactions }) => (
+              <div key={currency} className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 py-2">
+                <dt className="text-sm font-medium text-[#1C221E]">{currency}<span className="ms-2 tabular-nums text-xs font-normal text-[#1C221E]/70">{number(transactions)} {t('admin.insights.transactions')}</span></dt>
+                <dd className="min-w-0 break-words tabular-nums font-semibold text-[#2B362E]" dir="auto">{new Intl.NumberFormat(language, { style: 'currency', currency, currencyDisplay: 'code' }).format(Number(amount))}</dd>
               </div>
             ))}
           </dl>
-        ) : <p className="mt-4 text-sm text-[#1C221E]/75">{t('admin.insights.noLiveRevenue')}</p>}
-        {hasTestPayments && <p className="mt-3 text-xs text-[#1C221E]/75">{t('admin.insights.testPaymentsExcluded')}</p>}
-        {hasUnknownPayments && <p className="mt-3 text-xs text-[#1C221E]/75">{t('admin.insights.unknownPaymentsExcluded')}</p>}
+        ) : <p className="mt-4 text-sm text-[#1C221E]/75">{t('admin.insights.noRevenue')}</p>}
       </article>
       <InsightBars title={t('admin.insights.hiringFunnel')} subtitle={t('admin.insights.hiringSubtitle')} rows={hiringRows} number={number} color="bg-[#2B362E]" />
       <InsightBars title={t('admin.insights.scoreDistribution')} subtitle={t('admin.insights.scoreSubtitle')} rows={scores} number={number} color="bg-[#A37E5E]" />

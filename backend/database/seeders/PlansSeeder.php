@@ -9,7 +9,7 @@ class PlansSeeder extends Seeder
 {
     public function run(): void
     {
-        Plan::query()->updateOrCreate(
+        Plan::query()->firstOrCreate(
             ['slug' => 'seeker-pro'],
             [
                 'name' => 'Seeker Pro', 'target_role' => 'seeker', 'price' => 9.99, 'currency' => 'USD',
@@ -17,7 +17,7 @@ class PlansSeeder extends Seeder
             ],
         );
 
-        Plan::query()->updateOrCreate(
+        Plan::query()->firstOrCreate(
             ['slug' => 'company-pro'],
             [
                 'name' => 'Company Pro', 'target_role' => 'company', 'price' => 29.99, 'currency' => 'USD',

@@ -80,7 +80,7 @@ class AdminController extends Controller
         $details = $this->userSummary($user, $role);
         if ($role === 'company') {
             $details += $user->only(['industry', 'description', 'website', 'location', 'verification_status']);
-            $details['has_verification_document'] = filled($user->verification_document_path);
+            $details['has_verification_document'] = $user->hasVerificationDocument();
             $details['company_profile'] = ['id' => $id, 'company_name' => $user->company_name] + $details;
         } elseif ($role === 'seeker') {
             $details += $user->only(['major', 'location', 'category_id', 'biography', 'linkedin_url', 'github_url']);

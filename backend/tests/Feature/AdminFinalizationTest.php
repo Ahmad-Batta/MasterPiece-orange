@@ -101,7 +101,7 @@ class AdminFinalizationTest extends TestCase
         $this->getJson('/api/admin/subscriptions?role=company')->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.name', 'Active');
     }
 
-    public function test_overview_groups_operational_counts_and_keeps_live_revenue_separate(): void
+    public function test_overview_groups_operational_counts_and_paid_revenue_by_currency(): void
     {
         $company = $this->company('Pending');
         $company->update(['verification_status' => 'pending']);
@@ -145,12 +145,17 @@ class AdminFinalizationTest extends TestCase
         ], $data['applications_by_status']);
         $this->assertSame(['pending_verifications' => 1, 'failed_payments' => 1], $data['action_required']);
         $this->assertSame([
-            ['currency' => 'JOD', 'mode' => 'live', 'amount' => '10.00', 'transactions' => 1],
-            ['currency' => 'USD', 'mode' => 'demo', 'amount' => '40.00', 'transactions' => 1],
-            ['currency' => 'USD', 'mode' => 'live', 'amount' => '25.00', 'transactions' => 2],
-            ['currency' => 'USD', 'mode' => 'test', 'amount' => '30.00', 'transactions' => 1],
-            ['currency' => 'USD', 'mode' => 'unknown', 'amount' => '60.00', 'transactions' => 1],
+            ['currency' => 'JOD', 'amount' => '10.00', 'transactions' => 1],
+            ['currency' => 'USD', 'amount' => '155.00', 'transactions' => 5],
         ], $data['revenue_breakdown']);
+        $payments = $this->getJson('/api/admin/payments')->assertOk()
+            ->assertJsonPath('data.totals.0.currency', 'JOD')
+            ->assertJsonPath('data.totals.0.amount', '10.00')
+            ->assertJsonPath('data.totals.1.currency', 'USD')
+            ->assertJsonPath('data.totals.1.amount', '155.00')
+            ->assertJsonPath('data.totals.1.transactions', 5)
+            ->assertJsonCount(2, 'data.totals');
+        $this->assertSame($data['revenue_breakdown'], $payments->json('data.totals'));
         $this->assertSame([
             ['range' => '0-19', 'count' => 0], ['range' => '20-39', 'count' => 0],
             ['range' => '40-59', 'count' => 0], ['range' => '60-79', 'count' => 0],

@@ -587,12 +587,10 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                                 <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.edit')}
                               </button>
                               {isCompany && <>
-                                {account.company_profile?.has_verification_document && (
-                                  <button className={compactButton} type="button" onClick={() => downloadVerificationDocument(account)} disabled={documentId !== null}>
-                                    {documentId === account.id && <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />}
-                                    {t('companyProfileUploads.document.download')}
-                                  </button>
-                                )}
+                                <button className={compactButton} type="button" onClick={() => downloadVerificationDocument(account)} disabled={!account.company_profile?.has_verification_document || documentId !== null} title={!account.company_profile?.has_verification_document ? t('companyProfileUploads.document.missing') : undefined}>
+                                  {documentId === account.id && <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />}
+                                  {t(account.company_profile?.has_verification_document ? 'companyProfileUploads.document.download' : 'companyProfileUploads.document.missing')}
+                                </button>
                                 <button className="button-primary h-9 px-3 text-xs" type="button" onClick={() => updateCompany(account, 'verified')} disabled={isBusy || isVerified}>
                                   {isBusy ? <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <BadgeCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}{t(isPending ? 'admin.usersCompanies.approve' : 'admin.usersCompanies.verify')}
                                 </button>

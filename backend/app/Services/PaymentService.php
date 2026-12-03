@@ -213,4 +213,11 @@ class PaymentService
 
         return $query->orderBy('currency')->orderBy('mode')->get()->toArray();
     }
+
+    public function paidTotalsByCurrency(): array
+    {
+        return Payment::query()->where('status', 'paid')
+            ->selectRaw('currency, SUM(amount) AS amount, COUNT(*) AS transactions')
+            ->groupBy('currency')->orderBy('currency')->get()->toArray();
+    }
 }

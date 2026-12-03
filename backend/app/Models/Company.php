@@ -6,6 +6,7 @@ use App\Services\PlatformSettingsService;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 
 class Company extends Authenticatable
@@ -34,6 +35,15 @@ class Company extends Authenticatable
     ];
 
     protected $hidden = ['password', 'verification_document_path'];
+
+    public function hasVerificationDocument(): bool
+    {
+        $path = $this->verification_document_path;
+
+        return is_string($path)
+            && str_starts_with($path, 'company-verification/'.$this->getKey().'/')
+            && Storage::disk('local')->exists($path);
+    }
 
     protected function casts(): array
     {
