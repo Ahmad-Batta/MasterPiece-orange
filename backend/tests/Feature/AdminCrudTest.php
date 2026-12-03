@@ -69,7 +69,9 @@ class AdminCrudTest extends TestCase
         $this->getJson('/api/admin/users?search=maya&role=seeker&status=active')
             ->assertOk()->assertJsonPath('data.items.0.id', $seekerId)->assertJsonPath('data.pagination.total', 1);
         $this->patchJson('/api/admin/users/'.$seekerId, ['role' => 'seeker', 'name' => 'Maya Nasser', 'status' => 'inactive'])
-            ->assertOk()->assertJsonPath('data.name', 'Maya Nasser')->assertJsonPath('data.is_active', false);
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->patchJson('/api/admin/users/'.$seekerId, ['role' => 'seeker', 'status' => 'inactive'])
+            ->assertOk()->assertJsonPath('data.name', 'Maya Khaled')->assertJsonPath('data.is_active', false);
         $this->postJson('/api/admin/users', [
             'role' => 'company', 'name' => 'Bright Labs', 'email' => 'maya@example.com', 'password' => 'strong-password',
         ])->assertUnprocessable()->assertJsonPath('status', 'error');

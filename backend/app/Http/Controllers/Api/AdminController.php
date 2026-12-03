@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\VerifyCompanyRequest;
 use App\Http\Resources\CompanyResource;
 use App\Http\Resources\JobPostResource;
+use App\Http\Resources\SeekerResource;
 use App\Models\Admin;
+use App\Models\Application;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Job;
@@ -83,10 +85,21 @@ class AdminController extends Controller
             $details['has_verification_document'] = $user->hasVerificationDocument();
             $details['company_profile'] = ['id' => $id, 'company_name' => $user->company_name] + $details;
         } elseif ($role === 'seeker') {
-            $details += $user->only(['major', 'location', 'category_id', 'biography', 'linkedin_url', 'github_url']);
-            $details['linkedin_url'] = $user->linkedin_url ?? $user->{'linkedIn url'};
-            $decoded = json_decode($user->skills ?? '[]', true);
-            $details['skills'] = is_array($decoded) ? array_values($decoded) : array_values(array_filter(array_map('trim', explode(',', $user->skills ?? ''))));
+            $profile = (new SeekerResource($user->load('category')))->resolve();
+            unset($profile['cv_path']);
+            $details += $profile;
+            $details['role'] = 'seeker';
+            $details['is_active'] = (bool) $user->is_active;
+            $details['cv'] = ['has_cv' => filled($user->cv_path), 'file_name' => $user->cv_path ? basename($user->cv_path) : null];
+            $details['applications'] = $user->applications()->with(['jobPost.company', 'job.company'])
+                ->orderByDesc('applied_at')->orderByDesc('application_id')->get()
+                ->map(fn (Application $application): array => [
+                    'id' => $application->application_id,
+                    'job_title' => $application->jobPost?->title ?? $application->job?->title,
+                    'company_name' => $application->jobPost?->company?->company_name ?? $application->job?->company?->company_name,
+                    'status' => $application->status,
+                    'applied_at' => $application->applied_at,
+                ])->all();
         }
 
         return ApiResponse::success($details);
@@ -136,6 +149,25 @@ class AdminController extends Controller
 
     public function updateUser(Request $request, int $id): JsonResponse
     {
+        if ($request->input('role') === 'seeker') {
+            $data = $request->validate([
+                'role' => ['required', 'in:seeker'],
+                'status' => ['sometimes', 'in:active,inactive'],
+                'is_active' => ['sometimes', 'boolean'],
+                'name' => ['prohibited'], 'email' => ['prohibited'], 'password' => ['prohibited'],
+                'location' => ['prohibited'], 'major' => ['prohibited'], 'category_id' => ['prohibited'],
+                'biography' => ['prohibited'], 'skills' => ['prohibited'],
+                'linkedin_url' => ['prohibited'], 'github_url' => ['prohibited'],
+            ]);
+            $seeker = Seeker::query()->findOrFail($id);
+            $active = $data['is_active'] ?? (isset($data['status']) ? $data['status'] === 'active' : null);
+            if ($active === null) {
+                return ApiResponse::error('Only account status can be updated.', ['status' => ['Choose active or inactive.']], 422);
+            }
+            $updated = $this->adminService->updateAccount($seeker, ['is_active' => $active], $request->user());
+
+            return ApiResponse::success($this->userSummary($updated, 'seeker'), 'User status updated.');
+        }
         $data = $request->validate([
             'role' => ['required', 'in:seeker,company,admin'], 'name' => ['sometimes', 'string', 'max:255'],
             'email' => ['sometimes', 'email', 'max:255'], 'password' => ['sometimes', 'string', 'min:8'],

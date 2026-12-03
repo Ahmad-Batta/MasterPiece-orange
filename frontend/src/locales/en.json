@@ -529,6 +529,32 @@
     "passwordConfirmation": "The passwords do not match.",
     "nameLength": "Enter a name with 2 or more characters."
   },
+  "profileView": {
+    "viewProfile": "View profile",
+    "seekerRole": "Job seeker",
+    "headline": "Professional headline",
+    "location": "City / location",
+    "phone": "Phone",
+    "specialization": "Academic specialization",
+    "summary": "Professional summary",
+    "education": "Education",
+    "experience": "Experience",
+    "skillsAndCv": "Skills & CV",
+    "projects": "Projects",
+    "certifications": "Certifications",
+    "languages": "Languages",
+    "portfolio": "Portfolio",
+    "noEntries": "No entries yet.",
+    "cv": "CV",
+    "cvAvailable": "On file",
+    "noCv": "No CV uploaded",
+    "emptyEducation": "No education entries yet.",
+    "emptyExperience": "No experience entries yet.",
+    "emptySkills": "No skills added yet.",
+    "applications": "Application history",
+    "emptyApplications": "No applications yet.",
+    "myApplications": "View my applications"
+  },
   "admin": {
     "insights": {
       "label": "Operational insights",

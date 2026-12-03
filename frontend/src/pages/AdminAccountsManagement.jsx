@@ -1,13 +1,14 @@
 import { useConfirm } from '../components/ConfirmProvider';
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { BadgeCheck, Building2, Check, CircleAlert, LoaderCircle, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X } from 'lucide-react';
+import { BadgeCheck, Building2, Check, CircleAlert, Eye, LoaderCircle, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ModalShell from '../components/ModalShell';
+import SeekerProfileView from '../components/SeekerProfileView';
 import PaginationBar from '../components/PaginationBar';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { getValidationErrors } from '../utils/validationErrors';
@@ -236,6 +237,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
   const [documentId, setDocumentId] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [accountModal, setAccountModal] = useState(null);
+  const [viewProfile, setViewProfile] = useState(null);
   const [query, setQuery] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -384,6 +386,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
   const saveAccount = async (values) => {
     const isEditing = accountModal?.mode === 'edit';
     const role = isEditing ? accountModal.account.role : values.role;
+    if (isEditing && role === 'seeker') return { ok: false };
     const payload = { role, name: values.name, email: values.email };
     if (values.password) payload.password = values.password;
     if (isEditing && !accountModal.ownAccount) payload.status = values.status;
@@ -450,10 +453,19 @@ export default function AdminAccountsManagement({ view = 'users' }) {
 
   const openCreateModal = () => setAccountModal({ mode: 'create', defaultRole: isCompanyView ? 'company' : 'seeker' });
   const openEditModal = async (account) => {
+    if (account.role === 'seeker') return;
     setBusyId(account.id);
     try {
       const response = await api.get(`/admin/users/${account.role}/${account.id}`);
       setAccountModal({ mode: 'edit', account: getApiData(response), ownAccount: isSelf(account) });
+    } catch { notify(t('admin.usersCompanies.loadError'), 'error'); }
+    finally { setBusyId(null); }
+  };
+  const openViewProfile = async (account) => {
+    setBusyId(account.id);
+    try {
+      const response = await api.get(`/admin/users/seeker/${account.id}`);
+      setViewProfile(getApiData(response));
     } catch { notify(t('admin.usersCompanies.loadError'), 'error'); }
     finally { setBusyId(null); }
   };
@@ -583,9 +595,11 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                           </td>
                           <td className={cellPadding}>
                             <div className="flex flex-wrap items-center gap-2">
-                              <button className={compactButton} type="button" onClick={() => openEditModal(account)} disabled={isBusy}>
+                              {account.role === 'seeker' ? <button className={compactButton} type="button" onClick={() => openViewProfile(account)} disabled={isBusy}>
+                                <Eye className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('profileView.viewProfile')}
+                              </button> : <button className={compactButton} type="button" onClick={() => openEditModal(account)} disabled={isBusy}>
                                 <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.edit')}
-                              </button>
+                              </button>}
                               {isCompany && <>
                                 <button className={compactButton} type="button" onClick={() => downloadVerificationDocument(account)} disabled={!account.company_profile?.has_verification_document || documentId !== null} title={!account.company_profile?.has_verification_document ? t('companyProfileUploads.document.missing') : undefined}>
                                   {documentId === account.id && <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />}
@@ -628,6 +642,12 @@ export default function AdminAccountsManagement({ view = 'users' }) {
       </div>
       <AnimatePresence>
         {accountModal && <AccountModal key={`${accountModal.mode}-${accountModal.account?.role || accountModal.defaultRole}-${accountModal.account?.id || 'new'}`} mode={accountModal.mode} account={accountModal.account} defaultRole={accountModal.defaultRole} allowedRole={accountModal.mode === 'create' ? (isCompanyView ? 'company' : 'seeker') : undefined} ownAccount={accountModal.ownAccount} onClose={() => setAccountModal(null)} onSubmit={saveAccount} t={t} />}
+        {viewProfile && <ModalShell className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-[#1C221E]/45 p-4" onClose={() => setViewProfile(null)}>
+          <section role="dialog" aria-modal="true" aria-labelledby="seeker-profile-title" className="my-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-[#FAF9F5] p-4 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-4"><h2 id="seeker-profile-title" className="text-lg font-semibold text-[#2B362E]">{t('profileView.viewProfile')}</h2><button className={compactButton} type="button" onClick={() => setViewProfile(null)} aria-label={t('common.close')}><X className="h-4 w-4" strokeWidth={1.75} /></button></div>
+            <SeekerProfileView profile={viewProfile} applications={viewProfile.applications} />
+          </section>
+        </ModalShell>}
       </AnimatePresence>
     </section>
   );

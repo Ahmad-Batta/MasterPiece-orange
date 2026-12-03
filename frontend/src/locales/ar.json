@@ -533,6 +533,32 @@
     "passwordConfirmation": "كلمتا المرور غير متطابقتين.",
     "nameLength": "أدخل اسمًا من حرفين على الأقل."
   },
+  "profileView": {
+    "viewProfile": "عرض الملف الشخصي",
+    "seekerRole": "باحث عن عمل",
+    "headline": "العنوان المهني",
+    "location": "المدينة / الموقع",
+    "phone": "الهاتف",
+    "specialization": "التخصص الأكاديمي",
+    "summary": "الملخص المهني",
+    "education": "التعليم",
+    "experience": "الخبرة",
+    "skillsAndCv": "المهارات والسيرة الذاتية",
+    "projects": "المشاريع",
+    "certifications": "الشهادات",
+    "languages": "اللغات",
+    "portfolio": "معرض الأعمال",
+    "noEntries": "لا توجد بيانات بعد.",
+    "cv": "السيرة الذاتية",
+    "cvAvailable": "مرفوعة",
+    "noCv": "لم تُرفع سيرة ذاتية",
+    "emptyEducation": "لا توجد بيانات تعليمية بعد.",
+    "emptyExperience": "لا توجد خبرات بعد.",
+    "emptySkills": "لم تُضف مهارات بعد.",
+    "applications": "سجل طلبات التوظيف",
+    "emptyApplications": "لا توجد طلبات توظيف بعد.",
+    "myApplications": "عرض طلباتي"
+  },
   "admin": {
     "insights": {
       "label": "مؤشرات تشغيل المنصة",

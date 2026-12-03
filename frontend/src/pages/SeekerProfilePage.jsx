@@ -7,6 +7,7 @@ import Button from '../components/Button';
 import FormField from '../components/FormField';
 import FileDropzone from '../components/FileDropzone';
 import ProfileAvatar from '../components/ProfileAvatar';
+import SeekerProfileView from '../components/SeekerProfileView';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData, getApiItems } from '../utils/apiResponse';
@@ -259,6 +260,10 @@ export default function SeekerProfilePage() {
           <Button type="submit" loading={saving} disabled={!Object.keys(changes).length && !skill.trim()}>{t('common.save')}</Button>
         </form>
       </div>
+      <section className="space-y-4" aria-label={t('profileView.viewProfile')}>
+        <h2 className="text-lg font-semibold text-[#2B362E]">{t('profileView.viewProfile')}</h2>
+        <SeekerProfileView profile={profile} own />
+      </section>
     </div>
   );
 }

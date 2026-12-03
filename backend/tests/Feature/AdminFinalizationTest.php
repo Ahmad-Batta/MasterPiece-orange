@@ -35,6 +35,37 @@ class AdminFinalizationTest extends TestCase
         return Company::query()->create(['company_name' => $name, 'industry' => 'Engineering', 'description' => 'Original description', 'website' => 'https://example.com', 'location' => 'Amman', 'verification_status' => 'unverified', 'email' => strtolower($name).'@example.com', 'password' => 'password123']);
     }
 
+    public function test_admin_can_view_seeker_profile_and_history_but_cannot_edit_professional_details(): void
+    {
+        $company = $this->company('Employer');
+        $category = Category::query()->create(['category_name' => 'Engineering']);
+        $job = Job::query()->create(['company_id' => $company->company_id, 'category_id' => $category->category_id, 'title' => 'Engineer', 'description' => 'Role', 'location' => 'Amman', 'job_type' => 'Full-time', 'required_skills' => '[]']);
+        $post = JobPost::query()->create(['company_id' => $company->company_id, 'job_id' => $job->job_id, 'title' => 'Civil Engineer', 'content' => 'Role', 'status' => 'active']);
+        $seeker = Seeker::query()->create([
+            'first name' => 'Maya', 'last name' => 'Saleh', 'email' => 'maya@example.com',
+            'hashed password' => '', 'password' => 'password123', 'headline' => 'Graduate engineer',
+            'biography' => 'Interested in structures', 'resume url' => '', 'linkedIn url' => '',
+            'skills' => '["AutoCAD"]', 'location' => 'Amman', 'major' => 'Civil Engineering',
+            'category_id' => $category->category_id,
+            'education' => [['degree' => 'BSc', 'institution' => 'University', 'graduation_year' => '2026']],
+            'experience' => [['role' => 'Intern', 'company' => 'Builder']],
+        ]);
+        Application::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'status' => 'Applied', 'applied_at' => now()]);
+        Sanctum::actingAs($this->admin(), ['role:admin']);
+        $url = '/api/admin/users/seeker/'.$seeker->seeker_id;
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('data.name', 'Maya Saleh')
+            ->assertJsonPath('data.education.0.institution', 'University')
+            ->assertJsonPath('data.experience.0.role', 'Intern')
+            ->assertJsonPath('data.applications.0.job_title', 'Civil Engineer')
+            ->assertJsonPath('data.applications.0.company_name', 'Employer')
+            ->assertJsonMissingPath('data.cv_path')
+            ->assertJsonMissingPath('data.parsed_cv_text');
+        $this->patchJson('/api/admin/users/'.$seeker->seeker_id, ['role' => 'seeker', 'biography' => 'Changed'])->assertUnprocessable();
+        $this->assertSame('Interested in structures', $seeker->fresh()->biography);
+        $this->patchJson('/api/admin/users/'.$seeker->seeker_id, ['role' => 'seeker', 'status' => 'inactive'])->assertOk()->assertJsonPath('data.is_active', false);
+    }
+
     public function test_settings_are_persisted_and_new_accounts_receive_configured_quotas(): void
     {
         $admin = $this->admin();
