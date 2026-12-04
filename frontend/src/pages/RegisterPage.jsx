@@ -68,10 +68,7 @@ export default function RegisterPage() {
     try {
       const nextSession = await register({ ...values, name: values.name.trim(), role });
       notify(t('auth.registerSuccess'));
-      navigate(dashboardPath(nextSession.role), {
-        replace: true,
-        state: nextSession.role === 'seeker' ? { newSeeker: true } : undefined,
-      });
+      navigate(nextSession.role === 'seeker' ? '/seeker/onboarding' : dashboardPath(nextSession.role), { replace: true });
     } catch (error) {
       if (error.response?.status === 422) {
         setErrors(getValidationErrors(error, { messageForField: () => t('auth.reviewFields') }));

@@ -15,6 +15,8 @@ class GenerateCvRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'full_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:255'],
             'bio' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:50'],
             'city' => ['sometimes', 'nullable', 'string', 'max:100'],

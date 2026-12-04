@@ -19,7 +19,10 @@ class ResumeTextExtractor
             default => throw new RuntimeException('Only PDF and DOCX documents are supported.'),
         };
 
-        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? '');
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+        $text = preg_replace('/[\t\x{00A0} ]+/u', ' ', $text) ?? $text;
+        $text = preg_replace('/ *\n */u', "\n", $text) ?? $text;
+        $text = trim(preg_replace('/\n{3,}/u', "\n\n", $text) ?? $text);
 
         if ($text === '') {
             throw new RuntimeException('No readable text was found in the uploaded resume.');
@@ -50,8 +53,16 @@ class ResumeTextExtractor
             throw new RuntimeException('The uploaded DOCX document contains invalid XML.');
         }
 
-        $textNodes = $document->xpath('//*[local-name()="t"]') ?: [];
+        $paragraphs = $document->xpath('//*[local-name()="p"]') ?: [];
+        $lines = [];
+        foreach ($paragraphs as $paragraph) {
+            $textNodes = $paragraph->xpath('.//*[local-name()="t"]') ?: [];
+            $line = implode('', array_map(static fn (\SimpleXMLElement $node): string => (string) $node, $textNodes));
+            if (trim($line) !== '') {
+                $lines[] = $line;
+            }
+        }
 
-        return implode(' ', array_map(static fn (\SimpleXMLElement $node): string => (string) $node, $textNodes));
+        return implode("\n", $lines);
     }
 }

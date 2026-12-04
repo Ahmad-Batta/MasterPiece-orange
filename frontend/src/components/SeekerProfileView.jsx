@@ -4,15 +4,54 @@ import PaginationBar from './PaginationBar';
 import ProfileAvatar from './ProfileAvatar';
 import StatusPill from './StatusPill';
 
-const card = 'min-w-0 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm';
+const card = 'h-auto min-w-0 self-start rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm';
 const text = (value) => (typeof value === 'string' && value.trim()) || typeof value === 'number' ? String(value) : null;
 const list = (value) => Array.isArray(value) ? value : [];
 const itemTitle = (item, keys) => keys.map((key) => text(item?.[key])).find(Boolean);
 
+function profileSections(profile) {
+  const education = list(profile.education).map((item) => ({ ...item }));
+  const experience = [];
+  for (const item of list(profile.experience)) {
+    const title = text(item.title) || '';
+    const educationLine = title || text(item.organization) || '';
+    if (/\b(?:university|bachelor(?:'s)?|degree|diploma|college|education)\b/i.test(educationLine)) {
+      const dates = title.match(/\(?\b((?:19|20)\d{2})\s*[-–—]\s*((?:19|20)\d{2})\b\)?/u);
+      const heading = title.replace(dates?.[0] || '', '').replace(/[\s,:()]+$/u, '').trim();
+      const parts = heading.split(/\s*[:|—–]\s*/u).filter(Boolean);
+      const school = parts.find((part) => /\b(?:university|college)\b/i.test(part));
+      const degree = parts.find((part) => part !== school) || '';
+      const previous = education[education.length - 1];
+      if (!school && previous?.institution && !previous.degree) {
+        previous.degree = degree || heading;
+      } else {
+        education.push({
+          institution: school || item.organization || '',
+          degree: school ? degree : heading,
+          start_date: item.start_date || dates?.[1] || '',
+          end_date: item.end_date || dates?.[2] || '',
+        });
+      }
+      continue;
+    }
+    const shortEnding = title.length <= 40 && title.endsWith('.');
+    if (experience.length && (shortEnding || /^[a-z]/.test(title)) && !item.organization && !item.start_date) {
+      const previous = experience[experience.length - 1];
+      const bullets = [...list(previous.bullets)];
+      if (bullets.length) {
+        bullets[bullets.length - 1] += ` ${title}`;
+        previous.bullets = [...bullets, ...list(item.bullets)];
+        continue;
+      }
+    }
+    experience.push({ ...item });
+  }
+  return { education, experience };
+}
+
 export default function SeekerProfileView({ profile, applications, onApplicationsPageChange, applicationsLoading = false, own = false }) {
   const { t, i18n } = useTranslation();
-  const education = list(profile.education);
-  const experience = list(profile.experience);
+  const { education, experience } = profileSections(profile);
   const skills = [...list(profile.skills), ...list(profile.skills_grouped).flatMap((group) => list(group?.items))].filter((skill, index, all) => typeof skill === 'string' && all.indexOf(skill) === index);
   const projects = list(profile.projects);
   const certifications = list(profile.certifications);
@@ -41,12 +80,23 @@ export default function SeekerProfileView({ profile, applications, onApplication
       <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#1C221E]/80" dir="auto">{text(profile.bio || profile.biography) || '—'}</p>
       <div className="mt-4 flex flex-wrap gap-3">{[['linkedin_url', 'LinkedIn'], ['github_url', 'GitHub'], ['portfolio_url', t('profileView.portfolio')]].map(([key, label]) => /^https?:\/\//i.test(profile[key] || '') && <a key={key} href={profile[key]} target="_blank" rel="noopener noreferrer" className="break-all text-xs font-medium text-[#2B362E] underline decoration-[#A37E5E] underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">{label}</a>)}</div>
     </section>
-    <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-      <section className={card}><h3 className="text-base font-semibold text-[#2B362E]">{t('profileView.education')}</h3>{education.length ? <ul className="mt-4 space-y-4">{education.map((item, index) => <li key={index} className="border-b border-[#E5E2D9] pb-4 last:border-0"><strong className="block break-words text-sm text-[#1C221E]" dir="auto">{itemTitle(item, ['degree', 'qualification', 'title']) || '—'}</strong><p className="mt-1 break-words text-sm text-[#1C221E]/75" dir="auto">{[itemTitle(item, ['institution', 'university', 'school']), itemTitle(item, ['field', 'field_of_study', 'major', 'specialization']), itemTitle(item, ['graduation_year', 'end_date', 'status'])].filter(Boolean).join(' · ')}</p></li>)}</ul> : <p className="mt-4 text-sm text-[#1C221E]/70">{t('profileView.emptyEducation')}</p>}</section>
+    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
+      <section className={card}>
+        <h3 className="text-base font-semibold text-[#2B362E]">{t('profileView.education')}</h3>
+        {education.length ? <ul className="mt-4 space-y-4">{education.map((item, index) => {
+          const degree = itemTitle(item, ['degree', 'qualification', 'title']);
+          const institution = itemTitle(item, ['institution', 'university', 'school']);
+          const details = [degree ? institution : null, itemTitle(item, ['field', 'field_of_study', 'major', 'specialization']), [item.start_date, item.end_date || item.graduation_year].filter(Boolean).join(' – ')].filter(Boolean);
+          return <li key={index} className="border-b border-[#E5E2D9] pb-4 last:border-0">
+            <strong className="block break-words text-sm text-[#1C221E]" dir="auto">{degree || institution || '—'}</strong>
+            {details.length > 0 && <p className="mt-1 break-words text-sm text-[#1C221E]/75" dir="auto">{details.join(' · ')}</p>}
+          </li>;
+        })}</ul> : <p className="mt-4 text-sm text-[#1C221E]/70">{t('profileView.emptyEducation')}</p>}
+      </section>
       <section className={card}><h3 className="text-base font-semibold text-[#2B362E]">{t('profileView.experience')}</h3>{experience.length ? <ul className="mt-4 space-y-4">{experience.map((item, index) => <li key={index} className="border-b border-[#E5E2D9] pb-4 last:border-0"><strong className="block break-words text-sm text-[#1C221E]" dir="auto">{itemTitle(item, ['role', 'title', 'position']) || '—'}</strong><p className="mt-1 break-words text-sm text-[#1C221E]/75" dir="auto">{[itemTitle(item, ['company', 'organization']), itemTitle(item, ['start_date']), itemTitle(item, ['end_date'])].filter(Boolean).join(' · ')}</p>{text(item.description) && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-[#1C221E]/75" dir="auto">{item.description}</p>}{list(item.bullets).length > 0 && <ul className="mt-2 list-inside list-disc space-y-1">{item.bullets.map((bullet, bulletIndex) => <li key={bulletIndex} className="break-words text-sm text-[#1C221E]/75" dir="auto">{bullet}</li>)}</ul>}</li>)}</ul> : <p className="mt-4 text-sm text-[#1C221E]/70">{t('profileView.emptyExperience')}</p>}</section>
     </div>
     <section className={card}><h3 className="text-base font-semibold text-[#2B362E]">{t('profileView.skillsAndCv')}</h3><div className="mt-4 flex flex-wrap gap-2">{skills.length ? skills.map((skill, index) => <span key={index} className="max-w-full break-words rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-xs text-[#2B362E]" dir="auto">{skill}</span>) : <span className="text-sm text-[#1C221E]/70">{t('profileView.emptySkills')}</span>}</div><p className="mt-4 text-sm text-[#1C221E]/75">{t('profileView.cv')}: {profile.cv?.has_cv ?? profile.has_cv ? t('profileView.cvAvailable') : t('profileView.noCv')}</p>{profile.cv?.file_name && <p className="mt-1 break-all text-xs text-[#1C221E]/65" dir="auto">{profile.cv.file_name}</p>}</section>
-    <div className="grid min-w-0 gap-6 lg:grid-cols-3">{[[t('profileView.projects'), projects, ['title', 'name']], [t('profileView.certifications'), certifications, ['title', 'name']], [t('profileView.languages'), languages, ['language', 'name']]].map(([title, items, keys]) => <section key={title} className={card}><h3 className="text-base font-semibold text-[#2B362E]">{title}</h3>{items.length ? <ul className="mt-4 space-y-2">{items.map((item, index) => <li key={index} className="break-words text-sm text-[#1C221E]" dir="auto">{itemTitle(item, keys) || '—'}</li>)}</ul> : <p className="mt-4 text-sm text-[#1C221E]/70">{t('profileView.noEntries')}</p>}</section>)}</div>
+    <div className="grid min-w-0 items-start gap-6 lg:grid-cols-3">{[[t('profileView.projects'), projects, ['title', 'name']], [t('profileView.certifications'), certifications, ['title', 'name']], [t('profileView.languages'), languages, ['language', 'name']]].map(([title, items, keys]) => <section key={title} className={card}><h3 className="text-base font-semibold text-[#2B362E]">{title}</h3>{items.length ? <ul className="mt-4 space-y-2">{items.map((item, index) => <li key={index} className="break-words text-sm text-[#1C221E]" dir="auto">{itemTitle(item, keys) || '—'}</li>)}</ul> : <p className="mt-4 text-sm text-[#1C221E]/70">{t('profileView.noEntries')}</p>}</section>)}</div>
     {own ? <Link to="/seeker/applications" className="inline-flex h-10 items-center rounded-lg bg-[#2B362E] px-4 text-sm font-medium text-white hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">{t('profileView.myApplications')}</Link> : <section className={card} aria-busy={applicationsLoading}>
       <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-base font-semibold text-[#2B362E]">{t('profileView.applications')}</h3><span className="text-xs tabular-nums text-[#1C221E]/70">{t('seeker.applications.resultCount', { count: profile.applications_count ?? pagination?.total ?? 0 })}</span></div>
       {applicationsLoading ? <div className="mt-4 space-y-3" role="status" aria-label={t('common.loading')}>{[1, 2, 3].map((item) => <div key={item} className="h-20 animate-pulse rounded-lg bg-[#E5E2D9]/60" />)}</div> : history.length ? <ul className="mt-4 space-y-3">{history.map((item) => <li key={item.id} className="min-w-0 rounded-lg border border-[#E5E2D9] p-6"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><strong className="block break-words text-sm text-[#1C221E]" dir="auto">{item.job_title || '—'}</strong><p className="mt-1 break-words text-sm text-[#1C221E]/75" dir="auto">{item.company_name || '—'}</p></div><StatusPill tone={statusTone(item.status)}>{statusLabel(item.status)}</StatusPill></div><time className="mt-2 block text-xs tabular-nums text-[#1C221E]/70" dateTime={item.applied_at || undefined}>{date(item.applied_at)}</time></li>)}</ul> : <p className="mt-4 text-sm text-[#1C221E]/70">{t('profileView.emptyApplications')}</p>}

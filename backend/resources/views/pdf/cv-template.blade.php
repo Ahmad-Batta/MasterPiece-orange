@@ -4,31 +4,34 @@
     <meta charset="utf-8">
     <title>{{ $fullName }} - CV</title>
     <style>
-        @page { size: A4 portrait; margin: 17mm 18mm 22mm 18mm; }
+        @page { size: A4 portrait; margin: 18mm 19mm 20mm 19mm; }
         * { box-sizing: border-box; }
-        body { color: #000; font-family: "DejaVu Serif", serif; font-size: 9.5pt; line-height: 1.38; }
-        .identity { text-align: center; margin: 0 0 18pt; }
-        .name { font-size: 22pt; line-height: 1.15; font-weight: bold; margin: 0 0 8pt; }
-        .contact, .social { text-align: center; font-size: 8.5pt; line-height: 1.5; }
+        body { color: #000; font-family: "DejaVu Serif", serif; font-size: 10.5pt; line-height: 1.65; }
+        p, li { orphans: 3; widows: 3; }
+        .identity { text-align: center; margin: 0 0 22pt; page-break-inside: avoid; }
+        .name { font-size: 22pt; line-height: 1.2; font-weight: bold; margin: 0 0 9pt; }
+        .contact, .social { text-align: center; font-size: 9pt; line-height: 1.6; }
         .contact-item { display: inline-block; margin: 0 5pt; white-space: nowrap; }
         .icon { width: 9pt; height: 9pt; vertical-align: -1.5pt; margin-right: 2pt; }
         .social { margin-top: 3pt; }
         .social a { color: #000; text-decoration: none; }
-        .section { margin: 0 0 10pt; }
-        .section-title { font-size: 12pt; font-weight: bold; margin: 0 0 4pt; padding-bottom: 2pt; border-bottom: 1px solid #000; }
-        .summary { text-align: justify; margin: 0; }
-        .education-item { margin: 0 0 4pt; }
+        .section { margin: 0 0 16pt; }
+        .section-title { font-size: 12pt; font-weight: bold; margin: 0 0 7pt; padding-bottom: 3pt; border-bottom: 1px solid #000; page-break-after: avoid; }
+        .summary { text-align: left; margin: 0; }
+        .education-item { margin: 0 0 9pt; page-break-inside: avoid; }
         .education-heading { font-weight: bold; }
-        ul.skills { margin: 0 0 0 15pt; padding: 0; }
-        ul.skills li { margin: 0; padding-left: 1pt; }
-        .entry { margin: 0 0 7pt; page-break-inside: avoid; }
+        .skill-group { margin: 0 0 8pt; page-break-inside: avoid; }
+        .skill-group strong { display: block; margin-bottom: 2pt; }
+        .skill-item { display: inline-block; max-width: 100%; margin-right: 10pt; margin-bottom: 2pt; }
+        .entry { margin: 0 0 11pt; page-break-inside: avoid; }
         table.entry-heading { width: 100%; border-collapse: collapse; margin: 0; }
         table.entry-heading td { padding: 0; vertical-align: top; }
-        td.entry-title { font-weight: bold; width: 75%; }
-        td.entry-date { font-style: italic; text-align: right; white-space: nowrap; width: 25%; }
-        ul.entry-bullets { list-style-type: circle; margin: 2pt 0 0 19pt; padding: 0; }
-        ul.entry-bullets li { padding-left: 1pt; margin: 0; }
+        td.entry-title { font-weight: bold; width: 68%; }
+        td.entry-date { font-style: italic; text-align: right; white-space: nowrap; width: 32%; }
+        ul.entry-bullets { list-style-type: circle; margin: 4pt 0 0 19pt; padding: 0; }
+        ul.entry-bullets li { padding-left: 1pt; margin: 0 0 2pt; }
         .education-details { margin: 1pt 0 0; }
+        .education-subtitle { margin: 2pt 0 0; }
         a { color: #000; }
     </style>
 </head>
@@ -65,38 +68,55 @@
         @endif
     </header>
 
+    @if(filled($cv['bio']))
     <section class="section">
         <h2 class="section-title">Professional Summary</h2>
         <p class="summary">{{ $cv['bio'] }}</p>
     </section>
+    @endif
 
+    @if(count($cv['education']) > 0)
     <section class="section">
         <h2 class="section-title">Education</h2>
         @foreach($cv['education'] as $item)
             <div class="education-item">
-                <span class="education-heading">{{ $item['institution'] }}</span>
-                @if(filled($item['degree'])): {{ $item['degree'] }}@endif
-                @if(filled($item['location'])) ({{ $item['location'] }})@endif
                 @php($educationDates = trim(($item['start_date'] ?? '').' - '.($item['end_date'] ?? ''), ' -'))
-                @if($educationDates !== '') <em>{{ $educationDates }}</em>@endif
+                <table class="entry-heading"><tr>
+                    <td class="entry-title"><span class="education-heading">{{ $item['institution'] }}</span></td>
+                    <td class="entry-date">{{ $educationDates }}</td>
+                </tr></table>
+                @if(filled($item['degree']) || filled($item['location']))
+                    <p class="education-subtitle">{{ $item['degree'] }}@if(filled($item['location'])) &middot; {{ $item['location'] }}@endif</p>
+                @endif
                 @if(filled($item['details']))<p class="education-details">{{ $item['details'] }}</p>@endif
             </div>
         @endforeach
     </section>
+    @endif
 
+    @php($hasSkills = false)
+    @foreach($cv['skills_grouped'] as $group)
+        @if(count($group['items']) > 0)
+            @php($hasSkills = true)
+        @endif
+    @endforeach
+    @if($hasSkills)
     <section class="section">
         <h2 class="section-title">Skills</h2>
-        <ul class="skills">
-            @foreach($cv['skills_grouped'] as $group)
-                @if(count($group['items']) > 0)
-                    <li><strong>{{ $group['category'] }}:</strong> {{ implode(', ', $group['items']) }}</li>
-                @endif
-            @endforeach
-        </ul>
+        @foreach($cv['skills_grouped'] as $group)
+            @if(count($group['items']) > 0)
+                <div class="skill-group">
+                    @if(filled($group['category']) && strcasecmp($group['category'], 'Skills') !== 0)<strong>{{ $group['category'] }}</strong>@endif
+                    @foreach($group['items'] as $skill)<span class="skill-item">{{ $skill }}</span>@endforeach
+                </div>
+            @endif
+        @endforeach
     </section>
+    @endif
 
+    @if(count($cv['experience']) > 0)
     <section class="section">
-        <h2 class="section-title">Projects and Experience</h2>
+        <h2 class="section-title">Work Experience and Internships</h2>
         @foreach($cv['experience'] as $item)
             @php($experienceDates = trim(($item['start_date'] ?? '').' - '.($item['end_date'] ?? ''), ' -'))
             <div class="entry">
@@ -110,6 +130,11 @@
                 @endif
             </div>
         @endforeach
+    </section>
+    @endif
+    @if(count($cv['projects']) > 0)
+    <section class="section">
+        <h2 class="section-title">Projects and Achievements</h2>
         @foreach($cv['projects'] as $item)
             <div class="entry">
                 <table class="entry-heading"><tr>
@@ -122,11 +147,12 @@
             </div>
         @endforeach
     </section>
+    @endif
     @if(count($cv['certifications']) > 0)
         <section class="section">
             <h2 class="section-title">Certifications</h2>
             @foreach($cv['certifications'] as $item)
-                <div class="entry"><strong>{{ $item['title'] }}</strong>@if(filled($item['issuer'])) · {{ $item['issuer'] }}@endif @if(filled($item['year'])) · {{ $item['year'] }}@endif</div>
+                <div class="entry"><strong>{{ $item['title'] }}</strong>@if(filled($item['issuer'])) &middot; {{ $item['issuer'] }}@endif @if(filled($item['year'])) &middot; {{ $item['year'] }}@endif</div>
             @endforeach
         </section>
     @endif
@@ -134,7 +160,7 @@
         <section class="section">
             <h2 class="section-title">Languages</h2>
             @foreach($cv['languages'] as $item)
-                <div class="entry"><strong>{{ $item['language'] }}</strong>@if(filled($item['proficiency'])) · {{ $item['proficiency'] }}@endif</div>
+                <div class="entry"><strong>{{ $item['language'] }}</strong>@if(filled($item['proficiency'])) &middot; {{ $item['proficiency'] }}@endif</div>
             @endforeach
         </section>
     @endif

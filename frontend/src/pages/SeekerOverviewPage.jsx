@@ -52,7 +52,7 @@ export default function SeekerOverviewPage() {
   function chooseOnboarding(mode, file) {
     dismissOnboarding();
     setResumeDraft(file);
-    navigate(`/seeker/cv-builder?mode=${mode}`);
+    navigate(mode === 'upload' ? '/seeker/cv-builder?mode=upload' : '/seeker/cv-manual');
   }
 
   return (

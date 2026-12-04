@@ -1,28 +1,44 @@
 .cv-paper {
   box-sizing: border-box;
-  min-block-size: 100%;
-  padding: clamp(1rem, 5%, 3rem);
-  overflow-wrap: anywhere;
+  inline-size: 100%;
+  max-inline-size: 210mm;
+  min-block-size: 297mm;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 18mm);
+  overflow-wrap: break-word;
   background: #fff;
   color: #1c221e;
-  font: 10pt/1.55 Georgia, "Times New Roman", serif;
+  font: 10.5pt/1.65 Georgia, "Times New Roman", serif;
   text-align: start;
 }
-.cv-paper header { margin-block-end: 1rem; text-align: center; }
+.cv-paper header { margin-block-end: 1.5rem; text-align: center; break-inside: avoid; }
 .cv-paper header img { inline-size: 16mm; block-size: 16mm; margin-inline: auto; border-radius: 50%; object-fit: cover; }
 .cv-paper h1 { font-size: 20pt; line-height: 1.2; margin: 0 0 .35em; }
 .cv-paper p { margin: 0; white-space: pre-wrap; }
+.cv-paper p, .cv-paper li { text-wrap: pretty; orphans: 3; widows: 3; }
 .cv-paper a { color: inherit; text-decoration: underline; }
 .cv-paper-contact { display: inline-block; margin-inline: .35em; }
-.cv-paper-section { margin-block-start: .8rem; }
-.cv-paper-section h2 { margin: 0 0 .35rem; border-block-end: 1px solid currentColor; font: bold 12pt/1.3 Georgia, "Times New Roman", serif; }
-.cv-paper-entry { margin-block-end: .4rem; }
-.cv-paper-entry-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .6rem; }
-.cv-paper ul { list-style: disc; margin: 0; padding-inline-start: 1.3em; }
+.cv-paper-section { margin-block-start: 1.4rem; }
+.cv-paper-section h2 { margin: 0 0 .6rem; padding-block-end: .2rem; border-block-end: 1px solid currentColor; font: bold 12pt/1.35 Georgia, "Times New Roman", serif; break-after: avoid; }
+.cv-paper-entry { margin-block-end: .9rem; break-inside: avoid; }
+.cv-paper p.cv-paper-entry-detail { margin-block: .2rem .35rem; }
+.cv-paper-entry-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .15rem .6rem; }
+.cv-paper-entry-heading p { min-inline-size: 0; }
+.cv-paper-entry-heading em { white-space: nowrap; text-align: end; }
+.cv-paper ul { list-style: disc; margin: .3rem 0 0; padding-inline-start: 1.3em; }
+.cv-paper li { margin-block-end: .25rem; }
+.cv-paper-skill-group { margin-block-end: .65rem; break-inside: avoid; }
+.cv-paper-skill-group strong { display: block; margin-block-end: .2rem; }
+.cv-paper-skill-items { line-height: 1.9; }
+.cv-paper-skill-items span { display: inline-block; max-inline-size: 100%; margin-inline-end: .8rem; }
+@media screen and (max-width: 600px) {
+  .cv-paper-entry-heading { grid-template-columns: minmax(0, 1fr); }
+}
 @media print {
-  @page resume { size: A4 portrait; margin: 16mm 17mm; }
+  @page resume { size: A4 portrait; margin: 18mm 19mm; }
   body.cv-print-document { margin: 0; background: white; }
-  .cv-print-document .cv-paper { page: resume; padding: 0; min-block-size: initial; }
+  .cv-print-document .cv-paper { page: resume; max-inline-size: none; padding: 0; min-block-size: 0; }
+  .cv-print-document header, .cv-print-document .cv-paper-entry { break-inside: avoid; }
   .cv-print-document h2, .cv-print-document .cv-paper-entry-heading { break-after: avoid; }
-  .cv-print-document p, .cv-print-document li { orphans: 2; widows: 2; }
+  .cv-print-document p, .cv-print-document li { orphans: 3; widows: 3; }
 }

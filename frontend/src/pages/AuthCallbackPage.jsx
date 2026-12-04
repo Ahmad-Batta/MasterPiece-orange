@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { ArrowUpRight, CircleAlert } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import api from '../api/axios';
 import { dashboardPath, useAuth } from '../context/AuthContext';
+import { getApiData } from '../utils/apiResponse';
 
 export default function AuthCallbackPage() {
   const { t } = useTranslation();
@@ -20,7 +22,19 @@ export default function AuthCallbackPage() {
       return;
     }
     completeOAuth(token)
-      .then((session) => navigate(dashboardPath(session.role), { replace: true }))
+      .then(async (session) => {
+        if (session.role === 'seeker') {
+          try {
+            const profile = getApiData(await api.get('/seeker/profile'));
+            const key = `careerhub:seeker-onboarding:${profile.id}`;
+            if (!profile.has_cv && Number(profile.profile_strength || 0) < 60 && !localStorage.getItem(key)) {
+              navigate('/seeker/onboarding', { replace: true });
+              return;
+            }
+          } catch { /* Keep the normal dashboard route if the profile is unavailable. */ }
+        }
+        navigate(dashboardPath(session.role), { replace: true });
+      })
       .catch(() => setHasError(true));
   }, [completeOAuth, navigate, searchParams, t]);
 

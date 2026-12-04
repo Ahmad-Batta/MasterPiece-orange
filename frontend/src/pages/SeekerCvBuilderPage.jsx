@@ -77,8 +77,14 @@ export default function SeekerCvBuilderPage() {
 
   function replaceDraft(next) {
     try { localStorage.removeItem(key); } catch { /* Storage can be unavailable. */ }
-    setDraft(cvFromProfile(next, t('cvStudio.sections.skills_grouped')));
-    setProfile(next);
+    const { cv_import: imported, ...savedProfile } = next;
+    const serverDraft = cvFromProfile(savedProfile, t('cvStudio.sections.skills_grouped'));
+    setDraft({
+      ...serverDraft,
+      name: imported?.full_name?.trim() || serverDraft.name,
+      email: imported?.email?.trim() || serverDraft.email,
+    });
+    setProfile(savedProfile);
     setIssues({});
   }
 
@@ -110,6 +116,7 @@ export default function SeekerCvBuilderPage() {
       const body = new FormData();
       body.append('resume', resumeDraft);
       replaceDraft(getApiData(await api.post('/seeker/cv/auto-fill', body)));
+      try { localStorage.setItem(`careerhub:seeker-onboarding:${user.id}`, 'seen'); } catch { /* Import still succeeded. */ }
       setResumeDraft(null);
       switchMode('editor');
       setMessage({ text: 'imported' });
@@ -237,10 +244,8 @@ export default function SeekerCvBuilderPage() {
         </div>
         <div className={`${mobileView === 'preview' ? '' : 'hidden xl:block'} min-w-0`}>
           <p className="mb-2 text-sm font-medium text-[#2B362E]">{t('cvStudio.preview')} · A4</p>
-          <div className="grid rounded-xl border border-[#E5E2D9] bg-white shadow-sm before:col-start-1 before:row-start-1 before:aspect-[210/297] before:w-full">
-            <div className="col-start-1 row-start-1 min-w-0 overflow-hidden rounded-xl">
-              <CvPreview draft={draft} paperRef={paper} />
-            </div>
+          <div className="min-w-0 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-2 sm:p-4">
+            <CvPreview draft={draft} paperRef={paper} />
           </div>
         </div>
       </div>

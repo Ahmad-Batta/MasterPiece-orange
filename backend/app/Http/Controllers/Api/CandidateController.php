@@ -68,9 +68,12 @@ class CandidateController extends Controller
 
     public function autoFillCv(ResumeAutoFillRequest $request): JsonResponse
     {
-        $seeker = $this->cvService->autoFill($request->user(), $request->file('resume'));
+        $result = $this->cvService->autoFill($request->user(), $request->file('resume'));
 
-        return ApiResponse::success((new SeekerResource($seeker))->resolve(), 'CV uploaded and profile fields extracted for review.');
+        return ApiResponse::success([
+            ...(new SeekerResource($result['seeker']))->resolve(),
+            'cv_import' => $result['cv_import'],
+        ], 'CV uploaded and profile fields extracted for review.');
     }
 
     public function generateCv(GenerateCvRequest $request): JsonResponse
