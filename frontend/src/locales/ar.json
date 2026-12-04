@@ -557,7 +557,12 @@
     "emptySkills": "لم تُضف مهارات بعد.",
     "applications": "سجل طلبات التوظيف",
     "emptyApplications": "لا توجد طلبات توظيف بعد.",
-    "myApplications": "عرض طلباتي"
+    "myApplications": "عرض طلباتي",
+    "joined": "تاريخ الانضمام",
+    "backToUsers": "العودة إلى المستخدمين",
+    "notFound": "لم يُعثر على ملف الباحث عن عمل.",
+    "loadError": "تعذّر تحميل ملف الباحث عن عمل.",
+    "historyLoadError": "تعذّر تحديث سجل طلبات التوظيف."
   },
   "admin": {
     "insights": {

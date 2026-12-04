@@ -8,7 +8,6 @@ import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ModalShell from '../components/ModalShell';
-import SeekerProfileView from '../components/SeekerProfileView';
 import StatusPill from '../components/StatusPill';
 import PaginationBar from '../components/PaginationBar';
 import { getApiData, getApiItems } from '../utils/apiResponse';
@@ -232,7 +231,6 @@ export default function AdminAccountsManagement({ view = 'users' }) {
   const [documentId, setDocumentId] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [accountModal, setAccountModal] = useState(null);
-  const [viewProfile, setViewProfile] = useState(null);
   const [query, setQuery] = useState('');
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -435,17 +433,14 @@ export default function AdminAccountsManagement({ view = 'users' }) {
     } catch { notify(t('admin.usersCompanies.loadError'), 'error'); }
     finally { setBusyId(null); }
   };
-  const openViewProfile = async (account) => {
+  const openViewProfile = (account) => {
     if (account.role === 'company') {
       navigate(`/admin/companies/${account.company_profile?.id ?? account.id}`, { state: { returnTo: location.pathname + location.search } });
       return;
     }
-    setBusyId(account.id);
-    try {
-      const response = await api.get(`/admin/users/${account.role}/${account.id}`);
-      setViewProfile(getApiData(response));
-    } catch { notify(t('admin.usersCompanies.loadError'), 'error'); }
-    finally { setBusyId(null); }
+    if (account.role === 'seeker') {
+      navigate(`/admin/seekers/${account.id}`, { state: { returnTo: location.pathname + location.search } });
+    }
   };
 
   const isSelf = (account) => account.role === 'admin' && String(account.id) === String(user?.id);
@@ -624,12 +619,6 @@ export default function AdminAccountsManagement({ view = 'users' }) {
       </div>
       <AnimatePresence>
         {accountModal && <AccountModal key={`${accountModal.mode}-${accountModal.account?.role || accountModal.defaultRole}-${accountModal.account?.id || 'new'}`} mode={accountModal.mode} account={accountModal.account} defaultRole={accountModal.defaultRole} allowedRole={accountModal.mode === 'create' ? (isCompanyView ? 'company' : 'seeker') : undefined} ownAccount={accountModal.ownAccount} onClose={() => setAccountModal(null)} onSubmit={saveAccount} t={t} />}
-        {viewProfile && <ModalShell className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-[#1C221E]/45 p-4" onClose={() => setViewProfile(null)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="account-profile-title" className="my-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-[#FAF9F5] p-4 sm:p-6">
-            <div className="mb-4 flex items-center justify-between gap-4"><h2 id="account-profile-title" className="text-lg font-semibold text-[#2B362E]">{t('profileView.viewProfile')}</h2><button className={compactButton} type="button" onClick={() => setViewProfile(null)} aria-label={t('common.close')}><X className="h-4 w-4" strokeWidth={1.75} /></button></div>
-            <SeekerProfileView profile={viewProfile} applications={viewProfile.applications} />
-          </section>
-        </ModalShell>}
       </AnimatePresence>
     </section>
   );

@@ -115,21 +115,28 @@ class AdminController extends Controller
             ]);
             $details['company_profile'] = $profile;
         } elseif ($role === 'seeker') {
+            $filters = $request->validate([
+                'applications_page' => ['sometimes', 'integer', 'min:1'],
+                'applications_per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
+            ]);
             $profile = (new SeekerResource($user->load('category')))->resolve();
             unset($profile['cv_path']);
             $details += $profile;
             $details['role'] = 'seeker';
             $details['is_active'] = (bool) $user->is_active;
+            $details['joined_at'] = $user->{'created at'};
             $details['cv'] = ['has_cv' => filled($user->cv_path), 'file_name' => $user->cv_path ? basename($user->cv_path) : null];
-            $details['applications'] = $user->applications()->with(['jobPost.company', 'job.company'])
-                ->orderByDesc('applied_at')->orderByDesc('application_id')->get()
-                ->map(fn (Application $application): array => [
+            $applications = $user->applications()->with(['jobPost.company', 'job.company'])
+                ->orderByDesc('applied_at')->orderByDesc('application_id')
+                ->paginate($filters['applications_per_page'] ?? 10, ['*'], 'applications_page', $filters['applications_page'] ?? 1);
+            $details['applications_count'] = $applications->total();
+            $details['applications'] = $this->paginated($applications, fn (Application $application): array => [
                     'id' => $application->application_id,
                     'job_title' => $application->jobPost?->title ?? $application->job?->title,
                     'company_name' => $application->jobPost?->company?->company_name ?? $application->job?->company?->company_name,
                     'status' => $application->status,
                     'applied_at' => $application->applied_at,
-                ])->all();
+                ]);
         }
 
         return ApiResponse::success($details);

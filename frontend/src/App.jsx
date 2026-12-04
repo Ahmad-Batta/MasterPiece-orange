@@ -8,6 +8,7 @@ const AdminOverviewPage = lazy(() => import('./pages/AdminOverviewPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const AdminCompaniesPage = lazy(() => import('./pages/AdminCompaniesPage'));
 const AdminCompanyProfilePage = lazy(() => import('./pages/AdminCompanyProfilePage'));
+const AdminSeekerProfilePage = lazy(() => import('./pages/AdminSeekerProfilePage'));
 const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
 const AdminJobsPage = lazy(() => import('./pages/AdminJobsPage'));
 const AdminPaymentsPage = lazy(() => import('./pages/AdminPaymentsPage'));
@@ -90,6 +91,7 @@ function ApplicationRoutes() {
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="companies" element={<AdminCompaniesPage />} />
           <Route path="companies/:id" element={<AdminCompanyProfilePage />} />
+          <Route path="seekers/:id" element={<AdminSeekerProfilePage />} />
           <Route path="users-companies" element={<Navigate to="/admin/users" replace />} />
           <Route path="catalog" element={<AdminCatalogPage />} />
           <Route path="jobs" element={<AdminJobsPage />} />

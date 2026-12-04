@@ -553,7 +553,12 @@
     "emptySkills": "No skills added yet.",
     "applications": "Application history",
     "emptyApplications": "No applications yet.",
-    "myApplications": "View my applications"
+    "myApplications": "View my applications",
+    "joined": "Joined",
+    "backToUsers": "Back to users",
+    "notFound": "Seeker profile not found.",
+    "loadError": "Seeker profile could not be loaded.",
+    "historyLoadError": "The application history could not be refreshed."
   },
   "admin": {
     "insights": {

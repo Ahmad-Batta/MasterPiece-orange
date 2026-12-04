@@ -51,16 +51,26 @@ class AdminFinalizationTest extends TestCase
             'experience' => [['role' => 'Intern', 'company' => 'Builder']],
         ]);
         Application::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'status' => 'Applied', 'applied_at' => now()]);
+        for ($index = 1; $index <= 11; $index++) {
+            Application::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'status' => $index % 2 ? 'Shortlisted' : 'Rejected', 'applied_at' => now()->subDays($index)]);
+        }
         Sanctum::actingAs($this->admin(), ['role:admin']);
         $url = '/api/admin/users/seeker/'.$seeker->seeker_id;
-        $this->getJson($url)->assertOk()
+        $this->getJson($url.'?applications_page=1&applications_per_page=5')->assertOk()
             ->assertJsonPath('data.name', 'Maya Saleh')
             ->assertJsonPath('data.education.0.institution', 'University')
             ->assertJsonPath('data.experience.0.role', 'Intern')
-            ->assertJsonPath('data.applications.0.job_title', 'Civil Engineer')
-            ->assertJsonPath('data.applications.0.company_name', 'Employer')
+            ->assertJsonPath('data.applications_count', 12)
+            ->assertJsonPath('data.applications.pagination.total', 12)
+            ->assertJsonPath('data.applications.pagination.last_page', 3)
+            ->assertJsonCount(5, 'data.applications.items')
+            ->assertJsonPath('data.applications.items.0.job_title', 'Civil Engineer')
+            ->assertJsonPath('data.applications.items.0.company_name', 'Employer')
             ->assertJsonMissingPath('data.cv_path')
             ->assertJsonMissingPath('data.parsed_cv_text');
+        $this->getJson($url.'?applications_page=3&applications_per_page=5')->assertOk()
+            ->assertJsonPath('data.applications.pagination.current_page', 3)
+            ->assertJsonCount(2, 'data.applications.items');
         $this->patchJson('/api/admin/users/'.$seeker->seeker_id, ['role' => 'seeker', 'biography' => 'Changed'])->assertUnprocessable();
         $this->assertSame('Interested in structures', $seeker->fresh()->biography);
         $this->patchJson('/api/admin/users/'.$seeker->seeker_id, ['role' => 'seeker', 'status' => 'inactive'])->assertOk()->assertJsonPath('data.is_active', false);
