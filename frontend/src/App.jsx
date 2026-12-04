@@ -7,6 +7,7 @@ const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'));
 const AdminOverviewPage = lazy(() => import('./pages/AdminOverviewPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const AdminCompaniesPage = lazy(() => import('./pages/AdminCompaniesPage'));
+const AdminCompanyProfilePage = lazy(() => import('./pages/AdminCompanyProfilePage'));
 const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
 const AdminJobsPage = lazy(() => import('./pages/AdminJobsPage'));
 const AdminPaymentsPage = lazy(() => import('./pages/AdminPaymentsPage'));
@@ -88,6 +89,7 @@ function ApplicationRoutes() {
           <Route path="dashboard" element={<Navigate to="../overview" replace />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="companies" element={<AdminCompaniesPage />} />
+          <Route path="companies/:id" element={<AdminCompanyProfilePage />} />
           <Route path="users-companies" element={<Navigate to="/admin/users" replace />} />
           <Route path="catalog" element={<AdminCatalogPage />} />
           <Route path="jobs" element={<AdminJobsPage />} />

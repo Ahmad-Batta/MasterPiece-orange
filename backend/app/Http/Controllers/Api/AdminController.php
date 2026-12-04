@@ -75,15 +75,45 @@ class AdminController extends Controller
         return ApiResponse::success($this->paginated($this->adminService->users($filters)));
     }
 
-    public function userDetails(string $role, int $id): JsonResponse
+    public function userDetails(Request $request, string $role, int $id): JsonResponse
     {
         $class = ['admin' => Admin::class, 'seeker' => Seeker::class, 'company' => Company::class][$role];
         $user = $class::query()->findOrFail($id);
         $details = $this->userSummary($user, $role);
         if ($role === 'company') {
-            $details += $user->only(['industry', 'description', 'website', 'location', 'verification_status']);
-            $details['has_verification_document'] = $user->hasVerificationDocument();
-            $details['company_profile'] = ['id' => $id, 'company_name' => $user->company_name] + $details;
+            $filters = $request->validate([
+                'jobs_page' => ['sometimes', 'integer', 'min:1'],
+                'jobs_per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
+            ]);
+            $profile = (new CompanyResource($user))->resolve();
+            $details += $profile;
+            $details['description'] = $user->description;
+            $details['is_active'] = (bool) $user->is_active;
+            $details['joined_at'] = $user->created_at;
+            $details['job_posts_summary'] = [
+                'total' => $user->jobPosts()->count(),
+                'active' => $user->jobPosts()->where('status', 'active')->count(),
+                'closed' => $user->jobPosts()->where('status', 'closed')->count(),
+                'recent' => $user->jobPosts()->orderByDesc('created_at')->orderByDesc('post_id')->limit(5)
+                    ->get(['post_id', 'title', 'status', 'created_at'])
+                    ->map(fn (JobPost $post): array => ['id' => $post->post_id, 'title' => $post->title, 'status' => $post->status, 'created_at' => $post->created_at])->all(),
+            ];
+            $posts = $user->jobPosts()->with(['category', 'job.category'])->withCount('applications')
+                ->orderByDesc('created_at')->orderByDesc('post_id')
+                ->paginate($filters['jobs_per_page'] ?? 10, ['*'], 'jobs_page', $filters['jobs_page'] ?? 1);
+            $details['job_posts'] = $this->paginated($posts, fn (JobPost $post): array => [
+                'id' => $post->post_id,
+                'title' => $post->title,
+                'category' => $post->category?->category_name ?? $post->job?->category?->category_name,
+                'job_type' => $post->job?->job_type,
+                'location' => $post->location ?? $post->job?->location ?? $user->location,
+                'salary_min' => $post->salary_min,
+                'salary_max' => $post->salary_max,
+                'status' => $post->status,
+                'applicants_count' => $post->applications_count,
+                'created_at' => $post->created_at,
+            ]);
+            $details['company_profile'] = $profile;
         } elseif ($role === 'seeker') {
             $profile = (new SeekerResource($user->load('category')))->resolve();
             unset($profile['cv_path']);
@@ -149,24 +179,27 @@ class AdminController extends Controller
 
     public function updateUser(Request $request, int $id): JsonResponse
     {
-        if ($request->input('role') === 'seeker') {
+        if (in_array($request->input('role'), ['seeker', 'company'], true)) {
+            $role = $request->input('role');
             $data = $request->validate([
-                'role' => ['required', 'in:seeker'],
+                'role' => ['required', 'in:seeker,company'],
                 'status' => ['sometimes', 'in:active,inactive'],
                 'is_active' => ['sometimes', 'boolean'],
                 'name' => ['prohibited'], 'email' => ['prohibited'], 'password' => ['prohibited'],
                 'location' => ['prohibited'], 'major' => ['prohibited'], 'category_id' => ['prohibited'],
                 'biography' => ['prohibited'], 'skills' => ['prohibited'],
                 'linkedin_url' => ['prohibited'], 'github_url' => ['prohibited'],
+                'industry' => ['prohibited'], 'description' => ['prohibited'], 'website' => ['prohibited'],
+                'culture' => ['prohibited'], 'logo_url' => ['prohibited'], 'verification_status' => ['prohibited'],
             ]);
-            $seeker = Seeker::query()->findOrFail($id);
+            $account = ($role === 'seeker' ? Seeker::class : Company::class)::query()->findOrFail($id);
             $active = $data['is_active'] ?? (isset($data['status']) ? $data['status'] === 'active' : null);
             if ($active === null) {
                 return ApiResponse::error('Only account status can be updated.', ['status' => ['Choose active or inactive.']], 422);
             }
-            $updated = $this->adminService->updateAccount($seeker, ['is_active' => $active], $request->user());
+            $updated = $this->adminService->updateAccount($account, ['is_active' => $active], $request->user());
 
-            return ApiResponse::success($this->userSummary($updated, 'seeker'), 'User status updated.');
+            return ApiResponse::success($this->userSummary($updated, $role), 'User status updated.');
         }
         $data = $request->validate([
             'role' => ['required', 'in:seeker,company,admin'], 'name' => ['sometimes', 'string', 'max:255'],

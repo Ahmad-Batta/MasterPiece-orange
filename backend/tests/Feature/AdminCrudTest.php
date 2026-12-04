@@ -100,6 +100,51 @@ class AdminCrudTest extends TestCase
         $this->assertSame('application', $stats->json('data.recent_activities.0.type'));
     }
 
+    public function test_company_profile_is_viewable_but_admin_can_only_change_account_status_and_review_verification_separately(): void
+    {
+        $company = $this->company();
+        $company->update(['verification_status' => 'pending', 'website' => 'https://example.com', 'logo_url' => 'https://example.com/logo.png']);
+        $category = Category::query()->create(['category_name' => 'Medicine']);
+        $job = Job::query()->create(['company_id' => $company->company_id, 'category_id' => $category->category_id, 'title' => 'Analyst', 'description' => 'Analyze', 'location' => 'Amman', 'job_type' => 'Full-time', 'required_skills' => '[]']);
+        JobPost::query()->create(['company_id' => $company->company_id, 'job_id' => $job->job_id, 'category_id' => $category->category_id, 'title' => 'Analyst', 'content' => 'Analyze', 'status' => 'active', 'salary_min' => 1000]);
+        for ($index = 1; $index <= 11; $index++) {
+            JobPost::query()->create(['company_id' => $company->company_id, 'title' => 'Post '.$index, 'content' => 'Details', 'status' => $index === 11 ? 'draft' : ($index % 2 ? 'closed' : 'active')]);
+        }
+
+        $this->getJson('/api/admin/users/company/'.$company->company_id.'?jobs_page=2&jobs_per_page=5')->assertOk()
+            ->assertJsonPath('data.company_name', 'Test Company')
+            ->assertJsonPath('data.image_url', 'https://example.com/logo.png')
+            ->assertJsonPath('data.website', 'https://example.com')
+            ->assertJsonPath('data.job_posts_summary.total', 12)
+            ->assertJsonPath('data.job_posts_summary.active', 6)
+            ->assertJsonPath('data.job_posts_summary.closed', 5)
+            ->assertJsonPath('data.job_posts.pagination.current_page', 2)
+            ->assertJsonPath('data.job_posts.pagination.last_page', 3)
+            ->assertJsonCount(5, 'data.job_posts.items')
+            ->assertJsonMissingPath('data.verification_document_path');
+        $this->getJson('/api/admin/users/company/'.$company->company_id.'?jobs_page=3&jobs_per_page=5')->assertOk()
+            ->assertJsonCount(2, 'data.job_posts.items')
+            ->assertJsonPath('data.job_posts.items.1.title', 'Analyst')
+            ->assertJsonPath('data.job_posts.items.1.category', 'Medicine')
+            ->assertJsonPath('data.job_posts.items.1.job_type', 'Full-time')
+            ->assertJsonPath('data.job_posts.items.1.salary_min', '1000.00')
+            ->assertJsonPath('data.job_posts.items.1.applicants_count', 0);
+
+        $this->patchJson('/api/admin/users/'.$company->company_id, ['role' => 'company', 'name' => 'Changed Company', 'status' => 'inactive'])
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->patchJson('/api/admin/users/'.$company->company_id, ['role' => 'company', 'verification_status' => 'verified'])
+            ->assertUnprocessable()->assertJsonValidationErrors('verification_status');
+        $this->patchJson('/api/admin/users/'.$company->company_id, ['role' => 'company', 'status' => 'inactive'])
+            ->assertOk()->assertJsonPath('data.is_active', false);
+        $this->assertSame('Test Company', $company->fresh()->company_name);
+
+        $this->getJson('/api/admin/users?role=company&verification_status=pending')->assertOk()
+            ->assertJsonPath('data.items.0.id', $company->company_id)
+            ->assertJsonPath('data.pagination.total', 1);
+        $this->patchJson('/api/admin/companies/'.$company->company_id.'/verify', ['verification_status' => 'verified'])
+            ->assertOk()->assertJsonPath('data.verification_status', 'verified');
+    }
+
     private function company(): Company
     {
         return Company::query()->create(['company_name' => 'Test Company', 'industry' => 'Research', 'description' => 'Company', 'location' => 'Amman', 'email' => 'company-'.uniqid().'@example.com', 'password' => 'secret-password']);

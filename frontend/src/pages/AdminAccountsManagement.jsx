@@ -3,16 +3,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { BadgeCheck, Building2, Check, CircleAlert, Eye, LoaderCircle, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ModalShell from '../components/ModalShell';
 import SeekerProfileView from '../components/SeekerProfileView';
+import StatusPill from '../components/StatusPill';
 import PaginationBar from '../components/PaginationBar';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { getValidationErrors } from '../utils/validationErrors';
 import { useAdminPreferences } from '../utils/adminPreferences';
+import { downloadVerificationDocument as downloadDocument } from '../utils/verificationDocument';
 
 const fieldClass = 'h-10 w-full rounded-lg border border-[#E5E2DC] bg-white px-4 text-sm text-[#1C221E] transition-colors duration-150 placeholder:text-[#7A827C] focus:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]';
 const compactButton = 'inline-flex h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#E5E2DC] bg-white px-3 text-xs font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -32,16 +34,6 @@ function SkeletonRows() {
       ))}
     </div>
   );
-}
-
-function StatusPill({ tone, children }) {
-  const palette = {
-    success: 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]',
-    warning: 'border-[#E6D7C8] bg-[#F5EFEA] text-[#8E6B4D]',
-    error: 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]',
-    neutral: 'border-[#E5E2DC] bg-[#FAF9F5] text-[#4A544D]',
-  };
-  return <span className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-semibold tracking-wide ${palette[tone]}`}>{children}</span>;
 }
 
 function AccountModal({ mode, account, defaultRole, allowedRole, ownAccount, onClose, onSubmit, t }) {
@@ -213,6 +205,8 @@ export default function AdminAccountsManagement({ view = 'users' }) {
   const { user } = useAuth();
   const { notify } = useToast();
   const confirm = useConfirm();
+  const navigate = useNavigate();
+  const location = useLocation();
   const isCompanyView = view === 'companies';
   const preferences = useAdminPreferences();
   const [search, setSearch] = useState('');
@@ -221,6 +215,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const verificationFilter = searchParams.get('verification_status');
   const companyStatus = ['unverified', 'pending', 'verified'].includes(verificationFilter) ? verificationFilter : 'all';
+  const isVerificationQueue = isCompanyView && companyStatus === 'pending';
   function setCompanyStatus(value) {
     const next = new URLSearchParams(searchParams);
     if (value === 'all') next.delete('verification_status');
@@ -315,16 +310,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
     const companyId = company.company_profile?.id ?? company.id;
     setDocumentId(company.id);
     try {
-      const { data } = await api.get(`/admin/companies/${companyId}/verification-document`, { responseType: 'blob' });
-      const extension = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' }[data.type];
-      const url = URL.createObjectURL(data);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = extension ? `verification-document.${extension}` : 'verification-document';
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await downloadDocument(companyId);
     } catch (error) {
       notify(t(error.response?.status === 404 ? 'companyProfileUploads.document.missing' : 'companyProfileUploads.document.downloadError'), 'error');
     } finally {
@@ -386,22 +372,15 @@ export default function AdminAccountsManagement({ view = 'users' }) {
   const saveAccount = async (values) => {
     const isEditing = accountModal?.mode === 'edit';
     const role = isEditing ? accountModal.account.role : values.role;
-    if (isEditing && role === 'seeker') return { ok: false };
+    if (isEditing && role !== 'admin') return { ok: false };
     const payload = { role, name: values.name, email: values.email };
     if (values.password) payload.password = values.password;
     if (isEditing && !accountModal.ownAccount) payload.status = values.status;
     if (!isEditing) payload.password = values.password;
     if (role === 'company') {
       for (const key of ['industry', 'description', 'location']) payload[key] = values[key].trim();
-      if (isEditing) payload.website = values.website.trim() || null;
     } else if (role === 'seeker') {
       for (const key of ['major', 'location']) payload[key] = values[key].trim();
-      if (isEditing) {
-        payload.biography = values.biography.trim();
-        payload.skills = values.skills.split(/[,\n]/).map((skill) => skill.trim()).filter(Boolean);
-        payload.linkedin_url = values.linkedin_url.trim() || null;
-        payload.github_url = values.github_url.trim() || null;
-      }
     }
 
     try {
@@ -420,11 +399,6 @@ export default function AdminAccountsManagement({ view = 'users' }) {
           name: values.name,
           email: values.email,
           is_active: accountModal.ownAccount ? item.is_active : active,
-          ...(role === 'company' ? {
-            company_name: values.name,
-            industry: values.industry,
-            company_profile: { ...item.company_profile, ...saved, id: accountId, company_name: values.name, industry: values.industry, description: values.description, location: values.location },
-          } : { major: values.major, location: values.location }),
         } : item);
         setUsers(applyUpdate);
         setCompanies(applyUpdate);
@@ -453,7 +427,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
 
   const openCreateModal = () => setAccountModal({ mode: 'create', defaultRole: isCompanyView ? 'company' : 'seeker' });
   const openEditModal = async (account) => {
-    if (account.role === 'seeker') return;
+    if (account.role !== 'admin') return;
     setBusyId(account.id);
     try {
       const response = await api.get(`/admin/users/${account.role}/${account.id}`);
@@ -462,9 +436,13 @@ export default function AdminAccountsManagement({ view = 'users' }) {
     finally { setBusyId(null); }
   };
   const openViewProfile = async (account) => {
+    if (account.role === 'company') {
+      navigate(`/admin/companies/${account.company_profile?.id ?? account.id}`, { state: { returnTo: location.pathname + location.search } });
+      return;
+    }
     setBusyId(account.id);
     try {
-      const response = await api.get(`/admin/users/seeker/${account.id}`);
+      const response = await api.get(`/admin/users/${account.role}/${account.id}`);
       setViewProfile(getApiData(response));
     } catch { notify(t('admin.usersCompanies.loadError'), 'error'); }
     finally { setBusyId(null); }
@@ -501,12 +479,17 @@ export default function AdminAccountsManagement({ view = 'users' }) {
       <header className="flex flex-col gap-4 rounded-xl border border-[#E5E2DC] bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="mb-2 text-xs font-semibold tracking-wide text-[#A37E5E]">{t(isCompanyView ? 'admin.companies.eyebrow' : 'admin.users.eyebrow')}</p>
-          <h1 id="admin-users-title" className="text-xl font-semibold text-[#1C221E] sm:text-2xl">{t(isCompanyView ? 'admin.companies.title' : 'admin.users.title')}</h1>
-          <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#4A544D]">{t(isCompanyView ? 'admin.companies.subtitle' : 'admin.users.subtitle')}</p>
+          <h1 id="admin-users-title" className="text-xl font-semibold text-[#1C221E] sm:text-2xl">{t(isVerificationQueue ? 'admin.companies.requestsTitle' : isCompanyView ? 'admin.companies.title' : 'admin.users.title')}</h1>
+          <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#4A544D]">{t(isVerificationQueue ? 'admin.companies.requestsSubtitle' : isCompanyView ? 'admin.companies.subtitle' : 'admin.users.subtitle')}</p>
         </div>
-        <button className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 self-start whitespace-nowrap rounded-lg bg-[#2B362E] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto" type="button" onClick={openCreateModal}>
-          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t(isCompanyView ? 'admin.companies.addCompany' : 'admin.users.addSeeker')}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {isCompanyView && <button className={compactButton} type="button" onClick={() => { setAccountStatus('all'); setCompanyStatus(isVerificationQueue ? 'all' : 'pending'); }}>
+            <BadgeCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t(isVerificationQueue ? 'admin.companies.allCompanies' : 'admin.companies.requestsButton')}
+          </button>}
+          {!isVerificationQueue && <button className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 self-start whitespace-nowrap rounded-lg bg-[#2B362E] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto" type="button" onClick={openCreateModal}>
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t(isCompanyView ? 'admin.companies.addCompany' : 'admin.users.addSeeker')}
+          </button>}
+        </div>
       </header>
 
       <AnimatePresence initial={false}>
@@ -550,7 +533,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
           )}
         </div>
 
-        <div id="admin-users-panel" role="region" aria-label={t(isCompanyView ? 'admin.companies.title' : 'admin.users.title')} className="mt-6" aria-busy={isLoading}>
+        <div id="admin-users-panel" role="region" aria-label={t(isVerificationQueue ? 'admin.companies.requestsTitle' : isCompanyView ? 'admin.companies.title' : 'admin.users.title')} className="mt-6" aria-busy={isLoading}>
           {isLoading ? <SkeletonRows /> : loadError ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-[#E5E2DC] bg-[#FAF9F5] p-8 text-center" role="alert">
               <CircleAlert className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />
@@ -580,7 +563,6 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                       const isCompany = isCompanyView;
                       const isPending = account.verification_status === 'pending';
                       const isVerified = account.verification_status === 'verified';
-                      const isUnverified = account.verification_status === 'unverified';
                       const ownAccount = isSelf(account);
                       const isBusy = busyId != null && String(busyId) === String(account.id);
                       return (
@@ -595,7 +577,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                           </td>
                           <td className={cellPadding}>
                             <div className="flex flex-wrap items-center gap-2">
-                              {account.role === 'seeker' ? <button className={compactButton} type="button" onClick={() => openViewProfile(account)} disabled={isBusy}>
+                              {account.role !== 'admin' ? <button className={compactButton} type="button" onClick={() => openViewProfile(account)} disabled={isBusy}>
                                 <Eye className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('profileView.viewProfile')}
                               </button> : <button className={compactButton} type="button" onClick={() => openEditModal(account)} disabled={isBusy}>
                                 <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('common.edit')}
@@ -605,12 +587,12 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                                   {documentId === account.id && <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />}
                                   {t(account.company_profile?.has_verification_document ? 'companyProfileUploads.document.download' : 'companyProfileUploads.document.missing')}
                                 </button>
-                                <button className="button-primary h-9 px-3 text-xs" type="button" onClick={() => updateCompany(account, 'verified')} disabled={isBusy || isVerified}>
+                                {isVerificationQueue && <><button className="button-primary h-9 px-3 text-xs" type="button" onClick={() => updateCompany(account, 'verified')} disabled={isBusy || isVerified}>
                                   {isBusy ? <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <BadgeCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}{t(isPending ? 'admin.usersCompanies.approve' : 'admin.usersCompanies.verify')}
                                 </button>
-                                <button className={compactButton} type="button" onClick={() => updateCompany(account, 'unverified')} disabled={isBusy || isUnverified}>
+                                <button className={compactButton} type="button" onClick={() => updateCompany(account, 'unverified')} disabled={isBusy}>
                                   <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('admin.usersCompanies.reject')}
-                                </button>
+                                </button></>}
                                 <button className={compactButton} type="button" onClick={() => updateAccountStatus(account, account.is_active ? 'inactive' : 'active')} disabled={isBusy}>
                                   {isBusy ? <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
                                   {t(account.is_active ? 'admin.usersCompanies.suspend' : 'admin.usersCompanies.activate')}
@@ -643,8 +625,8 @@ export default function AdminAccountsManagement({ view = 'users' }) {
       <AnimatePresence>
         {accountModal && <AccountModal key={`${accountModal.mode}-${accountModal.account?.role || accountModal.defaultRole}-${accountModal.account?.id || 'new'}`} mode={accountModal.mode} account={accountModal.account} defaultRole={accountModal.defaultRole} allowedRole={accountModal.mode === 'create' ? (isCompanyView ? 'company' : 'seeker') : undefined} ownAccount={accountModal.ownAccount} onClose={() => setAccountModal(null)} onSubmit={saveAccount} t={t} />}
         {viewProfile && <ModalShell className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-[#1C221E]/45 p-4" onClose={() => setViewProfile(null)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="seeker-profile-title" className="my-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-[#FAF9F5] p-4 sm:p-6">
-            <div className="mb-4 flex items-center justify-between gap-4"><h2 id="seeker-profile-title" className="text-lg font-semibold text-[#2B362E]">{t('profileView.viewProfile')}</h2><button className={compactButton} type="button" onClick={() => setViewProfile(null)} aria-label={t('common.close')}><X className="h-4 w-4" strokeWidth={1.75} /></button></div>
+          <section role="dialog" aria-modal="true" aria-labelledby="account-profile-title" className="my-auto max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-[#FAF9F5] p-4 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-4"><h2 id="account-profile-title" className="text-lg font-semibold text-[#2B362E]">{t('profileView.viewProfile')}</h2><button className={compactButton} type="button" onClick={() => setViewProfile(null)} aria-label={t('common.close')}><X className="h-4 w-4" strokeWidth={1.75} /></button></div>
             <SeekerProfileView profile={viewProfile} applications={viewProfile.applications} />
           </section>
         </ModalShell>}
