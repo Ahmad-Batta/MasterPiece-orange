@@ -100,6 +100,56 @@ class AdminCrudTest extends TestCase
         $this->assertSame('application', $stats->json('data.recent_activities.0.type'));
     }
 
+    public function test_admin_can_view_full_job_post_and_paginated_applicants(): void
+    {
+        $company = $this->company();
+        $company->update(['verification_status' => 'verified', 'logo_url' => 'https://example.com/logo.png']);
+        $category = Category::query()->create(['category_name' => 'Engineering']);
+        $job = Job::query()->create([
+            'company_id' => $company->company_id, 'category_id' => $category->category_id,
+            'title' => 'Engineer', 'description' => 'Standard role', 'location' => 'Amman',
+            'job_type' => 'Full-time', 'required_skills' => '["AutoCAD","Planning"]',
+        ]);
+        $post = JobPost::query()->create([
+            'company_id' => $company->company_id, 'job_id' => $job->job_id,
+            'title' => 'Civil Engineer', 'content' => 'Design bridges', 'status' => 'active',
+            'salary_min' => 1000, 'salary_max' => 1500,
+        ]);
+        $seeker = Seeker::query()->create([
+            'first name' => 'Maya', 'last name' => 'Saleh', 'email' => 'maya-job@example.com',
+            'hashed password' => '', 'password' => 'secret-password', 'headline' => '',
+            'biography' => '', 'resume url' => '', 'linkedIn url' => '', 'skills' => '[]',
+            'location' => 'Amman', 'major' => 'Engineering',
+        ]);
+        for ($index = 0; $index < 12; $index++) {
+            Application::query()->create([
+                'seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id,
+                'job_post_id' => $post->post_id, 'status' => 'Applied',
+                'applied_at' => now()->subDays($index),
+            ]);
+        }
+
+        $url = '/api/admin/job-posts/'.$post->post_id;
+        $this->getJson($url.'?applicants_per_page=5&applicants_page=1')->assertOk()
+            ->assertJsonPath('data.title', 'Civil Engineer')
+            ->assertJsonPath('data.description', 'Design bridges')
+            ->assertJsonPath('data.requirements.0', 'AutoCAD')
+            ->assertJsonPath('data.specialization', 'Engineering')
+            ->assertJsonPath('data.company.id', $company->company_id)
+            ->assertJsonPath('data.company.verification_status', 'verified')
+            ->assertJsonPath('data.applicants_count', 12)
+            ->assertJsonPath('data.applicants.pagination.last_page', 3)
+            ->assertJsonPath('data.applicants.items.0.seeker.id', $seeker->seeker_id)
+            ->assertJsonPath('data.applicants.items.0.seeker.name', 'Maya Saleh')
+            ->assertJsonCount(5, 'data.applicants.items');
+        $this->getJson($url.'?applicants_per_page=5&applicants_page=3')->assertOk()
+            ->assertJsonCount(2, 'data.applicants.items');
+        $this->getJson('/api/admin/job-posts/999999')->assertNotFound();
+        $this->getJson($url.'?applicants_per_page=51')->assertUnprocessable();
+        Sanctum::actingAs($seeker, ['role:seeker']);
+        $this->getJson($url)->assertForbidden();
+    }
+
     public function test_company_profile_is_viewable_but_admin_can_only_change_account_status_and_review_verification_separately(): void
     {
         $company = $this->company();

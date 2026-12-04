@@ -251,7 +251,7 @@ export default function AdminSettingsPage() {
         <p className="mt-2 max-w-prose text-sm leading-7 text-[#4A544D]">{t('admin.settings.subtitle')}</p>
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-6 xl:grid-cols-2">
         <SettingsCard icon={SlidersHorizontal} title={t('admin.settings.interfaceTitle')}>
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E5E2D9] bg-white p-4">

@@ -571,7 +571,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                             {isCompany ? <div className="flex flex-wrap gap-2"><StatusPill tone={isPending ? 'warning' : isVerified ? 'success' : 'neutral'}>{t(`admin.usersCompanies.companyStatuses.${account.verification_status}`)}</StatusPill>{!account.is_active && <StatusPill tone="error">{t('admin.usersCompanies.accountStatuses.inactive')}</StatusPill>}</div> : <StatusPill tone={account.is_active ? 'success' : 'error'}>{t(`admin.usersCompanies.accountStatuses.${account.is_active ? 'active' : 'inactive'}`)}</StatusPill>}
                           </td>
                           <td className={cellPadding}>
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="grid grid-cols-[repeat(3,max-content)] items-center gap-2">
                               {account.role !== 'admin' ? <button className={compactButton} type="button" onClick={() => openViewProfile(account)} disabled={isBusy}>
                                 <Eye className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('profileView.viewProfile')}
                               </button> : <button className={compactButton} type="button" onClick={() => openEditModal(account)} disabled={isBusy}>

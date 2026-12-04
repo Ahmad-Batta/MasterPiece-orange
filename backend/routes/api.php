@@ -94,6 +94,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::patch('/users/{id}', [AdminController::class, 'updateUser']);
         Route::delete('/users/{role}/{id}', [AdminController::class, 'deactivateUser'])->whereIn('role', ['admin', 'seeker', 'company']);
         Route::get('/job-posts', [AdminController::class, 'jobPosts']);
+        Route::get('/job-posts/{id}', [AdminController::class, 'jobPostDetails'])->whereNumber('id');
         Route::put('/job-posts/{id}', [AdminController::class, 'updateJobPost']);
         Route::patch('/job-posts/{id}', [AdminController::class, 'updateJobPost']);
         Route::delete('/job-posts/{id}', [AdminController::class, 'removeJobPost']);

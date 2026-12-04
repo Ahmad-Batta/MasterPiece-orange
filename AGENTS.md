@@ -57,6 +57,11 @@
 - Do not expose credentials, tokens, or other secrets in source files or output.
 - When changing behavior, update or add relevant automated tests and run the applicable checks when requested.
 
+## Beginner-Friendly Minimalist Code Style
+- Keep code clean, simple, and easy to read using basic PHP/Laravel and React/JavaScript fundamentals: `if/else`, `foreach`, straightforward Eloquent queries, `useState`, `useEffect`, and `.map()`.
+- Prefer clear names and short, direct steps. Avoid complex abstractions, over-engineered helpers, clever one-liners, and deeply nested ternaries.
+- Keep 100% of the required functionality complete while following this style; simplicity must not leave behavior unfinished.
+
 ## Anti-Premature-Completion & Proof-of-Work
 - Do not claim any task is complete while it leaves placeholder data, unwired UI, or half-finished handlers. Every UI element must connect end-to-end to real application state or the documented API.
 - **Mandatory Post-Edit Self-Audit:** Before reporting completion, run `git status` and inspect `git diff` across every modified file. Verify each prompt requirement against the code currently on disk.

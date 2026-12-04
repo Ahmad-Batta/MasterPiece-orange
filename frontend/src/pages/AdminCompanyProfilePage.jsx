@@ -14,9 +14,10 @@ export default function AdminCompanyProfilePage() {
   const { notify } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const returnTo = /^\/admin\/companies(?:\?|$)/.test(location.state?.returnTo ?? '')
+  const returnTo = /^\/admin\/companies(?:\?|$)|^\/admin\/jobs\/\d+$/.test(location.state?.returnTo ?? '')
     ? location.state.returnTo
     : '/admin/companies';
+  const backLabel = returnTo.startsWith('/admin/jobs/') ? 'admin.jobDetails.backToJob' : 'admin.companyProfile.back';
   const [profile, setProfile] = useState(null);
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
@@ -71,7 +72,7 @@ export default function AdminCompanyProfilePage() {
           type="button" onClick={() => navigate(returnTo)}
         >
           <ArrowLeft className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
-          {t('admin.companyProfile.back')}
+          {t(backLabel)}
         </button>
       </div>
 

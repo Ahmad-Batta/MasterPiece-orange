@@ -317,6 +317,81 @@ class AdminController extends Controller
         ]);
     }
 
+    public function jobPostDetails(Request $request, int $id): JsonResponse
+    {
+        $filters = $request->validate([
+            'applicants_page' => ['sometimes', 'integer', 'min:1'],
+            'applicants_per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $post = JobPost::query()->with(['company', 'category', 'job.category'])->findOrFail($id);
+        $applications = $post->applications()->with('seeker')
+            ->orderByDesc('applied_at')->orderByDesc('application_id')
+            ->paginate($filters['applicants_per_page'] ?? 10, ['*'], 'applicants_page', $filters['applicants_page'] ?? 1);
+
+        $applicantItems = [];
+        foreach ($applications as $application) {
+            $seeker = $application->seeker;
+            $applicantItems[] = [
+                'id' => $application->application_id,
+                'seeker' => [
+                    'id' => $seeker?->seeker_id,
+                    'name' => $seeker ? trim($seeker->{'first name'}.' '.$seeker->{'last name'}) : null,
+                ],
+                'status' => $application->status,
+                'applied_at' => $application->applied_at,
+            ];
+        }
+
+        $skills = json_decode($post->job?->required_skills ?? '[]', true);
+        if (! is_array($skills)) {
+            $skills = [];
+        }
+
+        $company = $post->company;
+        $details = [
+            'id' => $post->post_id,
+            'job_id' => $post->job_id,
+            'category_id' => $post->category_id ?? $post->job?->category_id,
+            'title' => $post->title,
+            'description' => $post->content,
+            'requirements' => $skills,
+            'required_skills' => $skills,
+            'responsibilities' => null,
+            'benefits' => null,
+            'specialization' => $post->category?->category_name ?? $post->job?->category?->category_name,
+            'job_type' => $post->job?->job_type,
+            'work_mode' => null,
+            'experience_level' => $post->experience_level,
+            'location' => $post->location ?? $post->job?->location ?? $company?->location,
+            'salary_min' => $post->salary_min,
+            'salary_max' => $post->salary_max,
+            'currency' => null,
+            'status' => $post->status,
+            'created_at' => $post->created_at,
+            'updated_at' => null,
+            'applicants_count' => $applications->total(),
+            'company' => [
+                'id' => $company?->company_id,
+                'name' => $company?->company_name,
+                'logo_url' => $company?->logo_url,
+                'verification_status' => $company?->verification_status,
+                'account_status' => $company?->is_active ? 'active' : 'inactive',
+            ],
+            'applicants' => [
+                'items' => $applicantItems,
+                'pagination' => [
+                    'current_page' => $applications->currentPage(),
+                    'last_page' => $applications->lastPage(),
+                    'per_page' => $applications->perPage(),
+                    'total' => $applications->total(),
+                ],
+            ],
+        ];
+
+        return ApiResponse::success($details);
+    }
+
     public function updateJobPost(Request $request, int $id): JsonResponse
     {
         $data = $request->validate([

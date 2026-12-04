@@ -420,7 +420,7 @@ export default function AdminOverviewPage() {
       )}
 
       {!isLoading && stats && (
-        <section className="grid gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,0.85fr)]">
+        <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,0.85fr)]">
           <article className="rounded-xl border border-[#E5E2DC] bg-white p-6 shadow-sm">
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
