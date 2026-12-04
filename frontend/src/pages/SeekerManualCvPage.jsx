@@ -5,10 +5,12 @@ import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import api from '../api/axios';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
+import FileDropzone from '../components/FileDropzone';
 import IconBadge from '../components/IconBadge';
+import ProfileAvatar from '../components/ProfileAvatar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { getApiData } from '../utils/apiResponse';
+import { getApiData, getApiItems } from '../utils/apiResponse';
 import { getValidationErrors } from '../utils/validationErrors';
 
 const emptyExperience = () => ({ title: '', organization: '', start_date: '', end_date: '', responsibilities: '' });
@@ -23,7 +25,9 @@ function formFromProfile(profile) {
   return {
     fullName: profile.name || [profile.first_name, profile.last_name].filter(Boolean).join(' '),
     email: profile.email || '', phone: profile.phone || '', city, country: countryParts.join(', '),
-    linkedin_url: profile.linkedin_url || '', portfolio_url: profile.portfolio_url || '', bio: profile.bio || '',
+    linkedin_url: profile.linkedin_url || '', github_url: profile.github_url || '', portfolio_url: profile.portfolio_url || '', bio: profile.bio || '',
+    headline: profile.headline || '', major: profile.major || '', category_id: profile.category_id || '',
+    projects: (profile.projects || []).map((item) => ({ title: item.title || '', description: (item.bullets || []).join('\n') })),
     experience: (profile.experience?.length ? profile.experience : [emptyExperience()]).map((item) => ({
       title: item.title || '', organization: item.organization || '', start_date: item.start_date || '',
       end_date: item.end_date || '', responsibilities: (item.bullets || []).join('\n'),
@@ -49,10 +53,30 @@ export default function SeekerManualCvPage() {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [step, setStep] = useState(1);
+  const [categories, setCategories] = useState([]);
+  const [photo, setPhoto] = useState(null);
+  const [photoError, setPhotoError] = useState('');
+  const [photoPreview, setPhotoPreview] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get('/categories', { signal: controller.signal })
+      .then((response) => setCategories(getApiItems(getApiData(response))))
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (profile && !form) setForm(formFromProfile(profile));
   }, [profile, form]);
+
+  useEffect(() => {
+    if (!photo) return undefined;
+    const url = URL.createObjectURL(photo);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
 
   function change(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -69,11 +93,52 @@ export default function SeekerManualCvPage() {
   }
 
   function addRow(section) {
-    setForm((current) => ({ ...current, [section]: [...current[section], section === 'experience' ? emptyExperience() : emptyEducation()] }));
+    let row = emptyEducation();
+    if (section === 'experience') row = emptyExperience();
+    if (section === 'projects') row = { title: '', description: '' };
+    setForm((current) => ({ ...current, [section]: [...current[section], row] }));
   }
 
   function removeRow(section, index) {
     setForm((current) => ({ ...current, [section]: current[section].filter((_, rowIndex) => rowIndex !== index) }));
+  }
+
+  function nextStep() {
+    const problems = {};
+    if (step === 1 && form.fullName.trim().split(/\s+/).length < 2) problems.fullName = t('seeker.manualCv.nameError');
+    if (step === 2 && !/^\S+@\S+\.\S+$/.test(form.email.trim())) problems.email = t('validation.email');
+    if (step === 2 && [form.city.trim(), form.country.trim()].filter(Boolean).join(', ').length > 100) problems.country = t('seeker.manualCv.locationError');
+    if (step === 3) {
+      form.experience.forEach((row, index) => {
+        if (Object.values(row).some((value) => value.trim()) && !row.title.trim()) problems[`experience.${index}.title`] = t('validation.required');
+      });
+      form.projects.forEach((row, index) => {
+        if (row.description.trim() && !row.title.trim()) problems[`projects.${index}.title`] = t('validation.required');
+      });
+    }
+    if (Object.keys(problems).length) {
+      setErrors(problems);
+      setMessage(t('seeker.manualCv.checkFields'));
+      return;
+    }
+    setErrors({});
+    setMessage('');
+    setStep(step + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function selectPhoto(file) {
+    setPhotoError('');
+    if (!file) {
+      setPhoto(null);
+      setPhotoPreview('');
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size === 0 || file.size > 2 * 1024 * 1024) {
+      setPhotoError(t('seeker.profile.photoInvalid'));
+      return;
+    }
+    setPhoto(file);
   }
 
   async function save(event) {
@@ -87,6 +152,9 @@ export default function SeekerManualCvPage() {
     if (city.length > 100) problems.country = t('seeker.manualCv.locationError');
     form.experience.forEach((row, index) => {
       if (Object.values(row).some((value) => value.trim()) && !row.title.trim()) problems[`experience.${index}.title`] = t('validation.required');
+    });
+    form.projects.forEach((row, index) => {
+      if (row.description.trim() && !row.title.trim()) problems[`projects.${index}.title`] = t('validation.required');
     });
     if (Object.keys(problems).length) { setErrors(problems); setMessage(t('seeker.manualCv.checkFields')); return; }
 
@@ -111,6 +179,10 @@ export default function SeekerManualCvPage() {
       const [title, issuer = '', year = ''] = line.split('|');
       return { title: title.trim(), issuer: issuer.trim(), year: year.trim() };
     });
+    const projects = form.projects.filter((row) => row.title.trim()).map((row) => ({
+      title: row.title.trim(), organization: '', date_range: '',
+      bullets: row.description.split('\n').map((line) => line.trim()).filter(Boolean),
+    }));
 
     setSaving(true);
     setErrors({});
@@ -118,20 +190,33 @@ export default function SeekerManualCvPage() {
     try {
       const first_name = nameParts[0];
       const last_name = nameParts.slice(1).join(' ');
-      const profileResponse = await api.put('/seeker/profile', {
+      const profileValues = {
         first_name, last_name, email: form.email.trim(), phone: form.phone.trim(), city,
-        linkedin_url: form.linkedin_url.trim() || null, portfolio_url: form.portfolio_url.trim() || null,
+        headline: form.headline.trim() || null, major: form.major.trim() || null,
+        linkedin_url: form.linkedin_url.trim() || null, github_url: form.github_url.trim() || null,
+        portfolio_url: form.portfolio_url.trim() || null,
         bio: form.bio.trim(), skills: [...new Set([...technical, ...soft])],
-      });
+      };
+      if (form.category_id) profileValues.category_id = form.category_id;
+      const profileResponse = await api.put('/seeker/profile', profileValues);
       const updated = getApiData(profileResponse);
       setProfile(updated);
       updateCurrentUser({ ...user, name: updated.name, email: updated.email });
 
       const cvResponse = await api.post('/seeker/cv/generate', {
         bio: form.bio.trim(), phone: form.phone.trim(), city, linkedin_url: form.linkedin_url.trim(),
-        education, experience, skills_grouped, languages, certifications,
+        github_url: form.github_url.trim(), portfolio_url: form.portfolio_url.trim(),
+        education, experience, projects, skills_grouped, languages, certifications,
       });
       setProfile(getApiData(cvResponse).profile);
+      if (photo) {
+        const body = new FormData();
+        body.append('image', photo);
+        const imageResponse = await api.post('/seeker/image', body);
+        const withImage = getApiData(imageResponse);
+        setProfile(withImage);
+        updateCurrentUser({ ...user, name: updated.name, email: updated.email, image_url: withImage.image_url });
+      }
       try { localStorage.setItem(`careerhub:seeker-onboarding:${user.id}`, 'seen'); } catch { /* CV still saved. */ }
       notify(t('seeker.manualCv.saved'));
       navigate('/seeker/cv-builder?mode=editor');
@@ -140,7 +225,15 @@ export default function SeekerManualCvPage() {
         normalizeField: (field) => field === 'first_name' || field === 'last_name' ? 'fullName' : field,
         messageForField: () => t('seeker.manualCv.checkFields'),
       });
-      if (validation) setErrors(validation);
+      if (validation) {
+        setErrors(validation);
+        const firstField = Object.keys(validation)[0] || '';
+        if (firstField === 'fullName' || firstField === 'bio') setStep(1);
+        else if (['email', 'phone', 'city'].includes(firstField)) setStep(2);
+        else if (['headline', 'major', 'category_id'].includes(firstField) || /^(education|experience|projects|skills_grouped)/.test(firstField)) setStep(3);
+        else if (['linkedin_url', 'github_url', 'portfolio_url'].includes(firstField) || /^(languages|certifications)/.test(firstField)) setStep(4);
+      }
+      if (validation?.image) setPhotoError(validation.image);
       setMessage(validation ? t('seeker.manualCv.checkFields') : t('seeker.manualCv.saveFailed'));
     } finally {
       setSaving(false);
@@ -161,27 +254,54 @@ export default function SeekerManualCvPage() {
     <header className="space-y-2">
       <Link to="/seeker/onboarding" className="inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-[#2B362E] focus-visible:ring-2 focus-visible:ring-[#A37E5E]"><ArrowLeft className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} />{t('seeker.manualCv.back')}</Link>
       <h1 className="section-title">{t('seeker.manualCv.title')}</h1>
-      <p className="max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.manualCv.intro')}</p>
+      <p className="max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.manualCv.stepOf', { step })} · {t(`seeker.manualCv.steps.${step}`)}</p>
     </header>
-    <form onSubmit={save} className="min-w-0 space-y-6" noValidate>
+    <ol className="grid grid-cols-5 gap-2" aria-label={t('seeker.manualCv.progress')}>
+      {[1, 2, 3, 4, 5].map((number) => <li key={number} aria-current={step === number ? 'step' : undefined}
+        className={`flex h-10 min-w-0 items-center justify-center rounded-lg border text-xs font-semibold tabular-nums ${number === step ? 'border-[#2B362E] bg-[#2B362E] text-white' : 'border-[#E5E2D9] bg-white text-[#2B362E]'}`}>
+        {number}
+      </li>)}
+    </ol>
+    <form onSubmit={step === 5 ? save : (event) => { event.preventDefault(); nextStep(); }} className="min-w-0 space-y-6" noValidate>
+      {step === 1 && <>
       <fieldset disabled={saving} className="surface-card min-w-0 space-y-4">
-        <div className="flex items-center gap-3"><IconBadge icon={UserRound} /><h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.contact')}</h2></div>
+        <div className="flex items-center gap-3"><IconBadge icon={UserRound} /><h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.steps.1')}</h2></div>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           {field('fullName', { autoComplete: 'name', required: true, maxLength: 101 })}
-          {field('email', { type: 'email', autoComplete: 'email', required: true })}
-          {field('phone', { type: 'tel', autoComplete: 'tel', maxLength: 50 })}
-          {field('city', { autoComplete: 'address-level2' })}
-          {field('country', { autoComplete: 'country-name' })}
-          {field('linkedin_url', { type: 'url', placeholder: t('seeker.manualCv.linkedinHint') })}
-          {field('portfolio_url', { type: 'url', placeholder: t('seeker.manualCv.portfolioHint'), className: 'sm:col-span-2' })}
+          <p className="self-end text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.manualCv.accountCreated')}</p>
         </div>
       </fieldset>
-
       <fieldset disabled={saving} className="surface-card min-w-0 space-y-4">
         <h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.summary')}</h2>
         {field('bio', { as: 'textarea', rows: 5, maxLength: 10000, inputClassName: 'h-auto min-h-28 py-2' })}
       </fieldset>
+      </>}
 
+      {step === 2 && <fieldset disabled={saving} className="surface-card min-w-0 space-y-4">
+        <h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.contact')}</h2>
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          {field('email', { type: 'email', autoComplete: 'email', required: true })}
+          {field('phone', { type: 'tel', autoComplete: 'tel', maxLength: 50 })}
+          {field('city', { autoComplete: 'address-level2' })}
+          {field('country', { autoComplete: 'country-name' })}
+        </div>
+      </fieldset>}
+
+      {step === 3 && <>
+      <fieldset disabled={saving} className="surface-card min-w-0 space-y-4">
+        <div className="flex items-center gap-3"><IconBadge icon={BriefcaseBusiness} /><h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.steps.3')}</h2></div>
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          {field('headline', { maxLength: 50 })}
+          {field('major', { maxLength: 100 })}
+          <div className="sm:col-span-2">
+            <label htmlFor="manual-category" className="mb-2 block text-sm font-semibold text-[#2B362E]">{t('seeker.manualCv.fields.category_id')}</label>
+            <select id="manual-category" className="control-input" value={form.category_id} onChange={(event) => change('category_id', event.target.value)}>
+              <option value="">{t('seeker.manualCv.categoryOptional')}</option>
+              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </select>
+          </div>
+        </div>
+      </fieldset>
       <fieldset disabled={saving} className="surface-card min-w-0 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><IconBadge icon={BriefcaseBusiness} /><h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.experience')}</h2></div><Button variant="secondary" disabled={form.experience.length >= 30} onClick={() => addRow('experience')}><Plus className="h-4 w-4" strokeWidth={1.75} />{t('seeker.manualCv.addExperience')}</Button></div>
         {form.experience.map((row, index) => <div key={index} className="min-w-0 space-y-4 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-4">
@@ -206,11 +326,43 @@ export default function SeekerManualCvPage() {
       </fieldset>
 
       <fieldset disabled={saving} className="surface-card min-w-0 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.projects')}</h2><Button variant="secondary" disabled={form.projects.length >= 30} onClick={() => addRow('projects')}><Plus className="h-4 w-4" strokeWidth={1.75} />{t('seeker.manualCv.addProject')}</Button></div>
+        {form.projects.map((row, index) => <div key={index} className="space-y-4 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-4">
+          <div className="flex justify-end"><Button variant="secondary" onClick={() => removeRow('projects', index)}><Trash2 className="h-4 w-4" strokeWidth={1.75} />{t('seeker.manualCv.removeProject')}</Button></div>
+          {rowField('projects', index, 'title', { label: t('seeker.manualCv.fields.projectTitle') })}
+          {rowField('projects', index, 'description', { as: 'textarea', rows: 3, inputClassName: 'h-auto min-h-24 py-2' })}
+        </div>)}
+      </fieldset>
+      </>}
+
+      {step === 4 && <>
+      <fieldset disabled={saving} className="surface-card min-w-0 space-y-4">
+        <h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.links')}</h2>
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          {field('linkedin_url', { type: 'url', placeholder: t('seeker.manualCv.linkedinHint') })}
+          {field('github_url', { type: 'url', placeholder: t('seeker.manualCv.githubHint') })}
+          {field('portfolio_url', { type: 'url', placeholder: t('seeker.manualCv.portfolioHint'), className: 'sm:col-span-2' })}
+        </div>
+        <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.manualCv.passwordAlreadySet')} <Link to="/seeker/settings" className="font-semibold underline decoration-[#A37E5E] underline-offset-2">{t('seeker.manualCv.accountSettings')}</Link></p>
+      </fieldset>
+      <fieldset disabled={saving} className="surface-card min-w-0 space-y-4">
         <div className="flex items-center gap-3"><IconBadge icon={Languages} /><h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.languagesCertificates')}</h2></div>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">{field('languages', { as: 'textarea', rows: 4, inputClassName: 'h-auto min-h-24 py-2', placeholder: t('seeker.manualCv.languagesHint') })}{field('certifications', { as: 'textarea', rows: 4, inputClassName: 'h-auto min-h-24 py-2', placeholder: t('seeker.manualCv.certificatesHint') })}</div>
       </fieldset>
+      </>}
+
+      {step === 5 && <fieldset disabled={saving} className="surface-card min-w-0 space-y-4">
+        <h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.steps.5')}</h2>
+        <ProfileAvatar src={photoPreview || profile.image_url} name={form.fullName} className="h-20 w-20 text-xl" />
+        <FileDropzone accept="image/jpeg,image/png,image/webp" label={t('seeker.profile.changePhoto')} hint={t('uploads.photoHint')}
+          file={photo} onSelect={selectPhoto} error={photoError} disabled={saving} />
+        <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.manualCv.photoOptional')}</p>
+      </fieldset>}
       {message && <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]">{message}</p>}
-      <div className="flex flex-wrap justify-end gap-3"><Button type="submit" loading={saving}>{t('seeker.manualCv.saveAndReview')}</Button></div>
     </form>
+    <div className="flex flex-wrap justify-between gap-3">
+      {step > 1 ? <Button type="button" variant="secondary" onClick={() => { setMessage(''); setStep(step - 1); }}>{t('seeker.manualCv.previous')}</Button> : <span />}
+      {step < 5 ? <Button type="button" onClick={nextStep}>{t('seeker.manualCv.next')}</Button> : <Button type="button" loading={saving} onClick={save}>{t('seeker.manualCv.saveAndReview')}</Button>}
+    </div>
   </div>;
 }

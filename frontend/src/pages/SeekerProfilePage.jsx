@@ -102,6 +102,7 @@ export default function SeekerProfilePage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [formError, setFormError] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -204,7 +205,13 @@ export default function SeekerProfilePage() {
         <h1 className="section-title">{t('seeker.navigation.profile')}</h1>
         <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.profile.intro')}</p>
       </header>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <SeekerProfileView profile={profile} own onEdit={() => setEditing(true)} />
+      {editing && <section id="profile-edit" className="space-y-4 scroll-mt-24" aria-label={t('profileView.editProfile')}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-[#2B362E]">{t('profileView.editProfile')}</h2>
+          <Button variant="secondary" onClick={() => setEditing(false)}>{t('common.close')}</Button>
+        </div>
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <PhotoCard profile={profile} disabled={saving} onUpload={({ image_url, profile_strength }) => {
           setProfile((current) => ({ ...current, image_url, profile_strength }));
           updateProfileImage(image_url);
@@ -260,10 +267,7 @@ export default function SeekerProfilePage() {
           <Button type="submit" loading={saving} disabled={!Object.keys(changes).length && !skill.trim()}>{t('common.save')}</Button>
         </form>
       </div>
-      <section className="space-y-4" aria-label={t('profileView.viewProfile')}>
-        <h2 className="text-lg font-semibold text-[#2B362E]">{t('profileView.viewProfile')}</h2>
-        <SeekerProfileView profile={profile} own />
-      </section>
+      </section>}
     </div>
   );
 }
