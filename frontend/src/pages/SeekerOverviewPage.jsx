@@ -16,24 +16,70 @@ export default function SeekerOverviewPage() {
   const { profile, profileLoading, profileError, reloadProfile } = useOutletContext();
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
-  const [recommendations, setRecommendations] = useState(null);
-  const [recommendationError, setRecommendationError] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [jobs, setJobs] = useState(null);
+  const [jobsError, setJobsError] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const categoryId = profile?.category_id;
 
   useEffect(() => {
+    setPage(1);
+    setJobs(null);
+  }, [categoryId]);
+
+  useEffect(() => {
+    if (!categoryId) {
+      setLoading(false);
+      setJobsError(false);
+      return undefined;
+    }
     const controller = new AbortController();
     setLoading(true);
-    setRecommendationError(false);
-    api.get('/seeker/recommendations', { params: { page }, signal: controller.signal })
-      .then((response) => { if (!controller.signal.aborted) setRecommendations(getApiData(response)); })
-      .catch(() => { if (!controller.signal.aborted) setRecommendationError(true); })
+    setJobsError(false);
+    api.get('/jobs', { params: { category_id: categoryId, page }, signal: controller.signal })
+      .then((response) => { if (!controller.signal.aborted) setJobs(getApiData(response)); })
+      .catch(() => { if (!controller.signal.aborted) setJobsError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [page, attempt]);
+  }, [categoryId, page, attempt]);
 
   const score = profile ? profileCompleteness(profile) : 0;
   const formatNumber = (number) => new Intl.NumberFormat(i18n.language).format(number);
-  const matches = getApiItems(recommendations).filter((match) => match.job?.id != null);
+  const categoryJobs = getApiItems(jobs);
+  let jobsContent;
+  if ((profileLoading && !profile) || loading) {
+    jobsContent = <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label={t('common.loading')}>
+      <JobCardSkeleton /><JobCardSkeleton /><JobCardSkeleton />
+    </div>;
+  } else if (profileError && !profile) {
+    jobsContent = <div className="surface-card space-y-4">
+      <p role="alert">{t('seeker.profile.loadError')}</p>
+      <Button onClick={() => reloadProfile()}>{t('seeker.retry')}</Button>
+    </div>;
+  } else if (!categoryId) {
+    jobsContent = <div className="surface-card flex flex-col items-center gap-4 text-center">
+      <IconBadge icon={BriefcaseBusiness} large />
+      <p className="text-sm leading-relaxed">{t('seeker.overview.noCategory')}</p>
+      <Link className="button-primary" to="/seeker/profile">{t('seeker.overview.chooseCategory')}</Link>
+    </div>;
+  } else if (jobsError) {
+    jobsContent = <div className="surface-card space-y-4">
+      <p role="alert">{t('seeker.overview.jobsError')}</p>
+      <Button onClick={() => setAttempt((value) => value + 1)}>{t('seeker.retry')}</Button>
+    </div>;
+  } else if (categoryJobs.length) {
+    jobsContent = <>
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {categoryJobs.map((job) => <JobCard key={job.id} job={job} />)}
+      </div>
+      <PaginationBar page={page} lastPage={jobs?.pagination?.last_page ?? 1} onChange={setPage} />
+    </>;
+  } else {
+    jobsContent = <div className="surface-card flex flex-col items-center gap-4 text-center">
+      <IconBadge icon={BriefcaseBusiness} large />
+      <p className="text-sm leading-relaxed">{t('seeker.overview.noCategoryJobs')}</p>
+      <Link className="button-primary" to="/seeker/jobs">{t('seeker.overview.viewAllJobs')}</Link>
+    </div>;
+  }
 
   return (
     <div className="space-y-8">
@@ -89,23 +135,17 @@ export default function SeekerOverviewPage() {
         </div>
       )}
       <section className="space-y-6">
-        <div className="flex items-center gap-3">
-          <IconBadge icon={BriefcaseBusiness} />
-          <h2 className="section-title">{t('seeker.overview.recommendations')}</h2>
-        </div>
-        {loading ? <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label={t('common.loading')}>
-          <JobCardSkeleton /><JobCardSkeleton /><JobCardSkeleton />
-        </div> : recommendationError ? <div className="surface-card space-y-4"><p role="alert">{t('seeker.overview.recommendationsError')}</p><Button onClick={() => setAttempt((value) => value + 1)}>{t('seeker.retry')}</Button></div>
-          : matches.length ? <>
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {matches.map(({ job, match_percentage }) => <JobCard key={job.id} job={job} matchPercentage={match_percentage} />)}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <IconBadge icon={BriefcaseBusiness} />
+            <div className="min-w-0">
+              <h2 className="section-title">{t('seeker.overview.categoryJobs')}</h2>
+              {profile?.category && <p className="mt-1 text-sm text-[#1C221E]/70" dir="auto">{profile.category}</p>}
             </div>
-            <PaginationBar page={page} lastPage={recommendations?.pagination?.last_page ?? 1} onChange={setPage} />
-          </> : <div className="surface-card flex flex-col items-center gap-4 text-center">
-            <IconBadge icon={Sparkles} tone="bronze" large />
-            <p className="text-sm leading-relaxed">{t('seeker.overview.noRecommendations')}</p>
-            <Link className="button-primary" to="/seeker/profile">{t('seeker.overview.edit')}</Link>
-          </div>}
+          </div>
+          <Link className="button-secondary" to="/seeker/jobs">{t('seeker.overview.viewAllJobs')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></Link>
+        </div>
+        {jobsContent}
       </section>
     </div>
   );
