@@ -50,6 +50,37 @@ function BillingPanel({ request, onClose }) {
     return () => controller.abort();
   }, [page, attempt]);
 
+  useEffect(() => {
+    if (request.returnStatus !== 'returned') return undefined;
+    let active = true;
+    let timer;
+    let checks = 0;
+    async function checkPayment() {
+      try {
+        const data = getApiData(await api.get('/payments/history'));
+        if (!active) return;
+        setHistory(data);
+        const latest = getApiItems(data)[0];
+        if (latest?.status === 'paid') {
+          const account = getApiData(await api.get('/me'));
+          if (!active) return;
+          updateCurrentUser(account.user);
+          window.dispatchEvent(new Event('careerhub:billing-updated'));
+          setFeedback('activated');
+          return;
+        }
+        if (latest?.status === 'failed') {
+          setFeedback('paymentFailed');
+          return;
+        }
+      } catch { /* Keep the refresh action available if the connection fails. */ }
+      checks += 1;
+      if (active && checks < 10) timer = window.setTimeout(checkPayment, 2000);
+    }
+    checkPayment();
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [request.returnStatus, updateCurrentUser]);
+
   function money(amount, currency) {
     return new Intl.NumberFormat(i18n.language, { style: 'currency', currency }).format(Number(amount));
   }
@@ -72,8 +103,9 @@ function BillingPanel({ request, onClose }) {
       } else {
         throw new Error('Unknown checkout gateway');
       }
-    } catch {
-      setError('checkoutError');
+    } catch (reason) {
+      const code = reason.response?.data?.errors?.checkout?.[0];
+      setError(code === 'STRIPE_WEBHOOK_MISSING' ? 'checkoutWebhookError' : code === 'STRIPE_KEY_MISSING' ? 'checkoutConfigError' : 'checkoutError');
     } finally {
       setBusy(null);
     }
@@ -120,7 +152,7 @@ function BillingPanel({ request, onClose }) {
     <ModalShell className="fixed inset-0 z-[80] flex items-center justify-center bg-[#1C221E]/45 p-4"
       onClose={onClose} canClose={!busy}>
       <section role="dialog" aria-modal="true" aria-labelledby="billing-title"
-        className="surface-card max-h-[90dvh] w-full max-w-2xl space-y-6 overflow-auto">
+        className="surface-card mx-auto max-h-[90dvh] w-full min-w-0 max-w-2xl space-y-6 overflow-auto">
         <header className="flex items-start justify-between gap-4">
           <div>
             <h2 id="billing-title" className="section-title">{t('billing.title')}</h2>
@@ -147,11 +179,11 @@ function BillingPanel({ request, onClose }) {
             {plansLoading && !plans.length ? <div className="h-32 animate-pulse rounded-xl bg-[#E5E2D9]/60" aria-busy="true" aria-label={t('common.loading')} />
               : !plans.length && <p className="text-sm">{t(plansError ? 'billing.plansError' : 'billing.noPlans')}</p>}
             {plans.map((plan) => (
-              <article key={plan.id} className="rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
-                <div className="flex flex-wrap items-center justify-between gap-4">
+              <article key={plan.id} className="min-w-0 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
+                <div className="flex min-w-0 flex-col items-center gap-4 text-center">
                   <div>
                     <h3 className="flex items-center gap-2 font-semibold text-[#2B362E]"><Sparkles className="h-4 w-4 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><span dir="auto">{plan.name}</span></h3>
-                    <p className="mt-2 text-sm tabular-nums">{t('billing.price', { price: money(plan.price, plan.currency), count: plan.duration_days })}</p>
+                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#2B362E]">{t('billing.price', { price: money(plan.price, plan.currency), count: plan.duration_days })}</p>
                   </div>
                   <Button onClick={() => checkout(plan)} loading={busy === plan.id} disabled={Boolean(busy)}>
                     <CreditCard className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('billing.checkout')}

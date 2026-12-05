@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData } from '../utils/apiResponse';
 import { getValidationErrors } from '../utils/validationErrors';
+import { isStrongPassword } from '../utils/passwordValidation';
 
 function PasswordField({ label, name, value, onChange, error, disabled, autoComplete, t }) {
   const [visible, setVisible] = useState(false);
@@ -55,7 +56,7 @@ export default function SeekerSettingsPage({ role = 'seeker' }) {
     event.preventDefault(); setPasswordFeedback('');
     const errors = {};
     if (!password.current_password) errors.current_password = t('validation.required');
-    if (password.password.length < 8) errors.password = t('validation.passwordLength');
+    if (!isStrongPassword(password.password)) errors.password = t('validation.passwordRequirements');
     if (password.password !== password.password_confirmation) errors.password_confirmation = t('validation.passwordConfirmation');
     if (Object.keys(errors).length) { setPasswordErrors(errors); return; }
     setSavingPassword(true); setPasswordErrors({});

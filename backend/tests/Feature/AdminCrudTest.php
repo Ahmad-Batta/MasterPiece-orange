@@ -62,8 +62,12 @@ class AdminCrudTest extends TestCase
 
     public function test_admin_can_create_update_and_filter_users_without_exposing_passwords(): void
     {
+        $this->postJson('/api/admin/users', [
+            'role' => 'seeker', 'name' => 'Weak Example', 'email' => 'weak@example.com', 'password' => 'weakpassword',
+        ])->assertUnprocessable()->assertJsonValidationErrors('password');
+
         $seekerId = $this->postJson('/api/admin/users', [
-            'role' => 'seeker', 'name' => 'Maya Khaled', 'email' => 'maya@example.com', 'password' => 'strong-password',
+            'role' => 'seeker', 'name' => 'Maya Khaled', 'email' => 'maya@example.com', 'password' => 'StrongPassword1!',
         ])->assertCreated()->assertJsonMissingPath('data.password')->json('data.id');
         $this->assertDatabaseHas('seeker', ['seeker_id' => $seekerId, 'email' => 'maya@example.com']);
         $this->getJson('/api/admin/users?search=maya&role=seeker&status=active')
@@ -73,7 +77,7 @@ class AdminCrudTest extends TestCase
         $this->patchJson('/api/admin/users/'.$seekerId, ['role' => 'seeker', 'status' => 'inactive'])
             ->assertOk()->assertJsonPath('data.name', 'Maya Khaled')->assertJsonPath('data.is_active', false);
         $this->postJson('/api/admin/users', [
-            'role' => 'company', 'name' => 'Bright Labs', 'email' => 'maya@example.com', 'password' => 'strong-password',
+            'role' => 'company', 'name' => 'Bright Labs', 'email' => 'maya@example.com', 'password' => 'StrongPassword1!',
         ])->assertUnprocessable()->assertJsonPath('status', 'error');
     }
 

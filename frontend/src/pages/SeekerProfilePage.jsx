@@ -5,7 +5,7 @@ import { useOutletContext } from 'react-router-dom';
 import api from '../api/axios';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
-import FileDropzone from '../components/FileDropzone';
+import CroppedImageDropzone from '../components/CroppedImageDropzone';
 import ProfileAvatar from '../components/ProfileAvatar';
 import SeekerProfileView from '../components/SeekerProfileView';
 import { useAuth } from '../context/AuthContext';
@@ -76,8 +76,8 @@ function PhotoCard({ profile, onUpload, disabled }) {
         <ProfileAvatar src={preview || profile.image_url} name={profile.name} className="h-20 w-20 text-xl" />
       </div>
       <div className="mt-4">
-        <FileDropzone label={t('seeker.profile.changePhoto')} hint={t('uploads.photoHint')}
-          accept="image/jpeg,image/png,image/webp" file={file} onSelect={selectPhoto} error={error} disabled={uploading || disabled} />
+        <CroppedImageDropzone label={t('seeker.profile.changePhoto')} hint={t('uploads.photoHint')}
+          accept="image/jpeg,image/png,image/webp" file={file} onSelect={selectPhoto} error={error} invalidMessage={t('seeker.profile.photoInvalid')} disabled={uploading || disabled} />
       </div>
       <p className="mt-2 text-xs leading-relaxed text-[#1C221E]/75">{t('seeker.profile.photoPublic')}</p>
       {uploaded && <p className="mt-4 text-sm" role="status">{t('seeker.profile.photoSaved')}</p>}
@@ -221,6 +221,7 @@ export default function SeekerProfilePage() {
             {input('first_name', { maxLength: 50, autoComplete: 'given-name' })}
             {input('last_name', { maxLength: 50, autoComplete: 'family-name' })}
             {input('headline', { maxLength: 50, className: 'sm:col-span-2' })}
+            {input('major', { maxLength: 100 })}
             <FormField as="select" label={t('seeker.profile.fields.category_id')} value={String(value('category_id'))}
               onChange={(event) => update('category_id', event.target.value)} error={errors.category_id}
               disabled={categorySource === 'loading' || (!options.length && !profile.category_id)}>

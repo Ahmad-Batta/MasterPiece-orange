@@ -26,7 +26,7 @@ class ApplicationProcessor
         }
 
         $job = $this->jobService->ensureStandardJob($post);
-        $report = $this->analysisEngine->analyze($seeker, $post);
+        $report = $this->analysisEngine->analyze($seeker, $post, consumeQuota: false);
 
         return DB::transaction(function () use ($seeker, $post, $job, $report): ?Application {
             $lockedPost = JobPost::query()->whereKey($post->post_id)->lockForUpdate()->firstOrFail();

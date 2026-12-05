@@ -6,6 +6,7 @@ use App\Models\Admin;
 use App\Models\Company;
 use App\Models\Seeker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class UnifiedAuthenticationTest extends TestCase
@@ -49,8 +50,8 @@ class UnifiedAuthenticationTest extends TestCase
             ['role' => 'company', 'name' => 'New Company', 'email' => 'new-company@example.com'],
         ] as $account) {
             $this->postJson('/api/register', $account + [
-                'password' => 'secret-password',
-                'password_confirmation' => 'secret-password',
+                'password' => 'SecretPassword1!',
+                'password_confirmation' => 'SecretPassword1!',
             ])->assertCreated()
                 ->assertJsonPath('status', 'success')
                 ->assertJsonPath('data.role', $account['role'])
@@ -59,6 +60,32 @@ class UnifiedAuthenticationTest extends TestCase
 
         $this->assertDatabaseHas('seeker', ['email' => 'nour@example.com']);
         $this->assertDatabaseHas('companies', ['email' => 'new-company@example.com']);
+    }
+
+    public function test_registration_rejects_each_missing_password_requirement(): void
+    {
+        foreach (['Aa1!', 'lowercase1!', 'UPPERCASE1!', 'LettersOnly!', 'Letters123'] as $password) {
+            $this->postJson('/api/register', [
+                'role' => 'seeker', 'name' => 'Test Seeker', 'email' => 'new@example.com',
+                'password' => $password, 'password_confirmation' => $password,
+            ])->assertUnprocessable()->assertJsonValidationErrors('password');
+        }
+    }
+
+    public function test_password_change_requires_strong_new_password(): void
+    {
+        $seeker = Seeker::query()->create($this->seekerAttributes('seeker@example.com', 'CurrentPassword1!'));
+        Sanctum::actingAs($seeker, ['role:seeker']);
+
+        $this->putJson('/api/me/password', [
+            'current_password' => 'CurrentPassword1!',
+            'password' => 'weakpassword', 'password_confirmation' => 'weakpassword',
+        ])->assertUnprocessable()->assertJsonValidationErrors('password');
+
+        $this->putJson('/api/me/password', [
+            'current_password' => 'CurrentPassword1!',
+            'password' => 'NewPassword2!', 'password_confirmation' => 'NewPassword2!',
+        ])->assertOk()->assertJsonPath('data.updated', true);
     }
 
     public function test_registration_enforces_email_uniqueness_across_roles(): void
@@ -72,8 +99,8 @@ class UnifiedAuthenticationTest extends TestCase
             'role' => 'company',
             'name' => 'Duplicate Email Co',
             'email' => 'taken@example.com',
-            'password' => 'secret-password',
-            'password_confirmation' => 'secret-password',
+            'password' => 'SecretPassword1!',
+            'password_confirmation' => 'SecretPassword1!',
         ])->assertUnprocessable()
             ->assertJsonPath('status', 'error')
             ->assertJsonStructure(['errors' => ['email']]);

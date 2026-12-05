@@ -92,7 +92,7 @@ class SeekerProfileImageTest extends TestCase
     {
         $registration = $this->postJson('/api/register', [
             'role' => 'seeker', 'name' => 'Test Seeker', 'email' => 'seeker@example.test',
-            'password' => 'test-password', 'password_confirmation' => 'test-password',
+            'password' => 'TestPassword1!', 'password_confirmation' => 'TestPassword1!',
         ])->assertCreated();
         $this->withToken($registration->json('data.token'));
 

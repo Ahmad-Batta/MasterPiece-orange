@@ -10,6 +10,7 @@ import AuthVisualPanel from '../components/AuthVisualPanel';
 import { dashboardPath, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getValidationErrors } from '../utils/validationErrors';
+import { isStrongPassword } from '../utils/passwordValidation';
 
 function validRole(role) {
   return role === 'company' ? 'company' : 'seeker';
@@ -53,7 +54,7 @@ export default function RegisterPage() {
     const nextErrors = {};
     if (values.name.trim().length < 2) nextErrors.name = t('validation.nameLength');
     if (!/^\S+@\S+\.\S+$/.test(values.email)) nextErrors.email = values.email ? t('validation.email') : t('validation.required');
-    if (values.password.length < 8) nextErrors.password = t('validation.passwordLength');
+    if (!isStrongPassword(values.password)) nextErrors.password = t('validation.passwordRequirements');
     if (!values.password_confirmation) nextErrors.password_confirmation = t('validation.required');
     else if (values.password !== values.password_confirmation) nextErrors.password_confirmation = t('validation.passwordConfirmation');
     if (Object.keys(nextErrors).length) {

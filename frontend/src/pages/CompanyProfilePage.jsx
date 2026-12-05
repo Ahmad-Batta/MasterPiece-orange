@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import Button from '../components/Button';
 import FileDropzone from '../components/FileDropzone';
+import CroppedImageDropzone from '../components/CroppedImageDropzone';
 import IconBadge from '../components/IconBadge';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { useAuth } from '../context/AuthContext';
@@ -56,8 +57,9 @@ function CompanyFileUpload({ kind, onSaved }) {
 
   return (
     <div className="space-y-4">
-      <FileDropzone accept={accept} label={t(`${key}.choose`)} hint={t(`${key}.hint`)}
-        file={file} onSelect={select} error={error} disabled={busy} />
+      {kind === 'logo'
+        ? <CroppedImageDropzone accept={accept} label={t(`${key}.choose`)} hint={t(`${key}.hint`)} file={file} onSelect={select} error={error} invalidMessage={t(`${key}.invalid`)} disabled={busy} />
+        : <FileDropzone accept={accept} label={t(`${key}.choose`)} hint={t(`${key}.hint`)} file={file} onSelect={select} error={error} disabled={busy} />}
       <Button onClick={upload} loading={busy} disabled={!file}>{t(`${key}.submit`)}</Button>
     </div>
   );

@@ -65,6 +65,6 @@ class JobController extends Controller
     {
         $post = JobPost::query()->findOrFail($id);
 
-        return ApiResponse::success($this->insightsService->skillGap($request->user(), $post));
+        return ApiResponse::success($this->insightsService->skillGap($request->user(), $post, $request->boolean('refresh')));
     }
 }

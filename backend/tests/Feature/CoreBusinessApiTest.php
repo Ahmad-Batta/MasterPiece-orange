@@ -64,7 +64,7 @@ class CoreBusinessApiTest extends TestCase
         $seeker = $this->makeSeeker($category);
         Sanctum::actingAs($seeker, ['role:seeker']);
 
-        $this->getJson('/api/seeker/profile')->assertOk()->assertJsonPath('data.profile_strength', 25);
+        $this->getJson('/api/seeker/profile')->assertOk()->assertJsonPath('data.profile_strength', 18);
 
         $this->putJson('/api/seeker/profile', [
             'headline' => 'Software engineer',
@@ -73,14 +73,21 @@ class CoreBusinessApiTest extends TestCase
             'biography' => 'Backend engineer with internship experience.',
             'skills' => ['PHP', 'Laravel', 'SQL'],
             'location' => 'Amman',
-        ])->assertOk()->assertJsonPath('data.profile_strength', 85);
+        ])->assertOk()->assertJsonPath('data.profile_strength', 65);
+
+        $this->putJson('/api/seeker/profile', ['city' => '   '])
+            ->assertOk()->assertJsonPath('data.profile_strength', 57)
+            ->assertJsonPath('data.city', null);
+        $this->putJson('/api/seeker/profile', ['city' => 'Amman'])
+            ->assertOk()->assertJsonPath('data.profile_strength', 65)
+            ->assertJsonPath('data.city', 'Amman');
 
         $this->mock(ResumeTextExtractor::class, fn ($mock) => $mock->shouldReceive('extract')->once()->andReturn('PHP and Laravel project experience.'));
         $response = $this->postJson('/api/seeker/cv', [
             'resume' => UploadedFile::fake()->create('candidate.pdf', 120, 'application/pdf'),
         ]);
 
-        $response->assertOk()->assertJsonPath('data.has_cv', true)->assertJsonPath('data.profile_strength', 95);
+        $response->assertOk()->assertJsonPath('data.has_cv', true)->assertJsonPath('data.profile_strength', 70);
         $this->assertDatabaseHas('seeker', [
             'seeker_id' => $seeker->seeker_id,
             'parsed_cv_text' => 'PHP and Laravel project experience.',
@@ -251,6 +258,7 @@ class CoreBusinessApiTest extends TestCase
         $this->postJson('/api/jobs/'.$post.'/apply')->assertConflict();
         $this->getJson('/api/seeker/applications')->assertOk()->assertJsonPath('data.items.0.status', 'Applied');
         $this->getJson('/api/seeker/recommendations')->assertOk()->assertJsonPath('data.items.0.match_percentage', 88);
+        $this->getJson('/api/seeker/recommendations?refresh=1')->assertOk();
         $this->getJson('/api/seeker/recommendations?refresh=1')->assertStatus(402)
             ->assertJsonPath('code', 'AI_QUOTA_EXCEEDED');
         Http::assertSent(fn ($request): bool => str_contains($request->url(), '/chat/completions') && $request['model'] === 'openai/gpt-oss-20b');

@@ -5,7 +5,7 @@ import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-rout
 import api from '../api/axios';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
-import FileDropzone from '../components/FileDropzone';
+import CroppedImageDropzone from '../components/CroppedImageDropzone';
 import IconBadge from '../components/IconBadge';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { useAuth } from '../context/AuthContext';
@@ -16,6 +16,31 @@ import { getValidationErrors } from '../utils/validationErrors';
 const emptyExperience = () => ({ title: '', organization: '', start_date: '', end_date: '', responsibilities: '' });
 const emptyEducation = () => ({ degree: '', institution: '', start_date: '', end_date: '' });
 const splitItems = (text) => text.split(/[\n,]/).map((item) => item.trim()).filter(Boolean);
+const citiesByCountry = {
+  Jordan: ['Amman', 'Irbid', 'Zarqa', 'Aqaba', 'Salt', 'Madaba', 'Karak', 'Mafraq'],
+  Palestine: ['Jerusalem', 'Ramallah', 'Nablus', 'Hebron', 'Gaza'],
+  'Saudi Arabia': ['Riyadh', 'Jeddah', 'Mecca', 'Medina', 'Dammam'],
+  'United Arab Emirates': ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman'],
+  Egypt: ['Cairo', 'Alexandria', 'Giza', 'Mansoura'],
+  Lebanon: ['Beirut', 'Tripoli', 'Sidon'],
+  Iraq: ['Baghdad', 'Basra', 'Erbil', 'Mosul'],
+  Syria: ['Damascus', 'Aleppo', 'Homs'],
+  Qatar: ['Doha', 'Al Rayyan'],
+  Kuwait: ['Kuwait City', 'Hawalli'],
+  Oman: ['Muscat', 'Salalah'],
+  Bahrain: ['Manama', 'Riffa'],
+  'United Kingdom': ['London', 'Manchester', 'Birmingham'],
+  'United States': ['New York', 'Chicago', 'Los Angeles'],
+  Canada: ['Toronto', 'Montreal', 'Vancouver'],
+};
+const hasRowContent = (row) => Object.entries(row).some(([key, value]) => key !== 'current' && String(value).trim());
+const dateInputValue = (value) => {
+  if (!value) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  if (/^\d{4}$/.test(value)) return `${value}-01-01`;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0, 10);
+};
 
 function formFromProfile(profile) {
   const [city = '', ...countryParts] = String(profile.city || profile.location || '').split(', ');
@@ -27,14 +52,14 @@ function formFromProfile(profile) {
     email: profile.email || '', phone: profile.phone || '', city, country: countryParts.join(', '),
     linkedin_url: profile.linkedin_url || '', github_url: profile.github_url || '', portfolio_url: profile.portfolio_url || '', bio: profile.bio || '',
     headline: profile.headline || '', major: profile.major || '', category_id: profile.category_id || '',
-    projects: (profile.projects || []).map((item) => ({ title: item.title || '', description: (item.bullets || []).join('\n') })),
+    projects: (profile.projects || []).map((item) => ({ title: item.title || '', description: item.description || (item.bullets || []).join('\n') })),
     experience: (profile.experience?.length ? profile.experience : [emptyExperience()]).map((item) => ({
-      title: item.title || '', organization: item.organization || '', start_date: item.start_date || '',
-      end_date: item.end_date || '', responsibilities: (item.bullets || []).join('\n'),
+      title: item.title || '', organization: item.organization || '', start_date: dateInputValue(item.start_date),
+      end_date: dateInputValue(item.end_date), current: Boolean(item.title && (!item.end_date || /^(present|current|now|ongoing|حتى الآن)$/i.test(item.end_date))), responsibilities: (item.bullets || []).join('\n'),
     })),
     education: (profile.education?.length ? profile.education : [emptyEducation()]).map((item) => ({
       degree: item.degree || '', institution: [item.institution, item.location].filter(Boolean).join(', '),
-      start_date: item.start_date || '', end_date: item.end_date || '',
+      start_date: dateInputValue(item.start_date), end_date: dateInputValue(item.end_date),
     })),
     technical: groups.length ? technical.join(', ') : (profile.skills || []).join(', '),
     soft: soft.join(', '),
@@ -87,7 +112,7 @@ export default function SeekerManualCvPage() {
   }, [photo]);
 
   function change(field, value) {
-    setForm((current) => ({ ...current, [field]: value }));
+    setForm((current) => ({ ...current, [field]: value, ...(field === 'country' ? { city: '' } : {}) }));
     setErrors((current) => ({ ...current, [field]: undefined }));
     setMessage('');
   }
@@ -95,7 +120,7 @@ export default function SeekerManualCvPage() {
   function changeRow(section, index, field, value) {
     setForm((current) => ({
       ...current,
-      [section]: current[section].map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row),
+      [section]: current[section].map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value, ...(field === 'current' && value ? { end_date: '' } : {}) } : row),
     }));
     setErrors((current) => ({ ...current, [`${section}.${index}.${field}`]: undefined }));
   }
@@ -119,7 +144,11 @@ export default function SeekerManualCvPage() {
     if (step === 3) {
       if (!form.category_id) problems.category_id = t('seeker.manualCv.categoryRequired');
       form.experience.forEach((row, index) => {
-        if (Object.values(row).some((value) => value.trim()) && !row.title.trim()) problems[`experience.${index}.title`] = t('validation.required');
+        if (hasRowContent(row) && !row.title.trim()) problems[`experience.${index}.title`] = t('validation.required');
+        if (!row.current && row.start_date && row.end_date && row.end_date < row.start_date) problems[`experience.${index}.end_date`] = t('seeker.manualCv.dateOrderError');
+      });
+      form.education.forEach((row, index) => {
+        if (row.start_date && row.end_date && row.end_date < row.start_date) problems[`education.${index}.end_date`] = t('seeker.manualCv.dateOrderError');
       });
       form.projects.forEach((row, index) => {
         if (row.description.trim() && !row.title.trim()) problems[`projects.${index}.title`] = t('validation.required');
@@ -161,7 +190,11 @@ export default function SeekerManualCvPage() {
     const city = [form.city.trim(), form.country.trim()].filter(Boolean).join(', ');
     if (city.length > 100) problems.country = t('seeker.manualCv.locationError');
     form.experience.forEach((row, index) => {
-      if (Object.values(row).some((value) => value.trim()) && !row.title.trim()) problems[`experience.${index}.title`] = t('validation.required');
+      if (hasRowContent(row) && !row.title.trim()) problems[`experience.${index}.title`] = t('validation.required');
+      if (!row.current && row.start_date && row.end_date && row.end_date < row.start_date) problems[`experience.${index}.end_date`] = t('seeker.manualCv.dateOrderError');
+    });
+    form.education.forEach((row, index) => {
+      if (row.start_date && row.end_date && row.end_date < row.start_date) problems[`education.${index}.end_date`] = t('seeker.manualCv.dateOrderError');
     });
     form.projects.forEach((row, index) => {
       if (row.description.trim() && !row.title.trim()) problems[`projects.${index}.title`] = t('validation.required');
@@ -180,9 +213,9 @@ export default function SeekerManualCvPage() {
     const skills_grouped = [];
     if (technical.length) skills_grouped.push({ category: 'Technical Skills', items: technical });
     if (soft.length) skills_grouped.push({ category: 'Soft Skills', items: soft });
-    const experience = form.experience.filter((row) => Object.values(row).some((value) => value.trim())).map((row) => ({
+    const experience = form.experience.filter(hasRowContent).map((row) => ({
       title: row.title.trim(), organization: row.organization.trim(), start_date: row.start_date.trim(),
-      end_date: row.end_date.trim(), bullets: row.responsibilities.split('\n').map((line) => line.trim()).filter(Boolean),
+      end_date: row.current ? '' : row.end_date.trim(), bullets: row.responsibilities.split('\n').map((line) => line.trim()).filter(Boolean),
     }));
     const education = form.education.filter((row) => Object.values(row).some((value) => value.trim())).map((row) => {
       const [institution, ...location] = row.institution.split(', ');
@@ -298,8 +331,8 @@ export default function SeekerManualCvPage() {
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           {field('email', { type: 'email', autoComplete: 'email', required: true })}
           {field('phone', { type: 'tel', autoComplete: 'tel', maxLength: 50 })}
-          {field('city', { autoComplete: 'address-level2' })}
-          {field('country', { autoComplete: 'country-name' })}
+          {field('country', { as: 'select', onChange: (event) => change('country', event.target.value), children: <><option value="">{t('seeker.manualCv.countryPlaceholder')}</option>{Object.keys(citiesByCountry).map((country) => <option key={country} value={country}>{t(`seeker.manualCv.countries.${country}`)}</option>)}{form.country && !citiesByCountry[form.country] && <option value={form.country}>{form.country}</option>}</> })}
+          {field('city', { as: 'select', disabled: !form.country, children: <><option value="">{t('seeker.manualCv.cityPlaceholder')}</option>{(citiesByCountry[form.country] || []).map((city) => <option key={city} value={city}>{t(`seeker.manualCv.cities.${city}`)}</option>)}{form.city && !(citiesByCountry[form.country] || []).includes(form.city) && <option value={form.city}>{form.city}</option>}</> })}
         </div>
       </fieldset>}
 
@@ -324,7 +357,8 @@ export default function SeekerManualCvPage() {
         <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><IconBadge icon={BriefcaseBusiness} /><h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.experience')}</h2></div><Button variant="secondary" disabled={form.experience.length >= 30} onClick={() => addRow('experience')}><Plus className="h-4 w-4" strokeWidth={1.75} />{t('seeker.manualCv.addExperience')}</Button></div>
         {form.experience.map((row, index) => <div key={index} className="min-w-0 space-y-4 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-4">
           <div className="flex justify-end"><Button variant="secondary" onClick={() => removeRow('experience', index)}><Trash2 className="h-4 w-4" strokeWidth={1.75} />{t('seeker.manualCv.removeExperience')}</Button></div>
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2">{rowField('experience', index, 'organization')}{rowField('experience', index, 'title')}{rowField('experience', index, 'start_date', { placeholder: t('seeker.manualCv.dateHint') })}{rowField('experience', index, 'end_date', { placeholder: t('seeker.manualCv.dateHint') })}</div>
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">{rowField('experience', index, 'organization')}{rowField('experience', index, 'title')}{rowField('experience', index, 'start_date', { type: 'date' })}{rowField('experience', index, 'end_date', { type: 'date', min: row.start_date || undefined, disabled: row.current })}</div>
+          <label className="flex items-center gap-2 text-sm text-[#2B362E]"><input type="checkbox" checked={Boolean(row.current)} onChange={(event) => changeRow('experience', index, 'current', event.target.checked)} className="h-4 w-4 accent-[#2B362E]" />{t('seeker.manualCv.currentlyWorking')}</label>
           {rowField('experience', index, 'responsibilities', { as: 'textarea', rows: 4, inputClassName: 'h-auto min-h-24 py-2', placeholder: t('seeker.manualCv.bulletsHint') })}
         </div>)}
       </fieldset>
@@ -334,7 +368,7 @@ export default function SeekerManualCvPage() {
         {form.education.map((row, index) => <div key={index} className="min-w-0 space-y-4 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-4">
           <div className="flex justify-end"><Button variant="secondary" onClick={() => removeRow('education', index)}><Trash2 className="h-4 w-4" strokeWidth={1.75} />{t('seeker.manualCv.removeEducation')}</Button></div>
           {rowField('education', index, 'degree')}
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2">{rowField('education', index, 'institution', { className: 'sm:col-span-2' })}{rowField('education', index, 'start_date', { placeholder: t('seeker.manualCv.dateHint') })}{rowField('education', index, 'end_date', { placeholder: t('seeker.manualCv.dateHint') })}</div>
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">{rowField('education', index, 'institution', { className: 'sm:col-span-2' })}{rowField('education', index, 'start_date', { type: 'date' })}{rowField('education', index, 'end_date', { type: 'date', min: row.start_date || undefined })}</div>
         </div>)}
       </fieldset>
 
@@ -372,8 +406,8 @@ export default function SeekerManualCvPage() {
       {step === 5 && <fieldset disabled={saving} className="surface-card min-w-0 space-y-4">
         <h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.steps.5')}</h2>
         <ProfileAvatar src={photoPreview || profile.image_url} name={form.fullName} className="h-20 w-20 text-xl" />
-        <FileDropzone accept="image/jpeg,image/png,image/webp" label={t('seeker.profile.changePhoto')} hint={t('uploads.photoHint')}
-          file={photo} onSelect={selectPhoto} error={photoError} disabled={saving} />
+        <CroppedImageDropzone accept="image/jpeg,image/png,image/webp" label={t('seeker.profile.changePhoto')} hint={t('uploads.photoHint')}
+          file={photo} onSelect={selectPhoto} error={photoError} invalidMessage={t('seeker.profile.photoInvalid')} disabled={saving} />
         <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.manualCv.photoOptional')}</p>
       </fieldset>}
       {message && <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]">{message}</p>}

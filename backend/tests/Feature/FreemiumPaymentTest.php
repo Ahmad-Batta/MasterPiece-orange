@@ -18,7 +18,33 @@ class FreemiumPaymentTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_first_ai_analysis_uses_the_free_quota_and_the_next_is_blocked_before_groq(): void
+    public function test_checkout_reports_missing_stripe_key_without_creating_payment(): void
+    {
+        $seeker = $this->seeker();
+        $plan = $this->plan();
+        config(['services.stripe.secret' => 'sk_test_placeholder', 'services.stripe.key' => '']);
+        Sanctum::actingAs($seeker, ['role:seeker']);
+
+        $this->postJson('/api/payments/checkout', ['plan_id' => $plan->id])
+            ->assertStatus(502)
+            ->assertJsonPath('errors.checkout.0', 'STRIPE_KEY_MISSING');
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    public function test_checkout_reports_missing_webhook_secret_before_accepting_payment(): void
+    {
+        $seeker = $this->seeker();
+        $plan = $this->plan();
+        config(['services.stripe.secret' => 'sk_test_placeholder', 'services.stripe.key' => 'pk_test_placeholder', 'services.stripe.webhook_secret' => '']);
+        Sanctum::actingAs($seeker, ['role:seeker']);
+
+        $this->postJson('/api/payments/checkout', ['plan_id' => $plan->id])
+            ->assertStatus(502)
+            ->assertJsonPath('errors.checkout.0', 'STRIPE_WEBHOOK_MISSING');
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    public function test_applications_do_not_use_ai_quota_but_explicit_analysis_does(): void
     {
         $seeker = $this->seeker();
         $company = $this->company();
@@ -35,15 +61,18 @@ class FreemiumPaymentTest extends TestCase
         ], JSON_THROW_ON_ERROR)]]]], 200)]);
 
         $this->postJson('/api/jobs/'.$firstPost->post_id.'/apply')->assertCreated();
-        $this->assertSame(0, (int) $seeker->fresh()->free_ai_uses_remaining);
-        Http::assertSentCount(1);
+        $this->postJson('/api/jobs/'.$secondPost->post_id.'/apply')->assertCreated();
+        $this->assertSame(1, (int) $seeker->fresh()->free_ai_uses_remaining);
+        Http::assertSentCount(2);
 
-        $this->postJson('/api/jobs/'.$secondPost->post_id.'/apply')->assertStatus(402)
+        $this->getJson('/api/jobs/'.$firstPost->post_id.'/skill-gap')->assertOk();
+        $this->assertSame(0, (int) $seeker->fresh()->free_ai_uses_remaining);
+        $thirdPost = $this->jobPost($company, 'QA Engineer');
+        $this->getJson('/api/jobs/'.$thirdPost->post_id.'/skill-gap')->assertStatus(402)
             ->assertJsonPath('status', 'error')
             ->assertJsonPath('code', 'AI_QUOTA_EXCEEDED')
             ->assertJsonPath('errors.upgrade_plans.0.slug', 'seeker-pro');
-        Http::assertSentCount(1);
-        $this->assertDatabaseMissing('applications', ['job_post_id' => $secondPost->post_id]);
+        $this->assertDatabaseHas('applications', ['job_post_id' => $secondPost->post_id]);
     }
 
     public function test_demo_checkout_upgrades_seeker_and_pro_allows_later_ai_analysis(): void

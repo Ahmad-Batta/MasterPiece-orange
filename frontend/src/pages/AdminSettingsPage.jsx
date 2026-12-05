@@ -10,6 +10,7 @@ import { useToast } from '../context/ToastContext';
 import { getApiData } from '../utils/apiResponse';
 import { setAdminPreferences, useAdminPreferences } from '../utils/adminPreferences';
 import { getValidationErrors } from '../utils/validationErrors';
+import { isStrongPassword } from '../utils/passwordValidation';
 
 const inputClass = 'h-10 w-full rounded-lg border border-[#E5E2D9] bg-white px-4 text-sm text-[#1C221E] transition-colors duration-150 focus:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]';
 const compactButton = 'inline-flex h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#2B362E] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
@@ -179,7 +180,7 @@ export default function AdminSettingsPage() {
     const nextErrors = {};
     if (!passwordValues.current_password) nextErrors.current_password = t('validation.required');
     if (!passwordValues.password) nextErrors.password = t('validation.required');
-    else if (passwordValues.password.length < 8) nextErrors.password = t('validation.passwordLength');
+    else if (!isStrongPassword(passwordValues.password)) nextErrors.password = t('validation.passwordRequirements');
     if (!passwordValues.password_confirmation) nextErrors.password_confirmation = t('validation.required');
     else if (passwordValues.password !== passwordValues.password_confirmation) nextErrors.password_confirmation = t('validation.passwordConfirmation');
     if (Object.keys(nextErrors).length) {
@@ -200,7 +201,7 @@ export default function AdminSettingsPage() {
       const validation = getValidationErrors(error, {
         messageForField: (messages, field) => {
           if (field === 'current_password') return t(messages?.[0]?.includes('incorrect') ? 'admin.settings.currentPasswordIncorrect' : 'admin.settings.currentPasswordRequired');
-          if (field === 'password') return t('admin.settings.newPasswordInvalid');
+          if (field === 'password') return t('validation.passwordRequirements');
           return t('validation.passwordConfirmation');
         },
       });

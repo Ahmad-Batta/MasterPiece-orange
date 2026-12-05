@@ -32,7 +32,7 @@ class SeekerResource extends JsonResource
             'image_url' => $this->resource->imageUrl(),
             'education' => $this->education ?? [],
             'experience' => $this->experience ?? [],
-            'projects' => $this->projects ?? [],
+            'projects' => $this->projectsWithDescriptions(),
             'skills_grouped' => $this->skills_grouped ?? [],
             'certifications' => $this->certifications ?? [],
             'languages' => $this->languages ?? [],
@@ -50,5 +50,26 @@ class SeekerResource extends JsonResource
         $decoded = json_decode($value ?? '[]', true);
 
         return is_array($decoded) ? array_values($decoded) : array_filter(array_map('trim', explode(',', $value ?? '')));
+    }
+
+    private function projectsWithDescriptions(): array
+    {
+        $projects = [];
+        foreach ($this->projects ?? [] as $project) {
+            if (! is_array($project)) {
+                $projects[] = $project;
+                continue;
+            }
+
+            $description = $project['description'] ?? '';
+            if (! is_string($description) || trim($description) === '') {
+                $bullets = is_array($project['bullets'] ?? null) ? $project['bullets'] : [];
+                $description = implode("\n", array_filter($bullets, fn ($bullet): bool => is_string($bullet) && trim($bullet) !== ''));
+            }
+            $project['description'] = $description;
+            $projects[] = $project;
+        }
+
+        return $projects;
     }
 }

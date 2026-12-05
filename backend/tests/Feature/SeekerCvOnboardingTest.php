@@ -15,6 +15,17 @@ class SeekerCvOnboardingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_cv_generation_rejects_reversed_experience_and_education_dates(): void
+    {
+        Sanctum::actingAs($this->seeker(), ['role:seeker']);
+
+        $this->postJson('/api/seeker/cv/generate', [
+            'experience' => [['title' => 'Intern', 'start_date' => '2025-08-01', 'end_date' => '2025-07-31']],
+            'education' => [['degree' => 'BSc', 'start_date' => '2024-09-01', 'end_date' => '2024-08-31']],
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['experience.0.end_date', 'education.0.end_date']);
+    }
+
     public function test_cv_auto_fill_extracts_structured_profile_without_spending_ai_analysis_quota(): void
     {
         Storage::fake('local');
@@ -119,6 +130,7 @@ class SeekerCvOnboardingTest extends TestCase
             ->assertJsonCount(1, 'data.profile.experience')
             ->assertJsonPath('data.profile.experience.0.bullets.0', 'Built and maintained REST APIs.')
             ->assertJsonPath('data.profile.projects.0.bullets.0', 'Created a job matching prototype.')
+            ->assertJsonPath('data.profile.projects.0.description', 'Created a job matching prototype.')
             ->assertJsonPath('data.profile.github_url', 'https://github.com/maya-nasser')
             ->assertJsonPath('data.profile.certifications.0.title', 'Cloud Foundations')
             ->assertJsonPath('data.profile.languages.0.language', 'English');
@@ -127,6 +139,8 @@ class SeekerCvOnboardingTest extends TestCase
         $this->assertStringContainsString('Maya CV', $seeker->fresh()->parsed_cv_text);
         $this->assertStringContainsString('maya.cv@example.com', $seeker->fresh()->parsed_cv_text);
         $this->assertSame($seeker->email, $seeker->fresh()->email);
+        $this->getJson('/api/seeker/profile')->assertOk()
+            ->assertJsonPath('data.projects.0.description', 'Created a job matching prototype.');
         $path = $seeker->fresh()->cv_path;
         $this->assertStringContainsString('/generated-cv-', $path);
         $this->assertStringEndsWith('.pdf', $path);

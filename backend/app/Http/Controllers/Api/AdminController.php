@@ -153,7 +153,7 @@ class AdminController extends Controller
     {
         $data = $request->validate([
             'role' => ['required', 'in:seeker,company'], 'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255'], 'password' => ['required', 'string', 'min:8'],
+            'email' => ['required', 'email', 'max:255'], 'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::min(8)->letters()->mixedCase()->numbers()->symbols()],
             'industry' => ['sometimes', 'nullable', 'string', 'max:100'], 'description' => ['sometimes', 'nullable', 'string'],
             'location' => ['sometimes', 'nullable', 'string', 'max:100'], 'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,category_id'],
             'major' => ['sometimes', 'nullable', 'string', 'max:100'],
@@ -210,7 +210,7 @@ class AdminController extends Controller
         }
         $data = $request->validate([
             'role' => ['required', 'in:seeker,company,admin'], 'name' => ['sometimes', 'string', 'max:255'],
-            'email' => ['sometimes', 'email', 'max:255'], 'password' => ['sometimes', 'string', 'min:8'],
+            'email' => ['sometimes', 'email', 'max:255'], 'password' => ['sometimes', 'string', \Illuminate\Validation\Rules\Password::min(8)->letters()->mixedCase()->numbers()->symbols()],
             'is_active' => ['sometimes', 'boolean'], 'status' => ['sometimes', 'in:active,inactive'],
             'industry' => ['sometimes', 'nullable', 'string', 'max:100'], 'description' => ['sometimes', 'nullable', 'string'],
             'location' => ['sometimes', 'nullable', 'string', 'max:100'], 'major' => ['sometimes', 'nullable', 'string', 'max:100'],

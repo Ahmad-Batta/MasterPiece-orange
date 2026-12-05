@@ -39,7 +39,13 @@ class PaymentController extends Controller
         try {
             $checkout = $this->paymentService->checkout($payable, $plan);
         } catch (PaymentGatewayException $exception) {
-            return ApiResponse::error($exception->getMessage(), ['checkout' => ['Checkout could not be created.']], 502);
+            $code = 'CHECKOUT_UNAVAILABLE';
+            if (str_contains($exception->getMessage(), 'webhook secret is missing')) {
+                $code = 'STRIPE_WEBHOOK_MISSING';
+            } elseif (str_contains($exception->getMessage(), 'key is missing')) {
+                $code = 'STRIPE_KEY_MISSING';
+            }
+            return ApiResponse::error($exception->getMessage(), ['checkout' => [$code]], 502);
         }
 
         /** @var Payment $payment */

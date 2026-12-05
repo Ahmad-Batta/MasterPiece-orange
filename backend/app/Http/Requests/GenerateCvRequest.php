@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Support\CvCredentials;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class GenerateCvRequest extends FormRequest
 {
@@ -48,5 +49,27 @@ class GenerateCvRequest extends FormRequest
             'projects.*.bullets' => ['sometimes', 'array', 'max:20'],
             'projects.*.bullets.*' => ['string', 'max:1000'],
         ] + CvCredentials::rules();
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            foreach (['experience', 'education'] as $section) {
+                $rows = $this->input($section, []);
+                if (! is_array($rows)) {
+                    continue;
+                }
+                foreach ($rows as $index => $row) {
+                    if (! is_array($row)) {
+                        continue;
+                    }
+                    $start = strtotime((string) ($row['start_date'] ?? ''));
+                    $end = strtotime((string) ($row['end_date'] ?? ''));
+                    if ($start !== false && $end !== false && $end < $start) {
+                        $validator->errors()->add("$section.$index.end_date", 'End date must be on or after start date.');
+                    }
+                }
+            }
+        });
     }
 }

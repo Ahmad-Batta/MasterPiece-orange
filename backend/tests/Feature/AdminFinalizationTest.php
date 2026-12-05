@@ -49,6 +49,10 @@ class AdminFinalizationTest extends TestCase
             'category_id' => $category->category_id,
             'education' => [['degree' => 'BSc', 'institution' => 'University', 'graduation_year' => '2026']],
             'experience' => [['role' => 'Intern', 'company' => 'Builder']],
+            'projects' => [
+                ['title' => 'Bridge Study', 'bullets' => ['Modeled a pedestrian bridge.', 'Presented the findings.']],
+                ['title' => 'Energy Study', 'description' => "Analyzed energy use.\nShared recommendations."],
+            ],
         ]);
         Application::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'status' => 'Applied', 'applied_at' => now()]);
         for ($index = 1; $index <= 11; $index++) {
@@ -60,6 +64,8 @@ class AdminFinalizationTest extends TestCase
             ->assertJsonPath('data.name', 'Maya Saleh')
             ->assertJsonPath('data.education.0.institution', 'University')
             ->assertJsonPath('data.experience.0.role', 'Intern')
+            ->assertJsonPath('data.projects.0.description', "Modeled a pedestrian bridge.\nPresented the findings.")
+            ->assertJsonPath('data.projects.1.description', "Analyzed energy use.\nShared recommendations.")
             ->assertJsonPath('data.applications_count', 12)
             ->assertJsonPath('data.applications.pagination.total', 12)
             ->assertJsonPath('data.applications.pagination.last_page', 3)

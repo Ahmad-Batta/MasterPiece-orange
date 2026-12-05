@@ -100,10 +100,13 @@ function JobPreview({ job, applied, applying, saved, saving, savedLoading, saved
         <h3 className="text-base font-semibold text-[#2B362E]">{t('seeker.jobs.tabs.ai')}</h3>
         {report ? <div className="mt-4 space-y-4">
           <p className="text-2xl font-semibold tabular-nums text-[#A37E5E]">{t('seeker.jobs.aiScore', { score: report.match_percentage ?? 0 })}</p>
+          {report.source === 'fallback' && <p className="text-sm leading-relaxed text-[#8E6B4D]">{t('seeker.jobs.fallbackMatch')}</p>}
+          {report.source === 'unknown' && <p className="text-sm leading-relaxed text-[#8E6B4D]">{t('seeker.jobs.unknownMatchSource')}</p>}
           {Array.isArray(report.missing_skills) && report.missing_skills.length > 0 && <div><h4 className="text-sm font-semibold text-[#2B362E]">{t('seeker.jobs.missingSkills')}</h4><ul className="mt-2 flex flex-wrap gap-2">{report.missing_skills.map((skill) => <li key={skill} dir="auto" className="rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-xs text-[#2B362E]">{skill}</li>)}</ul></div>}
           {Array.isArray(report.roadmap) && report.roadmap.length > 0 && <div><h4 className="text-sm font-semibold text-[#2B362E]">{t('seeker.jobs.roadmap')}</h4><ol className="mt-2 space-y-2">{report.roadmap.map((step, index) => <li key={index} className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-3 text-sm text-[#1C221E]" dir="auto">{index + 1}. {step.action}{step.focus ? ` · ${step.focus}` : ''}</li>)}</ol></div>}
+          {Array.isArray(report.interview_questions) && report.interview_questions.length > 0 && <div className="min-w-0"><h4 className="text-sm font-semibold text-[#2B362E]">{t('seeker.jobs.interviewQuestions')}</h4><ol className="mt-2 min-w-0 space-y-2">{report.interview_questions.map((question, index) => <li key={index} className="min-w-0 break-words rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-3 text-sm leading-relaxed text-[#1C221E]" dir="auto">{index + 1}. {question}</li>)}</ol></div>}
         </div> : <p className="mt-3 text-sm leading-relaxed text-[#1C221E]/70">{t('seeker.jobs.aiIntro')}</p>}
-        <Button className="mt-4" variant="secondary" loading={analyzing} onClick={() => onAnalyze(job.id)}><Sparkles className="h-4 w-4" aria-hidden="true" />{report ? t('seeker.jobs.refreshMatch') : t('seeker.jobs.analyzeMatch')}</Button>
+        <Button className="mt-4" variant="secondary" loading={analyzing} onClick={() => onAnalyze(job.id, Boolean(report))}><Sparkles className="h-4 w-4" aria-hidden="true" />{report ? t('seeker.jobs.refreshMatch') : t('seeker.jobs.analyzeMatch')}</Button>
       </div>}
     </div>
     <dl className="grid min-w-0 gap-4 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6 text-sm sm:grid-cols-2">
@@ -264,11 +267,11 @@ export default function SeekerJobsPage() {
     }
   }
 
-  async function analyze(id) {
+  async function analyze(id, refresh = false) {
     if (analyzing) return;
     setAnalyzing(true);
     try {
-      const result = getApiData(await api.get(`/jobs/${id}/skill-gap`));
+      const result = getApiData(await api.get(`/jobs/${id}/skill-gap`, { params: refresh ? { refresh: 1 } : {} }));
       setReports((current) => ({ ...current, [id]: result }));
       setActiveTab('ai');
     } catch (reason) {

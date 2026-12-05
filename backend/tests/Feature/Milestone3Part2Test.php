@@ -12,6 +12,7 @@ use App\Models\MatchingJob;
 use App\Models\Seeker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -59,17 +60,63 @@ class Milestone3Part2Test extends TestCase
                 ['step' => 3, 'action' => 'Document and explain deployment.', 'focus' => 'Deployment'],
             ],
             'priority_topics' => ['Docker', 'Deployment'],
+            'interview_questions' => ['How would you use PHP here?', 'How would you deploy this role?', 'How do you check your work?', 'Describe a project challenge.', 'How do you handle feedback?'],
         ], JSON_THROW_ON_ERROR)]]]], 200)]);
 
         $this->getJson('/api/jobs/'.$post->post_id.'/skill-gap')->assertOk()
             ->assertJsonPath('data.match_percentage', 55)
+            ->assertJsonPath('data.source', 'ai')
             ->assertJsonPath('data.missing_skills.0', 'Docker')
-            ->assertJsonCount(3, 'data.roadmap');
+            ->assertJsonCount(3, 'data.roadmap')
+            ->assertJsonCount(5, 'data.interview_questions');
+        Http::assertSent(function ($request): bool {
+            $payload = json_decode($request['messages'][1]['content'], true);
+            return $request->url() === 'https://api.groq.com/openai/v1/chat/completions'
+                && $request['model'] === 'openai/gpt-oss-20b'
+                && $payload['candidate']['major'] === 'Computer Science'
+                && str_contains($payload['candidate']['cv_text'], 'PHP backend APIs')
+                && $payload['job']['title'] === 'Backend Developer'
+                && in_array('Docker', $payload['job']['required_skills'], true);
+        });
         $this->assertSame(0, (int) $seeker->fresh()->free_ai_uses_remaining);
         $this->getJson('/api/jobs/'.$post->post_id.'/skill-gap')->assertOk();
+        $this->getJson('/api/jobs/'.$post->post_id.'/skill-gap?refresh=1')
+            ->assertStatus(402)->assertJsonPath('code', 'AI_QUOTA_EXCEEDED');
+        Http::assertSentCount(1);
 
         $seeker->forceFill(['skills' => '["PHP","Kubernetes"]'])->save();
         $this->getJson('/api/jobs/'.$post->post_id.'/skill-gap')->assertStatus(402)->assertJsonPath('code', 'AI_QUOTA_EXCEEDED');
+    }
+
+    public function test_skill_gap_refresh_replaces_cached_report_with_live_model_output(): void
+    {
+        [$category, , , $post] = $this->job();
+        $seeker = $this->seeker($category);
+        $seeker->forceFill(['skills' => '["PHP"]', 'plan' => 'pro', 'plan_expires_at' => now()->addDay()])->save();
+        Sanctum::actingAs($seeker, ['role:seeker']);
+        config(['services.groq.key' => 'test-groq-key']);
+        $report = function (int $score): array {
+            return ['choices' => [['message' => ['content' => json_encode([
+                'match_percentage' => $score, 'missing_skills' => ['Docker'],
+                'roadmap' => [
+                    ['step' => 1, 'action' => 'Learn Docker.', 'focus' => 'Docker'],
+                    ['step' => 2, 'action' => 'Build an example.', 'focus' => 'Project'],
+                    ['step' => 3, 'action' => 'Explain the work.', 'focus' => 'Interview'],
+                ],
+                'priority_topics' => ['Docker'],
+                'interview_questions' => ['How would you use PHP here?', 'How would you deploy this role?', 'How do you check your work?', 'Describe a project challenge.', 'How do you handle feedback?'],
+            ], JSON_THROW_ON_ERROR)]]]];
+        };
+        Http::fakeSequence()->push($report(50))->push($report(75));
+
+        $url = '/api/jobs/'.$post->post_id.'/skill-gap';
+        $this->getJson($url)->assertOk()->assertJsonPath('data.match_percentage', 50);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.match_percentage', 50);
+        $this->getJson($url.'?refresh=1')->assertOk()
+            ->assertJsonPath('data.match_percentage', 75)->assertJsonPath('data.source', 'ai')
+            ->assertJsonCount(5, 'data.interview_questions');
+        $this->getJson($url)->assertOk()->assertJsonPath('data.match_percentage', 75);
+        Http::assertSentCount(2);
     }
 
     public function test_cv_and_skill_gap_return_structured_fallbacks_without_a_groq_key(): void
@@ -85,9 +132,75 @@ class Milestone3Part2Test extends TestCase
         $this->postJson('/api/seeker/cv/analyze')->assertOk()
             ->assertJsonStructure(['data' => ['ats_readiness_score', 'sections', 'missing_keywords', 'actionable_edits']]);
         $this->getJson('/api/jobs/'.$post->post_id.'/skill-gap')->assertOk()
-            ->assertJsonPath('data.missing_skills.0', 'Docker')->assertJsonCount(3, 'data.roadmap');
+            ->assertJsonPath('data.source', 'fallback')
+            ->assertJsonPath('data.missing_skills.0', 'Docker')->assertJsonCount(3, 'data.roadmap')
+            ->assertJsonCount(5, 'data.interview_questions');
         Http::assertNothingSent();
         $this->assertSame(1, (int) $seeker->fresh()->free_ai_uses_remaining);
+    }
+
+    public function test_llama_skill_gap_uses_json_object_and_logs_only_safe_failure_details(): void
+    {
+        [$category, , , $post] = $this->job();
+        $seeker = $this->seeker($category);
+        $seeker->forceFill(['plan' => 'pro', 'plan_expires_at' => now()->addDay()])->save();
+        Sanctum::actingAs($seeker, ['role:seeker']);
+        config(['services.groq.key' => 'test-groq-key', 'services.groq.model' => 'llama-3.3-70b-versatile']);
+        Log::spy();
+        Http::fakeSequence()
+            ->push(['choices' => [['message' => ['content' => json_encode([
+                'match_percentage' => 62, 'missing_skills' => ['Docker'],
+                'roadmap' => [
+                    ['step' => 1, 'action' => 'Study the role.', 'focus' => 'Docker'],
+                    ['step' => 2, 'action' => 'Practice the skill.', 'focus' => 'Project'],
+                    ['step' => 3, 'action' => 'Prepare examples.', 'focus' => 'Interview'],
+                ],
+                'priority_topics' => ['Docker'],
+                'interview_questions' => ['How would you apply Docker?', 'How would you check the result?', 'What related work have you done?', 'Describe a difficult task.', 'How did you use feedback?'],
+            ], JSON_THROW_ON_ERROR)]]]], 200)
+            ->push(['error' => ['message' => 'private provider detail']], 400);
+
+        $url = '/api/jobs/'.$post->post_id.'/skill-gap';
+        $this->getJson($url)->assertOk()->assertJsonPath('data.source', 'ai')->assertJsonCount(5, 'data.interview_questions');
+        Http::assertSent(fn ($request): bool => $request['model'] === 'llama-3.3-70b-versatile'
+            && $request['response_format']['type'] === 'json_object'
+            && ! isset($request['reasoning_effort']));
+        $this->getJson($url.'?refresh=1')->assertOk()->assertJsonPath('data.source', 'fallback')
+            ->assertJsonCount(5, 'data.interview_questions');
+        Log::shouldHaveReceived('warning')->with('Groq analysis unavailable', [
+            'analysis' => 'careerhub_skill_gap', 'reason' => 'upstream_http_error', 'status' => 400,
+        ])->once();
+    }
+
+    public function test_unavailable_llama_model_retries_supported_model_and_returns_ai_report(): void
+    {
+        [$category, , , $post] = $this->job();
+        $seeker = $this->seeker($category);
+        Sanctum::actingAs($seeker, ['role:seeker']);
+        config(['services.groq.key' => 'test-groq-key', 'services.groq.model' => 'llama-3.3-70b-versatile',
+            'services.groq.fallback_model' => 'openai/gpt-oss-120b']);
+        Log::spy();
+        Http::fakeSequence()
+            ->push(['error' => ['message' => 'model unavailable']], 404)
+            ->push(['choices' => [['message' => ['content' => json_encode([
+                'match_percentage' => 70, 'missing_skills' => ['Docker'],
+                'roadmap' => [
+                    ['step' => 1, 'action' => 'Study.', 'focus' => 'Docker'],
+                    ['step' => 2, 'action' => 'Practice.', 'focus' => 'Project'],
+                    ['step' => 3, 'action' => 'Prepare.', 'focus' => 'Interview'],
+                ],
+                'priority_topics' => ['Docker'],
+                'interview_questions' => ['How would you apply Docker?', 'How would you test it?', 'What have you built?', 'Describe a challenge.', 'How do you handle feedback?'],
+            ], JSON_THROW_ON_ERROR)]]]], 200);
+
+        $this->getJson('/api/jobs/'.$post->post_id.'/skill-gap?refresh=1')->assertOk()
+            ->assertJsonPath('data.source', 'ai')->assertJsonCount(5, 'data.interview_questions');
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request): bool => $request['model'] === 'openai/gpt-oss-120b'
+            && $request['response_format']['type'] === 'json_schema');
+        Log::shouldHaveReceived('warning')->with('Groq configured model unavailable', [
+            'analysis' => 'careerhub_skill_gap', 'reason' => 'model_not_found', 'status' => 404,
+        ])->once();
     }
 
     public function test_company_can_schedule_interview_and_seeker_receives_scoped_notifications(): void

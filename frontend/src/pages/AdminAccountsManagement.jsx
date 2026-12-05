@@ -12,6 +12,7 @@ import StatusPill from '../components/StatusPill';
 import PaginationBar from '../components/PaginationBar';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { getValidationErrors } from '../utils/validationErrors';
+import { isStrongPassword } from '../utils/passwordValidation';
 import { useAdminPreferences } from '../utils/adminPreferences';
 import { downloadVerificationDocument as downloadDocument } from '../utils/verificationDocument';
 
@@ -68,8 +69,7 @@ function AccountModal({ mode, account, defaultRole, allowedRole, ownAccount, onC
     if (!values.name.trim()) nextErrors.name = t('admin.usersCompanies.modal.required');
     if (!values.email.trim()) nextErrors.email = t('admin.usersCompanies.modal.required');
     else if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) nextErrors.email = t('admin.usersCompanies.modal.emailInvalid');
-    if (!isEditing && values.password.length < 8) nextErrors.password = t('admin.usersCompanies.modal.passwordLength');
-    if (isEditing && values.password && values.password.length < 8) nextErrors.password = t('admin.usersCompanies.modal.passwordLength');
+    if ((!isEditing || values.password) && !isStrongPassword(values.password)) nextErrors.password = t('validation.passwordRequirements');
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors);
       return;

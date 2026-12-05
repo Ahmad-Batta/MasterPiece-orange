@@ -18,7 +18,17 @@ class PaymentService
 {
     public function checkout(Seeker|Company $payable, Plan $plan): array
     {
-        $gateway = filled(config('services.stripe.secret')) ? 'stripe' : 'demo';
+        $secret = trim((string) config('services.stripe.secret'));
+        if ($secret === '' && ! app()->environment(['local', 'testing'])) {
+            throw new PaymentGatewayException('Stripe secret key is missing.');
+        }
+        if ($secret !== '' && blank(config('services.stripe.key'))) {
+            throw new PaymentGatewayException('Stripe publishable key is missing.');
+        }
+        if ($secret !== '' && blank(config('services.stripe.webhook_secret'))) {
+            throw new PaymentGatewayException('Stripe webhook secret is missing.');
+        }
+        $gateway = $secret !== '' ? 'stripe' : 'demo';
         $payment = $payable->payments()->create([
             'plan_id' => $plan->id,
             'amount' => $plan->price,
@@ -36,8 +46,9 @@ class PaymentService
         }
 
         try {
-            $session = (new StripeClient((string) config('services.stripe.secret')))->checkout->sessions->create([
+            $session = (new StripeClient($secret))->checkout->sessions->create([
                 'mode' => 'payment',
+                'allowed_payment_method_types' => ['card'],
                 'success_url' => rtrim((string) config('services.frontend_url'), '/').'/payments/success?session_id={CHECKOUT_SESSION_ID}',
                 'cancel_url' => rtrim((string) config('services.frontend_url'), '/').'/payments/cancelled?payment_id='.$payment->id,
                 'customer_email' => $payable->email,

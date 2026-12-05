@@ -7,7 +7,7 @@ Build **CAREERhub**, a full-stack, AI-powered recruitment and job-matching web p
 - **Backend:** Laravel (RESTful API, clean Service-Layer architecture, Token-based authentication via Laravel Sanctum).
 - **Frontend:** React.js with Tailwind CSS (Responsive Single Page Application).
 - **Database:** **MySQL** (Relational Database).
-- **AI Engine:** Groq API (`gpt-oss-20b` model) for automated candidate-job compatibility analysis.
+- **AI Engine:** Groq API with `GROQ_MODEL=llama-3.3-70b-versatile` by default for automated candidate-job compatibility analysis. Skill-gap analysis retries a supported replacement model when this configured model is unavailable.
 
 ## 3. Existing MySQL Database Schema
 The existing MySQL database is `careerhub`. Its pre-built domain schema contains these **8 tables**. Preserve their names, existing rows, primary keys, foreign keys, and current columns. Laravel's queue table must not be created under the domain table name `jobs`.
@@ -47,12 +47,12 @@ Admin operations additionally use a singleton `platform_settings` table for supp
 ### 4.2 Job Seeker Features (`CandidateService`)
 - **Profile Management & Strength Score:** Seekers build and edit their professional profile (academic specialization, skills, bio, social links). The system dynamically calculates and displays a **Profile Strength Indicator** (0%–100%) to encourage complete profiles for higher AI accuracy.
 - **CV Upload & Text Parsing:** `POST /api/seeker/cv` accepts resumes in `PDF` or `DOCX` format (MIME validation, maximum 10 MB), stores them on the private local disk, and extracts plain text into `seeker.parsed_cv_text` for AI analysis.
-- **Two-Path CV Onboarding:** `POST /api/seeker/cv/auto-fill` stores a validated PDF/DOCX privately, extracts text, and asks Groq `openai/gpt-oss-20b` for structured profile fields. It saves bio, phone, city, social links, education, grouped skills, experience, and projects, then recalculates profile strength. This onboarding extraction does not consume paid AI analysis quota. If Groq is unavailable, existing profile values and safe local extraction provide a fallback. Parsed CV text is never returned in API responses.
+- **Two-Path CV Onboarding:** `POST /api/seeker/cv/auto-fill` stores a validated PDF/DOCX privately, extracts text, and asks the configured Groq model for structured profile fields. It saves bio, phone, city, social links, education, grouped skills, experience, and projects, then recalculates profile strength. This onboarding extraction does not consume paid AI analysis quota. If Groq is unavailable, existing profile values and safe local extraction provide a fallback. Parsed CV text is never returned in API responses.
 - **Custom A4 CV Builder:** `POST /api/seeker/cv/generate` saves structured CV data and renders a classic single-column academic/LaTeX-style A4 PDF with centered serif identity/contact details, ruled section headings, categorized skill bullets, dated experience/project blocks, and centered page numbers. The private PDF becomes the seeker's active CV and is available through authenticated `GET /api/seeker/cv/download`.
 - **Structured CV columns:** An additive migration adds nullable `phone`, `city`, `linkedin_url`, `github_url`, and JSON `education`, `experience`, `projects`, and `skills_grouped` fields to `seeker`, preserving existing rows and legacy columns.
 - **Job Discovery & Personalized Recommendations:** Search and filter `job_posts` by keyword, academic specialization, location, and salary, plus view AI-recommended jobs from `matching_jobs`.
 - **Application Tracking:** Apply to active `job_posts` (preventing duplicate applications) and track new statuses (`Applied`, `Shortlisted`, `Interview Scheduled`, `Offered`, `Rejected`). Companies may add interview date/link and notes; old status rows remain intact.
-- **AI CV Review & Skill Gaps:** `POST /api/seeker/cv/analyze` returns ATS readiness, section feedback, missing category keywords, and actionable edits. `GET /api/jobs/{id}/skill-gap` returns missing skills, exactly three roadmap steps, and priority preparation topics. Uncached analyses use `AIQuotaService`; cached results do not consume another use, and Groq failures return a structured fallback.
+- **AI CV Review & Skill Gaps:** `POST /api/seeker/cv/analyze` returns ATS readiness, section feedback, missing category keywords, and actionable edits. `GET /api/jobs/{id}/skill-gap` returns missing skills, exactly three roadmap steps, priority preparation topics, and four to six role-tailored domain and behavioral interview questions. Uncached analyses use `AIQuotaService`; cached results do not consume another use, and Groq failures return a structured fallback.
 - **Saved Jobs & Notifications:** Seekers toggle saved job posts and retrieve their saved list. Authenticated users retrieve and mark their own notifications read. High-match applications notify companies; application status/interview updates notify seekers.
 - **Seeker API:** `GET/PUT /api/seeker/profile`, `GET /api/jobs`, `GET /api/seeker/recommendations` (with `refresh=1` for a fresh analysis), `POST /api/jobs/{id}/apply`, and `GET /api/seeker/applications`.
 
@@ -65,7 +65,7 @@ Admin operations additionally use a singleton `platform_settings` table for supp
 
 ### 4.4 Application Processing & AI Analysis Engine (`ApplicationProcessor` & `AIAnalysisEngine`)
 - **Automated Trigger:** When a seeker applies to a `job_post` (or requests AI matching), the system combines the job post's requirements/description with the seeker's profile and parsed CV text.
-- **Groq LLM Integration (`gpt-oss-20b`):** Send a structured prompt to the Groq API and parse a strict JSON response containing:
+- **Groq LLM Integration:** Send a structured prompt to the configured Groq model and validate its JSON response containing:
   - `match_percentage` (integer 0–100)
   - `strengths` (list of key matching qualifications)
   - `weaknesses` (list of missing skills or experience gaps)

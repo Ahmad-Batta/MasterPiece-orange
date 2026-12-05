@@ -109,21 +109,51 @@ class CandidateService
 
     public function profileStrength(Seeker $seeker): int
     {
+        $hasText = fn ($value): bool => is_scalar($value) && trim((string) $value) !== '';
+        $hasEntry = function ($items, array $fields) use ($hasText): bool {
+            if (! is_array($items)) {
+                return false;
+            }
+            foreach ($items as $item) {
+                if ($hasText($item)) {
+                    return true;
+                }
+                if (is_array($item)) {
+                    foreach ($fields as $field) {
+                        if ($hasText($item[$field] ?? null)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        };
+        $groupedSkills = [];
+        foreach ($seeker->skills_grouped ?? [] as $group) {
+            if (is_array($group) && is_array($group['items'] ?? null)) {
+                $groupedSkills = array_merge($groupedSkills, $group['items']);
+            }
+        }
         $checks = [
-            ['value' => $seeker->{'first name'}, 'weight' => 10],
-            ['value' => $seeker->{'last name'}, 'weight' => 10],
-            ['value' => $seeker->image_path, 'weight' => 5],
-            ['value' => $seeker->headline, 'weight' => 10],
-            ['value' => $seeker->major, 'weight' => 10],
-            ['value' => $seeker->category_id, 'weight' => 5],
-            ['value' => $seeker->biography, 'weight' => 15],
-            ['value' => $this->decodedSkills($seeker), 'weight' => 15],
-            ['value' => $seeker->city ?? $seeker->location, 'weight' => 10],
-            ['value' => array_filter([$seeker->linkedin_url ?? $seeker->{'linkedIn url'}, $seeker->github_url, $seeker->portfolio_url]), 'weight' => 5],
-            ['value' => $seeker->parsed_cv_text, 'weight' => 10],
+            ['complete' => $hasText($seeker->{'first name'}), 'weight' => 5],
+            ['complete' => $hasText($seeker->{'last name'}), 'weight' => 5],
+            ['complete' => $hasText($seeker->image_path), 'weight' => 5],
+            ['complete' => $hasText($seeker->headline), 'weight' => 8],
+            ['complete' => $hasText($seeker->major), 'weight' => 7],
+            ['complete' => (int) $seeker->category_id > 0, 'weight' => 8],
+            ['complete' => $hasText($seeker->city) || $hasText($seeker->location), 'weight' => 8],
+            ['complete' => $hasText($seeker->phone) || $hasText($seeker->Phone_number), 'weight' => 5],
+            ['complete' => $hasText($seeker->biography), 'weight' => 12],
+            ['complete' => $hasEntry($this->decodedSkills($seeker), []) || $hasEntry($groupedSkills, []), 'weight' => 12],
+            ['complete' => $hasEntry($seeker->education, ['degree', 'institution']), 'weight' => 5],
+            ['complete' => $hasEntry($seeker->experience, ['title', 'role', 'organization', 'company']), 'weight' => 5],
+            ['complete' => $hasEntry($seeker->projects, ['title', 'name']), 'weight' => 5],
+            ['complete' => $hasText($seeker->linkedin_url) || $hasText($seeker->{'linkedIn url'}) || $hasText($seeker->github_url) || $hasText($seeker->portfolio_url), 'weight' => 5],
+            ['complete' => $hasText($seeker->cv_path), 'weight' => 5],
         ];
 
-        return min(100, array_sum(array_map(fn (array $check): int => filled($check['value']) ? $check['weight'] : 0, $checks)));
+        return array_sum(array_map(fn (array $check): int => $check['complete'] ? $check['weight'] : 0, $checks));
     }
 
     public function uploadResume(Seeker $seeker, UploadedFile $file, array $credentials = []): Seeker

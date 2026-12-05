@@ -135,17 +135,10 @@ export default function SeekerProfileView({ profile, applications, onApplication
     if (text(skill) && !techSkills.includes(skill.trim()) && !softSkills.includes(skill.trim())) techSkills.push(skill.trim());
   }
   const allSkills = [...techSkills, ...softSkills];
-  const checklist = profileChecklist({ ...profile, biography: profile.biography || profile.bio, skills: allSkills });
+  const checklist = profileChecklist(profile);
   const completed = checklist.filter((item) => item.complete).length;
-  const strength = profileCompleteness({ ...profile, biography: profile.biography || profile.bio, skills: allSkills });
-  const tips = [];
-  if (!profile.image_url) tips.push({ key: 'photo', to: '/seeker/profile' });
-  if (!text(profile.bio || profile.biography)) tips.push({ key: 'summary', to: '/seeker/profile' });
-  if (!profile.category_id) tips.push({ key: 'category', to: '/seeker/profile' });
-  if (!allSkills.length) tips.push({ key: 'skills', to: '/seeker/profile' });
-  if (!experience.length) tips.push({ key: 'experience', to: '/seeker/onboarding?step=3' });
-  if (!projects.length) tips.push({ key: 'projects', to: '/seeker/onboarding?step=3' });
-  if (![profile.linkedin_url, profile.github_url, profile.portfolio_url].some((url) => text(url))) tips.push({ key: 'links', to: '/seeker/profile' });
+  const strength = profileCompleteness(profile);
+  const tips = checklist.filter((item) => !item.complete);
 
   const date = (value) => value && !Number.isNaN(new Date(value).getTime())
     ? new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar-JO' : 'en-US', { dateStyle: 'medium' }).format(new Date(value)) : '—';
@@ -224,7 +217,7 @@ export default function SeekerProfileView({ profile, applications, onApplication
         </section>
         <section className={card}>
           <SectionHeading icon={FolderKanban} title={t('profileView.projects')} tone="bronze" />
-          {projects.length ? <ul className="mt-4 space-y-4">{projects.map((item, index) => <li key={index} className="border-b border-[#E5E2D9] pb-4 last:border-0 last:pb-0"><strong className="block break-words text-sm text-[#1C221E]" dir="auto">{itemTitle(item, ['title', 'name']) || '—'}</strong><DescriptionText value={item.description} /></li>)}</ul>
+          {projects.length ? <ul className="mt-4 min-w-0 space-y-4">{projects.map((item, index) => <li key={index} className="min-w-0 border-b border-[#E5E2D9] pb-4 last:border-0 last:pb-0"><strong className="block break-words text-start text-sm text-[#1C221E]" dir="auto">{itemTitle(item, ['title', 'name']) || '—'}</strong>{text(item?.description) && <p className="mt-2 max-w-prose whitespace-pre-wrap break-words text-start text-sm leading-7 text-[#1C221E]/75" dir="auto">{text(item.description)}</p>}</li>)}</ul>
             : <EmptySection label={t('profileView.emptyProjects')} own={own} to="/seeker/onboarding?step=3" actionLabel={t('profileView.addProject')} />}
         </section>
         <section className={card}>
@@ -258,7 +251,7 @@ export default function SeekerProfileView({ profile, applications, onApplication
         </section>
         {own && <section className={card}>
           <SectionHeading icon={Lightbulb} title={t('profileView.profileTips')} tone="bronze" />
-          {tips.length ? <ul className="mt-4 space-y-3">{tips.map(({ key, to }) => <li key={key} className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4 text-sm text-[#1C221E]/80"><p>{t(`profileView.tips.${key}`)}</p>{to === '/seeker/profile' ? <button type="button" onClick={editAction} className="mt-2 inline-flex min-h-10 items-center font-medium text-[#2B362E] underline decoration-[#A37E5E] underline-offset-4">{t('profileView.completeNow')}</button> : <Link to={to} className="mt-2 inline-flex min-h-10 items-center font-medium text-[#2B362E] underline decoration-[#A37E5E] underline-offset-4">{t('profileView.completeNow')}</Link>}</li>)}</ul> : <p className="mt-4 text-sm text-[#1C221E]/70">{t('profileView.allSet')}</p>}
+          {tips.length ? <ul className="mt-4 min-w-0 space-y-3">{tips.map(({ key, to }) => <li key={key} className="min-w-0 break-words rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4 text-start text-sm text-[#1C221E]/80"><p className="break-words">{t(`profileView.tips.${key}`)}</p>{to === '/seeker/profile' ? <button type="button" onClick={editAction} className="mt-2 inline-flex min-h-10 items-center font-medium text-[#2B362E] underline decoration-[#A37E5E] underline-offset-4">{t('profileView.completeNow')}</button> : <Link to={to} className="mt-2 inline-flex min-h-10 items-center font-medium text-[#2B362E] underline decoration-[#A37E5E] underline-offset-4">{t('profileView.completeNow')}</Link>}</li>)}</ul> : <p className="mt-4 break-words text-start text-sm text-[#1C221E]/70">{t('profileView.allSet')}</p>}
         </section>}
       </aside>
     </div>
