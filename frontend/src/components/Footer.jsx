@@ -8,7 +8,7 @@ const navigationGroups = [
   {
     id: 'product',
     links: [
-      { key: 'aiCvStudio', href: '/register?role=seeker' },
+      { key: 'profileSetup', href: '/register?role=seeker' },
       { key: 'fitScore', href: '/register?role=seeker' },
       { key: 'jobDiscovery', href: '#jobs' },
       { key: 'proPlans', href: '#pricing' },

@@ -23,8 +23,6 @@ const SeekerProfilePage = lazy(() => import('./pages/SeekerProfilePage'));
 const SeekerJobsPage = lazy(() => import('./pages/SeekerJobsPage'));
 const SeekerApplicationsPage = lazy(() => import('./pages/SeekerApplicationsPage'));
 const SeekerSettingsPage = lazy(() => import('./pages/SeekerSettingsPage'));
-const SeekerCvBuilderPage = lazy(() => import('./pages/SeekerCvBuilderPage'));
-const SeekerOnboardingPage = lazy(() => import('./pages/SeekerOnboardingPage'));
 const SeekerManualCvPage = lazy(() => import('./pages/SeekerManualCvPage'));
 const CompanyJobsPage = lazy(() => import('./pages/CompanyJobsPage'));
 const CompanyProfilePage = lazy(() => import('./pages/CompanyProfilePage'));
@@ -71,10 +69,8 @@ function ApplicationRoutes() {
         <Route path="/seeker" element={<ProtectedRoute role="seeker"><DashboardLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<SeekerOverviewPage />} />
-          <Route path="onboarding" element={<SeekerOnboardingPage />} />
-          <Route path="cv-manual" element={<SeekerManualCvPage />} />
+          <Route path="onboarding" element={<SeekerManualCvPage />} />
           <Route path="profile" element={<SeekerProfilePage />} />
-          <Route path="cv-builder" element={<SeekerCvBuilderPage />} />
           <Route path="jobs" element={<SeekerJobsPage />} />
           <Route path="applications" element={<SeekerApplicationsPage />} />
           <Route path="settings" element={<SeekerSettingsPage />} />

@@ -1,24 +1,19 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence } from 'motion/react';
 import { ArrowUpRight, BriefcaseBusiness, Check, Circle, Sparkles, UserRoundCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import api from '../api/axios';
 import Button from '../components/Button';
 import IconBadge from '../components/IconBadge';
 import JobCard from '../components/JobCard';
 import JobCardSkeleton from '../components/JobCardSkeleton';
 import PaginationBar from '../components/PaginationBar';
-import SeekerOnboardingModal from '../components/SeekerOnboardingModal';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { hasActivePro, openBilling, profileChecklist, profileCompleteness } from '../utils/seekerProfile';
 
 export default function SeekerOverviewPage() {
   const { t, i18n } = useTranslation();
-  const { profile, profileLoading, profileError, reloadProfile, setResumeDraft } = useOutletContext();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [dismissedFor, setDismissedFor] = useState(null);
+  const { profile, profileLoading, profileError, reloadProfile } = useOutletContext();
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [recommendations, setRecommendations] = useState(null);
@@ -37,23 +32,8 @@ export default function SeekerOverviewPage() {
   }, [page, attempt]);
 
   const score = profile ? profileCompleteness(profile) : 0;
-  const onboardingKey = profile && `careerhub:seeker-onboarding:${profile.id}`;
-  let seen = dismissedFor === onboardingKey;
-  try { if (onboardingKey && localStorage.getItem(onboardingKey)) seen = true; } catch { /* Storage may be unavailable. */ }
-  const showOnboarding = Boolean(onboardingKey && !seen && (location.state?.newSeeker || (score < 60 && !profile.has_cv)));
   const formatNumber = (number) => new Intl.NumberFormat(i18n.language).format(number);
   const matches = getApiItems(recommendations).filter((match) => match.job?.id != null);
-
-  function dismissOnboarding() {
-    setDismissedFor(onboardingKey);
-    try { localStorage.setItem(onboardingKey, 'seen'); } catch { /* Dismiss for this visit. */ }
-  }
-
-  function chooseOnboarding(mode, file) {
-    dismissOnboarding();
-    setResumeDraft(file);
-    navigate(mode === 'upload' ? '/seeker/cv-builder?mode=upload' : '/seeker/cv-manual');
-  }
 
   return (
     <div className="space-y-8">
@@ -127,7 +107,6 @@ export default function SeekerOverviewPage() {
             <Link className="button-primary" to="/seeker/profile">{t('seeker.overview.edit')}</Link>
           </div>}
       </section>
-      <AnimatePresence>{showOnboarding && <SeekerOnboardingModal onChoose={chooseOnboarding} onSkip={dismissOnboarding} />}</AnimatePresence>
     </div>
   );
 }

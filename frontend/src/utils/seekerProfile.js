@@ -16,12 +16,6 @@ export function hasActivePro(profile) {
   return profile?.plan === 'pro' && Date.parse(profile.plan_expires_at) > Date.now();
 }
 
-export const resumeAccept = '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-
-export function isSupportedResume(file) {
-  return /\.(pdf|docx)$/i.test(file.name) && file.size > 0 && file.size <= 10 * 1024 * 1024;
-}
-
 export function openBilling() {
   window.dispatchEvent(new Event('careerhub:open-billing'));
 }

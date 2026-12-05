@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, BriefcaseBusiness, Building2, CheckCheck, CreditCard, FileText, LayoutDashboard, LogOut, Search, Settings2, ShieldCheck, Tags, UserRound, Users, X } from 'lucide-react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Bell, BriefcaseBusiness, Building2, CheckCheck, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, Tags, UserRound, Users, X } from 'lucide-react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import LanguageSwitcher from '../components/LanguageSwitcher';
@@ -26,7 +26,6 @@ const adminNavigation = [
 const seekerNavigation = [
   { to: '/seeker/dashboard', key: 'overview', Icon: LayoutDashboard, end: true },
   { to: '/seeker/profile', key: 'profile', Icon: UserRound },
-  { to: '/seeker/cv-builder', key: 'cv', Icon: FileText },
   { to: '/seeker/jobs', key: 'jobs', Icon: Search },
   { to: '/seeker/applications', key: 'applications', Icon: BriefcaseBusiness },
   { to: '/seeker/settings', key: 'settings', Icon: Settings2 },
@@ -201,15 +200,79 @@ export default function DashboardLayout() {
   const isCompany = role === 'company';
   const { notify } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const preferences = useAdminPreferences();
+  const sidebarRef = useRef(null);
+  const menuButtonRef = useRef(null);
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [pendingVerifications, setPendingVerifications] = useState(0);
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(isSeeker || isCompany);
   const [profileError, setProfileError] = useState(false);
-  const [resumeDraft, setResumeDraft] = useState(null);
   const displayName = profile?.name || profile?.company_name || user?.name || user?.username || user?.email || '';
   const imageUrl = profile?.image_url || profile?.logo_url || user?.image_url;
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const onResize = () => {
+      setIsDesktop(query.matches);
+      setMobileSidebarOpen(false);
+    };
+    query.addEventListener('change', onResize);
+    return () => query.removeEventListener('change', onResize);
+  }, []);
+
+  useEffect(() => {
+    setMobileSidebarOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    sidebarRef.current?.querySelector('a')?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMobileSidebarOpen(false);
+        menuButtonRef.current?.focus();
+      }
+      if (event.key === 'Tab') {
+        const linksAndButtons = sidebarRef.current?.querySelectorAll('a, button');
+        if (!linksAndButtons?.length) return;
+        const first = linksAndButtons[0];
+        const last = linksAndButtons[linksAndButtons.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileSidebarOpen]);
+
+  const toggleSidebar = () => {
+    if (isDesktop) setDesktopSidebarOpen((open) => !open);
+    else setMobileSidebarOpen((open) => !open);
+  };
+  const closeMobileSidebar = () => {
+    setMobileSidebarOpen(false);
+    menuButtonRef.current?.focus();
+  };
+  const sidebarVisible = isDesktop ? desktopSidebarOpen : mobileSidebarOpen;
+  const sidebarButtonLabel = sidebarVisible ? t('common.closeNavigation') : t('common.openNavigation');
+  let sidebarPosition = 'translate-x-0';
+  if (isDesktop && !desktopSidebarOpen) sidebarPosition = 'hidden';
+  if (!isDesktop && !mobileSidebarOpen) sidebarPosition = '-translate-x-full rtl:translate-x-full';
 
   const reloadProfile = useCallback(async (signal) => {
     setProfileLoading(true);
@@ -279,7 +342,8 @@ export default function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-[#FAF9F5] lg:flex">
-      <aside className="border-b border-[#E5E2DC] bg-white lg:fixed lg:inset-y-0 lg:start-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-b-0 lg:border-e">
+      {mobileSidebarOpen && <button type="button" className="fixed inset-0 z-40 bg-[#161D19]/50 lg:hidden" onClick={closeMobileSidebar} aria-label={t('common.closeNavigation')} />}
+      <aside id="dashboard-sidebar" ref={sidebarRef} inert={!sidebarVisible} role={mobileSidebarOpen ? 'dialog' : undefined} aria-modal={mobileSidebarOpen ? 'true' : undefined} className={`fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-[#E5E2D9] bg-white transition-transform duration-200 lg:z-30 ${sidebarPosition}`} aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
         <div className="flex items-center gap-3 px-4 py-3 lg:px-6 lg:py-6">
           {isSeeker || isCompany
             ? <ProfileAvatar src={imageUrl} name={displayName} className="h-9 w-9 text-xs" />
@@ -289,15 +353,17 @@ export default function DashboardLayout() {
             <p className="mt-0.5 text-[10px] font-medium tracking-wide text-[#A37E5E]">{t(isSeeker ? 'seeker.workspace' : isCompany ? 'companyOverview.workspace' : 'admin.shell.label')}</p>
           </div>
           {!isSeeker && !isCompany && <ShieldCheck className="ms-auto h-4 w-4 shrink-0 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />}
+          <button type="button" className="ms-auto inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#2B362E] hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] lg:hidden" onClick={closeMobileSidebar} aria-label={t('common.closeNavigation')}><X className="h-5 w-5" aria-hidden="true" /></button>
         </div>
 
-        <nav className="flex gap-2 overflow-x-auto px-4 pb-3 lg:flex-1 lg:flex-col lg:overflow-visible lg:px-4 lg:py-4" aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
+        <nav className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-4" aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
           {(isSeeker ? seekerNavigation : isCompany ? companyNavigation : adminNavigation).map(({ to, key, Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
-              className={({ isActive }) => `inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 lg:w-full ${isActive ? 'bg-[#2B362E] text-white' : 'text-[#1C221E] hover:bg-[#FAF9F5]'}`}
+              onClick={() => setMobileSidebarOpen(false)}
+              className={({ isActive }) => `inline-flex min-h-10 w-full shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 ${isActive ? 'bg-[#2B362E] text-white' : 'text-[#1C221E] hover:bg-[#FAF9F5]'}`}
             >
               <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               {t(isCompany ? `companyOverview.navigation.${key}` : `${isSeeker ? 'seeker' : 'admin'}.navigation.${key}`)}
@@ -308,18 +374,19 @@ export default function DashboardLayout() {
               )}
             </NavLink>
           ))}
-          {isSeeker || isCompany ? <button type="button" className="button-secondary shrink-0 lg:mt-auto lg:w-full" onClick={openBilling}>
+          {isSeeker || isCompany ? <button type="button" className="button-secondary mt-auto w-full shrink-0" onClick={() => { setMobileSidebarOpen(false); openBilling(); }}>
             <CreditCard className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('billing.title')}
-          </button> : <div className="mt-auto hidden border-t border-[#E5E2DC] pt-4 lg:block">
+          </button> : <div className="mt-auto border-t border-[#E5E2DC] pt-4">
             <p className="px-3 text-[10px] leading-relaxed text-[#1C221E]/60">{t('admin.shell.sidebarNote')}</p>
           </div>}
         </nav>
       </aside>
 
-      <div className="min-w-0 flex-1 lg:ms-64">
+      <div className={`min-w-0 flex-1 ${isDesktop && desktopSidebarOpen ? 'lg:ms-64' : ''}`}>
         <header className="sticky top-0 z-20 border-b border-[#E5E2DC] bg-white/95 backdrop-blur">
           <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
+              <button ref={menuButtonRef} type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E5E2D9] bg-white text-[#2B362E] hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={toggleSidebar} aria-label={sidebarButtonLabel} aria-expanded={sidebarVisible} aria-controls="dashboard-sidebar"><Menu className="h-5 w-5" aria-hidden="true" /></button>
               {(isSeeker || isCompany) && <ProfileAvatar src={imageUrl} name={displayName} className="h-8 w-8 text-xs" />}
               <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-[#2B362E]" dir="auto">{displayName}</p>
@@ -342,7 +409,7 @@ export default function DashboardLayout() {
         </header>
 
         <main id="main-content" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8" aria-live="polite">
-          <Outlet context={{ profile, setProfile, profileLoading, profileError, reloadProfile, resumeDraft, setResumeDraft }} />
+          <Outlet context={{ profile, setProfile, profileLoading, profileError, reloadProfile }} />
         </main>
       </div>
     </div>

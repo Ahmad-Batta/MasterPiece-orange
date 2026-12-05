@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, BriefcaseBusiness, GraduationCap, Languages, Plus, Trash2, UserRound } from 'lucide-react';
+import { BriefcaseBusiness, GraduationCap, Languages, Plus, Trash2, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
@@ -46,6 +46,7 @@ function formFromProfile(profile) {
 export default function SeekerManualCvPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, updateCurrentUser } = useAuth();
   const { notify } = useToast();
   const { profile, profileLoading, profileError, reloadProfile, setProfile } = useOutletContext();
@@ -53,19 +54,26 @@ export default function SeekerManualCvPage() {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(() => Math.min(5, Math.max(1, Number(searchParams.get('step')) || 1)));
   const [categories, setCategories] = useState([]);
+  const [categoryError, setCategoryError] = useState(false);
+  const [categoryAttempt, setCategoryAttempt] = useState(0);
   const [photo, setPhoto] = useState(null);
   const [photoError, setPhotoError] = useState('');
   const [photoPreview, setPhotoPreview] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
+    setCategoryError(false);
     api.get('/categories', { signal: controller.signal })
-      .then((response) => setCategories(getApiItems(getApiData(response))))
-      .catch(() => {});
+      .then((response) => {
+        const items = getApiItems(getApiData(response));
+        setCategories(items);
+        if (!items.length) setCategoryError(true);
+      })
+      .catch(() => { if (!controller.signal.aborted) setCategoryError(true); });
     return () => controller.abort();
-  }, []);
+  }, [categoryAttempt]);
 
   useEffect(() => {
     if (profile && !form) setForm(formFromProfile(profile));
@@ -109,6 +117,7 @@ export default function SeekerManualCvPage() {
     if (step === 2 && !/^\S+@\S+\.\S+$/.test(form.email.trim())) problems.email = t('validation.email');
     if (step === 2 && [form.city.trim(), form.country.trim()].filter(Boolean).join(', ').length > 100) problems.country = t('seeker.manualCv.locationError');
     if (step === 3) {
+      if (!form.category_id) problems.category_id = t('seeker.manualCv.categoryRequired');
       form.experience.forEach((row, index) => {
         if (Object.values(row).some((value) => value.trim()) && !row.title.trim()) problems[`experience.${index}.title`] = t('validation.required');
       });
@@ -148,6 +157,7 @@ export default function SeekerManualCvPage() {
     const problems = {};
     if (nameParts.length < 2) problems.fullName = t('seeker.manualCv.nameError');
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) problems.email = t('validation.email');
+    if (!form.category_id) problems.category_id = t('seeker.manualCv.categoryRequired');
     const city = [form.city.trim(), form.country.trim()].filter(Boolean).join(', ');
     if (city.length > 100) problems.country = t('seeker.manualCv.locationError');
     form.experience.forEach((row, index) => {
@@ -156,7 +166,14 @@ export default function SeekerManualCvPage() {
     form.projects.forEach((row, index) => {
       if (row.description.trim() && !row.title.trim()) problems[`projects.${index}.title`] = t('validation.required');
     });
-    if (Object.keys(problems).length) { setErrors(problems); setMessage(t('seeker.manualCv.checkFields')); return; }
+    if (Object.keys(problems).length) {
+      setErrors(problems);
+      setMessage(t('seeker.manualCv.checkFields'));
+      if (problems.fullName) setStep(1);
+      else if (problems.email || problems.country) setStep(2);
+      else setStep(3);
+      return;
+    }
 
     const technical = splitItems(form.technical);
     const soft = splitItems(form.soft);
@@ -217,9 +234,9 @@ export default function SeekerManualCvPage() {
         setProfile(withImage);
         updateCurrentUser({ ...user, name: updated.name, email: updated.email, image_url: withImage.image_url });
       }
-      try { localStorage.setItem(`careerhub:seeker-onboarding:${user.id}`, 'seen'); } catch { /* CV still saved. */ }
+      try { localStorage.setItem(`careerhub:seeker-onboarding:${user.id}`, 'seen'); } catch { /* Profile still saved. */ }
       notify(t('seeker.manualCv.saved'));
-      navigate('/seeker/cv-builder?mode=editor');
+      navigate('/seeker/dashboard', { replace: true });
     } catch (error) {
       const validation = getValidationErrors(error, {
         normalizeField: (field) => field === 'first_name' || field === 'last_name' ? 'fullName' : field,
@@ -252,7 +269,6 @@ export default function SeekerManualCvPage() {
 
   return <div className="mx-auto max-w-4xl min-w-0 space-y-6">
     <header className="space-y-2">
-      <Link to="/seeker/onboarding" className="inline-flex h-10 items-center gap-2 rounded-lg text-sm font-medium text-[#2B362E] focus-visible:ring-2 focus-visible:ring-[#A37E5E]"><ArrowLeft className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} />{t('seeker.manualCv.back')}</Link>
       <h1 className="section-title">{t('seeker.manualCv.title')}</h1>
       <p className="max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.manualCv.stepOf', { step })} · {t(`seeker.manualCv.steps.${step}`)}</p>
     </header>
@@ -295,10 +311,12 @@ export default function SeekerManualCvPage() {
           {field('major', { maxLength: 100 })}
           <div className="sm:col-span-2">
             <label htmlFor="manual-category" className="mb-2 block text-sm font-semibold text-[#2B362E]">{t('seeker.manualCv.fields.category_id')}</label>
-            <select id="manual-category" className="control-input" value={form.category_id} onChange={(event) => change('category_id', event.target.value)}>
-              <option value="">{t('seeker.manualCv.categoryOptional')}</option>
+            <select id="manual-category" className="control-input" value={form.category_id} onChange={(event) => change('category_id', event.target.value)} required aria-invalid={Boolean(errors.category_id)} aria-describedby={errors.category_id ? 'manual-category-error' : undefined}>
+              <option value="">{t('seeker.manualCv.categoryPlaceholder')}</option>
               {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
             </select>
+            {errors.category_id && <p id="manual-category-error" role="alert" className="mt-1 text-xs text-[#B91C1C]">{errors.category_id}</p>}
+            {categoryError && <div className="mt-2 flex flex-wrap items-center gap-2"><p role="status" className="text-xs text-[#1C221E]/75">{t('seeker.manualCv.categoriesUnavailable')}</p><Button variant="secondary" onClick={() => setCategoryAttempt((attempt) => attempt + 1)}>{t('seeker.retry')}</Button></div>}
           </div>
         </div>
       </fieldset>
@@ -362,7 +380,7 @@ export default function SeekerManualCvPage() {
     </form>
     <div className="flex flex-wrap justify-between gap-3">
       {step > 1 ? <Button type="button" variant="secondary" onClick={() => { setMessage(''); setStep(step - 1); }}>{t('seeker.manualCv.previous')}</Button> : <span />}
-      {step < 5 ? <Button type="button" onClick={nextStep}>{t('seeker.manualCv.next')}</Button> : <Button type="button" loading={saving} onClick={save}>{t('seeker.manualCv.saveAndReview')}</Button>}
+      {step < 5 ? <Button type="button" onClick={nextStep}>{t('seeker.manualCv.next')}</Button> : <Button type="button" loading={saving} onClick={save}>{t('seeker.manualCv.saveAndContinue')}</Button>}
     </div>
   </div>;
 }
