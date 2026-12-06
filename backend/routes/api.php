@@ -2,12 +2,14 @@
 
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\EmailOtpController;
 use App\Http\Controllers\Api\CandidateController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PlatformSettingsController;
+use App\Http\Middleware\EnsureEmailVerified;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->name('api.login');
@@ -23,6 +25,10 @@ Route::get('/payments/demo-checkout/{paymentId}', [PaymentController::class, 'de
     ->middleware('signed')->name('api.payments.demo.checkout');
 
 Route::middleware('auth:sanctum')->group(function (): void {
+    Route::middleware('role:seeker,company')->prefix('auth/email-otp')->group(function (): void {
+        Route::post('/send', [EmailOtpController::class, 'send'])->name('api.auth.email-otp.send');
+        Route::post('/verify', [EmailOtpController::class, 'verify'])->name('api.auth.email-otp.verify');
+    });
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
     Route::put('/me/account', [AuthController::class, 'updateAccount'])->name('api.me.account.update');
@@ -30,15 +36,15 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('api.notifications.index');
     Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('api.notifications.read-all');
     Route::patch('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('api.notifications.read');
-    Route::get('/jobs/{id}/skill-gap', [JobController::class, 'skillGap'])->middleware('role:seeker')->name('api.jobs.skill-gap');
+    Route::get('/jobs/{id}/skill-gap', [JobController::class, 'skillGap'])->middleware(['role:seeker', EnsureEmailVerified::class])->name('api.jobs.skill-gap');
 
-    Route::middleware('role:seeker,company')->group(function (): void {
+    Route::middleware(['role:seeker,company', EnsureEmailVerified::class])->group(function (): void {
         Route::post('/payments/checkout', [PaymentController::class, 'checkout'])->name('api.payments.checkout');
         Route::get('/payments/history', [PaymentController::class, 'history'])->name('api.payments.history');
         Route::post('/payments/demo-confirm/{paymentId}', [PaymentController::class, 'confirmDemo'])->name('api.payments.demo.confirm');
     });
 
-    Route::middleware('role:seeker')->group(function (): void {
+    Route::middleware(['role:seeker', EnsureEmailVerified::class])->group(function (): void {
         Route::post('/jobs/{id}/apply', [JobController::class, 'apply']);
 
         Route::prefix('seeker')->group(function (): void {
@@ -58,7 +64,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         });
     });
 
-    Route::middleware('role:company')->prefix('company')->group(function (): void {
+    Route::middleware(['role:company', EnsureEmailVerified::class])->prefix('company')->group(function (): void {
         Route::get('/stats', [CompanyController::class, 'stats'])->name('api.company.stats');
         Route::get('/profile', [CompanyController::class, 'profile']);
         Route::put('/profile', [CompanyController::class, 'updateProfile']);

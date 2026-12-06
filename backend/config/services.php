@@ -58,4 +58,9 @@ return [
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
+    'email_otp' => [
+        'enforce' => (bool) env('EMAIL_OTP_ENFORCE', true),
+        'enforce_from' => env('EMAIL_OTP_ENFORCE_FROM', '2026-12-06 00:00:00'),
+    ],
+
 ];

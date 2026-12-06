@@ -6,7 +6,7 @@ export default function FormField({ as: Control = 'input', label, error, classNa
   const errorId = `${inputId}-error`;
 
   return (
-    <div className={className}>
+    <div className={`min-w-0 ${className}`}>
       <label htmlFor={inputId} className="mb-2 block text-sm font-semibold text-[#2B362E]">{label}</label>
       <Control
         {...inputProps}

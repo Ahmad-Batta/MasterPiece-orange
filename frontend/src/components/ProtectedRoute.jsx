@@ -21,6 +21,9 @@ export default function ProtectedRoute({ role, children }) {
 
   if (isLoading) return <AuthSkeleton />;
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  if (session.role !== role) return <Navigate to={dashboardPath(session.role)} replace />;
+  if (role && session.role !== role) return <Navigate to={dashboardPath(session.role)} replace />;
+  if (session.user?.email_verified === false && location.pathname !== '/verify-email') {
+    return <Navigate to="/verify-email" replace state={{ next: location.pathname + location.search }} />;
+  }
   return children;
 }

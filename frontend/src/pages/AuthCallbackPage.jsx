@@ -33,6 +33,16 @@ export default function AuthCallbackPage() {
             }
           } catch { /* Keep the normal dashboard route if the profile is unavailable. */ }
         }
+        if (session.role === 'company') {
+          try {
+            const profile = getApiData(await api.get('/company/profile'));
+            const key = `careerhub:company-onboarding:${profile.id}`;
+            if (Number(profile.profile_score || 0) < 40 && !localStorage.getItem(key)) {
+              navigate('/company/onboarding', { replace: true });
+              return;
+            }
+          } catch { /* Keep the normal dashboard route if the profile is unavailable. */ }
+        }
         navigate(dashboardPath(session.role), { replace: true });
       })
       .catch(() => setHasError(true));

@@ -18,6 +18,7 @@ const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const EmailOtpPage = lazy(() => import('./pages/EmailOtpPage'));
 const SeekerOverviewPage = lazy(() => import('./pages/SeekerOverviewPage'));
 const SeekerProfilePage = lazy(() => import('./pages/SeekerProfilePage'));
 const SeekerJobsPage = lazy(() => import('./pages/SeekerJobsPage'));
@@ -29,6 +30,7 @@ const CompanyProfilePage = lazy(() => import('./pages/CompanyProfilePage'));
 const CompanyApplicantsPage = lazy(() => import('./pages/CompanyApplicantsPage'));
 const CompanySettingsPage = lazy(() => import('./pages/CompanySettingsPage'));
 const CompanyOverviewPage = lazy(() => import('./pages/CompanyOverviewPage'));
+const CompanyOnboardingPage = lazy(() => import('./pages/CompanyOnboardingPage'));
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import DashboardLayout from './layouts/DashboardLayout';
@@ -65,6 +67,7 @@ function ApplicationRoutes() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/verify-email" element={<ProtectedRoute><EmailOtpPage /></ProtectedRoute>} />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/seeker" element={<ProtectedRoute role="seeker"><DashboardLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="dashboard" replace />} />
@@ -78,6 +81,7 @@ function ApplicationRoutes() {
         <Route path="/company" element={<ProtectedRoute role="company"><DashboardLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<CompanyOverviewPage />} />
+          <Route path="onboarding" element={<CompanyOnboardingPage />} />
           <Route path="jobs" element={<CompanyJobsPage />} />
           <Route path="profile" element={<CompanyProfilePage />} />
           <Route path="applicants" element={<CompanyApplicantsPage />} />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, BriefcaseBusiness, CalendarCheck2, CheckCircle2, FileText, MapPin, Quote, Search, SlidersHorizontal, Sparkles, Target } from 'lucide-react';
+import { ArrowUpRight, BriefcaseBusiness, Building2, CalendarCheck2, CheckCircle2, MapPin, Quote, Search, SlidersHorizontal, Sparkles, Target, UserRound, UsersRound } from 'lucide-react';
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -34,10 +34,17 @@ const partnerOrganizations = [
 ];
 
 const workflowSteps = [
-  { number: '01', title: 'workflow.stepOneTitle', body: 'workflow.stepOneBody', Icon: FileText },
+  { number: '01', title: 'workflow.stepOneTitle', body: 'workflow.stepOneBody', Icon: UserRound },
   { number: '02', title: 'workflow.stepTwoTitle', body: 'workflow.stepTwoBody', Icon: Sparkles },
   { number: '03', title: 'workflow.stepThreeTitle', body: 'workflow.stepThreeBody', Icon: Target },
   { number: '04', title: 'workflow.stepFourTitle', body: 'workflow.stepFourBody', Icon: CalendarCheck2 },
+];
+
+const companySteps = [
+  { number: '01', title: 'companyJourney.stepOneTitle', body: 'companyJourney.stepOneBody', Icon: Building2 },
+  { number: '02', title: 'companyJourney.stepTwoTitle', body: 'companyJourney.stepTwoBody', Icon: MapPin },
+  { number: '03', title: 'companyJourney.stepThreeTitle', body: 'companyJourney.stepThreeBody', Icon: BriefcaseBusiness },
+  { number: '04', title: 'companyJourney.stepFourTitle', body: 'companyJourney.stepFourBody', Icon: UsersRound },
 ];
 
 const impactMetrics = [
@@ -331,7 +338,7 @@ export default function LandingPage() {
       currency: 'USD',
       duration: null,
       features: pricingRole === 'seeker'
-        ? ['seekerFreeCv', 'seekerResumeBuilder', 'seekerLimitedAi', 'seekerVerifiedJobs']
+        ? ['seekerProfileSetup', 'seekerSkillsExperience', 'seekerLimitedAi', 'seekerVerifiedJobs']
         : ['companyVerifiedProfile', 'companyActiveListings', 'companyApplicantTracking'],
       highlighted: false,
     },
@@ -459,6 +466,32 @@ export default function LandingPage() {
                 <p className="mt-5 text-sm leading-relaxed text-[#1C221E]/75">{t(body)}</p>
               </article>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="companies" className="scroll-mt-24 bg-white py-12 sm:py-16" aria-labelledby="companies-title">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="gsap-reveal mb-8 flex min-w-0 flex-col gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0 max-w-2xl">
+              <p className="mb-3 text-xs font-semibold tracking-wide text-[#A37E5E]">{t('companyJourney.eyebrow')}</p>
+              <h2 id="companies-title" className="section-title">{t('companyJourney.title')}</h2>
+              <p className="mt-4 max-w-prose text-sm leading-relaxed text-[#1C221E] sm:text-base">{t('companyJourney.body')}</p>
+            </div>
+            {(!session || session.role === 'company') && <Link to={session ? '/company/onboarding' : '/register?role=company'} className="inline-flex h-10 w-fit shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[#2B362E] px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2">
+              {t(session ? 'companyJourney.continue' : 'companyJourney.cta')}
+              <ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
+            </Link>}
+          </div>
+          <div className="grid min-w-0 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {companySteps.map(({ number, title, body, Icon }) => <article key={number} className="gsap-reveal flex min-w-0 flex-col rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6 shadow-sm">
+              <div className="flex items-center justify-between gap-4">
+                <span className="tabular-nums text-sm font-semibold text-[#2B362E]">{number} <span className="text-[#A37E5E]">/ 04</span></span>
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2B362E]/10 text-[#2B362E]"><Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" /></span>
+              </div>
+              <h3 className="mt-6 text-base font-semibold leading-relaxed text-[#2B362E]">{t(title)}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-[#1C221E]/75">{t(body)}</p>
+            </article>)}
           </div>
         </div>
       </section>

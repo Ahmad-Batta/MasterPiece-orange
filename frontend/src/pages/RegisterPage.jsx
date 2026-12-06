@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
 import GoogleAuthLink from '../components/GoogleAuthLink';
+import PasswordStrength from '../components/PasswordStrength';
 import AuthVisualPanel from '../components/AuthVisualPanel';
 import { dashboardPath, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -69,7 +70,8 @@ export default function RegisterPage() {
     try {
       const nextSession = await register({ ...values, name: values.name.trim(), role });
       notify(t('auth.registerSuccess'));
-      navigate(nextSession.role === 'seeker' ? '/seeker/onboarding' : dashboardPath(nextSession.role), { replace: true });
+      const next = nextSession.role === 'seeker' ? '/seeker/onboarding' : '/company/onboarding';
+      navigate(nextSession.user?.email_verified === false ? '/verify-email' : next, { replace: true, state: { next } });
     } catch (error) {
       if (error.response?.status === 422) {
         setErrors(getValidationErrors(error, { messageForField: () => t('auth.reviewFields') }));
@@ -106,9 +108,10 @@ export default function RegisterPage() {
             </fieldset>
 
             <form className="flex flex-col space-y-3.5" onSubmit={submit} noValidate>
-              <FormField label={t('auth.name')} name="name" type="text" autoComplete="name" placeholder={t('auth.namePlaceholder')} value={values.name} onChange={update('name')} error={errors.name} required />
+              <FormField label={t(role === 'company' ? 'companyOnboarding.fields.company_name' : 'auth.name')} name="name" type="text" autoComplete={role === 'company' ? 'organization' : 'name'} placeholder={t('auth.namePlaceholder')} value={values.name} onChange={update('name')} error={errors.name} required />
               <FormField label={t('auth.email')} name="email" type="email" autoComplete="email" placeholder={t('auth.emailPlaceholder')} value={values.email} onChange={update('email')} error={errors.email} required />
               <FormField label={t('auth.password')} name="password" type="password" autoComplete="new-password" placeholder={t('auth.passwordPlaceholder')} value={values.password} onChange={update('password')} error={errors.password} required />
+              <PasswordStrength value={values.password} />
               <FormField label={t('auth.confirmPassword')} name="password_confirmation" type="password" autoComplete="new-password" placeholder={t('auth.confirmPasswordPlaceholder')} value={values.password_confirmation} onChange={update('password_confirmation')} error={errors.password_confirmation} required />
               <AnimatePresence initial={false}>{message && <motion.p key="register-alert" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4 text-sm leading-relaxed text-[#1C221E]" role="alert">{message}</motion.p>}</AnimatePresence>
               <Button type="submit" loading={submitting} className="w-full">{t('auth.registerSubmit')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></Button>

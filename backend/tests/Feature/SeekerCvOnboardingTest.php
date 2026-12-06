@@ -97,11 +97,14 @@ class SeekerCvOnboardingTest extends TestCase
         $seeker = $this->seeker();
         Sanctum::actingAs($seeker, ['role:seeker']);
 
+        $this->postJson('/api/seeker/cv/generate', ['phone' => '+962 790000000'])
+            ->assertUnprocessable()->assertJsonValidationErrors('phone');
+
         $response = $this->postJson('/api/seeker/cv/generate', [
             'full_name' => 'Maya CV',
             'email' => 'maya.cv@example.com',
             'bio' => 'Computer science graduate and backend developer.',
-            'phone' => '+962 790000000',
+            'phone' => '0790000000',
             'city' => 'Amman, Jordan',
             'linkedin_url' => 'https://linkedin.com/in/maya-nasser',
             'github_url' => 'https://github.com/maya-nasser',

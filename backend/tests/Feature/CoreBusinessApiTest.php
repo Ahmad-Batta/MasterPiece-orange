@@ -201,6 +201,53 @@ class CoreBusinessApiTest extends TestCase
         $this->assertDatabaseMissing('job_posts', ['post_id' => $postId]);
     }
 
+    public function test_company_master_profile_round_trips_without_losing_existing_culture(): void
+    {
+        $company = $this->makeCompany();
+        $company->update(['culture' => 'Mentoring across disciplines.']);
+        Sanctum::actingAs($company, ['role:company']);
+
+        $this->putJson('/api/company/profile', [
+            'location' => 'Amman, Jordan',
+            'master_profile' => [
+                'username' => 'recruiting-team',
+                'phone_country_code' => '+962',
+                'phone_number' => '0790000000',
+                'headquarters_city' => 'Amman',
+                'headquarters_country' => 'Jordan',
+                'founded_date' => '2015-06-01',
+                'founded_year' => 2015,
+                'company_size' => '11-50',
+                'business_model' => 'b2b',
+                'workflow' => 'project',
+                'work_mode' => 'hybrid',
+                'tools' => ['AutoCAD', 'Site surveys'],
+                'benefits' => ['Mentoring'],
+            ],
+        ])->assertOk()->assertJsonPath('data.culture', 'Mentoring across disciplines.')
+            ->assertJsonPath('data.master_profile.tools.0', 'AutoCAD');
+
+        $this->putJson('/api/company/profile', ['master_profile' => ['work_mode' => 'remote']])
+            ->assertOk()->assertJsonPath('data.master_profile.work_mode', 'remote')
+            ->assertJsonPath('data.master_profile.username', 'recruiting-team')
+            ->assertJsonPath('data.culture', 'Mentoring across disciplines.');
+        $this->getJson('/api/company/profile')->assertOk()
+            ->assertJsonPath('data.master_profile.benefits.0', 'Mentoring');
+
+        $this->putJson('/api/company/profile', ['culture' => 'Flexible teams in every field.'])
+            ->assertOk()->assertJsonPath('data.culture', 'Flexible teams in every field.')
+            ->assertJsonPath('data.master_profile.work_mode', 'remote');
+
+        $this->putJson('/api/company/profile', ['master_profile' => ['company_size' => 'unknown']])
+            ->assertUnprocessable()->assertJsonValidationErrors('master_profile.company_size');
+        $this->putJson('/api/company/profile', ['master_profile' => ['phone_number' => '790000000']])
+            ->assertUnprocessable()->assertJsonValidationErrors('master_profile.phone_number');
+        $this->putJson('/api/company/profile', ['master_profile' => ['phone_number' => '1234567890']])
+            ->assertOk()->assertJsonPath('data.master_profile.phone_number', '1234567890');
+        $this->putJson('/api/company/profile', ['master_profile' => ['founded_date' => '2099-01-01']])
+            ->assertUnprocessable()->assertJsonValidationErrors('master_profile.founded_date');
+    }
+
     public function test_job_discovery_application_and_groq_report_are_persisted(): void
     {
         $category = Category::query()->create(['category_name' => 'Information Technology']);

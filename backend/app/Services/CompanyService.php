@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\CompanyMasterProfile;
 use App\Models\Application;
 use App\Models\Company;
 use App\Models\JobPost;
@@ -117,6 +118,24 @@ class CompanyService
             unset($input['about']);
         }
 
+        if (array_key_exists('master_profile', $input) || array_key_exists('culture', $input)) {
+            $stored = CompanyMasterProfile::read($company->culture);
+            if (array_key_exists('master_profile', $input)) {
+                $details = $input['master_profile'];
+                if (array_key_exists('founded_date', $details)) {
+                    $details['founded_year'] = $details['founded_date'] ? (int) substr($details['founded_date'], 0, 4) : null;
+                } elseif (array_key_exists('founded_year', $details)) {
+                    $details['founded_date'] = $details['founded_year'] ? $details['founded_year'].'-01-01' : null;
+                }
+                $stored['master_profile'] = array_replace($stored['master_profile'], $details);
+                unset($input['master_profile']);
+            }
+            if (array_key_exists('culture', $input)) {
+                $stored['culture'] = $input['culture'] ?? '';
+            }
+            $input['culture'] = CompanyMasterProfile::encode($stored);
+        }
+
         $company->fill($input);
         $company->profile_score = $this->profileScore($company);
         $company->save();
@@ -138,7 +157,8 @@ class CompanyService
 
         $score = 0;
         foreach ($fields as $field => $weight) {
-            if (filled($company->getAttribute($field))) {
+            $value = $field === 'culture' ? CompanyMasterProfile::read($company->culture)['culture'] : $company->getAttribute($field);
+            if (filled($value)) {
                 $score += $weight;
             }
         }

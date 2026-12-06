@@ -13,6 +13,7 @@ use App\Http\Resources\JobPostResource;
 use App\Services\AIAnalysisEngine;
 use App\Services\AIInsightsService;
 use App\Services\CompanyService;
+use App\Services\EmailOtpService;
 use App\Services\JobService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -37,7 +38,11 @@ class CompanyController extends Controller
 
     public function updateProfile(UpdateCompanyProfileRequest $request): JsonResponse
     {
+        $previousEmail = $request->user()->email;
         $company = $this->companyService->updateProfile($request->user(), $request->validated());
+        if (strcasecmp((string) $previousEmail, (string) $company->email) !== 0) {
+            app(EmailOtpService::class)->markPending($company);
+        }
 
         return ApiResponse::success((new CompanyResource($company))->resolve(), 'Company profile updated successfully.');
     }

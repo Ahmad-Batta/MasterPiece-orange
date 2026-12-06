@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Building2, ShieldCheck } from 'lucide-react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import Button from '../components/Button';
@@ -11,6 +11,7 @@ import ProfileAvatar from '../components/ProfileAvatar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData } from '../utils/apiResponse';
+import { industries } from '../utils/profileOptions';
 
 const uploads = {
   logo: { endpoint: '/company/logo', field: 'image', accept: '.jpg,.jpeg,.png,.webp', maxMb: 2 },
@@ -69,6 +70,7 @@ export default function CompanyProfilePage() {
   const { t } = useTranslation();
   const { updateProfileImage } = useAuth();
   const { profile, setProfile, profileLoading, profileError, reloadProfile } = useOutletContext();
+  const industryOption = industries.find(([value]) => value === profile?.industry);
 
   return (
     <section className="space-y-8">
@@ -89,6 +91,31 @@ export default function CompanyProfilePage() {
           <Button className="mt-4" onClick={() => reloadProfile()}>{t('seeker.retry')}</Button>
         </div>
       ) : (
+        <div className="space-y-6">
+        <section className="surface-card min-w-0 space-y-4">
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0"><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOnboarding.title')}</h2><p className="mt-1 text-sm text-[#1C221E]/70">{t('companyOnboarding.profileSummary')}</p></div>
+            <Link to="/company/onboarding" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#2B362E] px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A37E5E]">{t('companyOnboarding.editProfile')}</Link>
+          </div>
+          <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2">
+            {[
+              ['username', profile.master_profile?.username],
+              ['phone_number', [profile.master_profile?.phone_country_code, profile.master_profile?.phone_number].filter(Boolean).join(' ')],
+              ['industry', industryOption ? t(`companyOnboarding.industries.${industryOption[1]}`) : profile.industry],
+              ['headquarters_city', [profile.master_profile?.headquarters_city, profile.master_profile?.headquarters_country ? t(`seeker.manualCv.countries.${profile.master_profile.headquarters_country}`, { defaultValue: profile.master_profile.headquarters_country }) : ''].filter(Boolean).join(', ')],
+              ['website', profile.website],
+              ['linkedin_url', profile.master_profile?.linkedin_url],
+              ['founded_date', profile.master_profile?.founded_date || profile.master_profile?.founded_year],
+              ['company_size', profile.master_profile?.company_size ? t(`companyOnboarding.options.company_size.${profile.master_profile.company_size}`) : ''],
+              ['business_model', profile.master_profile?.business_model ? t(`companyOnboarding.options.business_model.${profile.master_profile.business_model}`) : ''],
+              ['workflow', profile.master_profile?.workflow ? t(`companyOnboarding.options.workflow.${profile.master_profile.workflow}`) : ''],
+              ['work_mode', profile.master_profile?.work_mode ? t(`companyOnboarding.options.work_mode.${profile.master_profile.work_mode}`) : ''],
+              ['tools', profile.master_profile?.tools?.join(' · ')],
+              ['benefits', profile.master_profile?.benefits?.join(' · ')],
+              ['about', profile.about],
+            ].filter(([, value]) => value).map(([key, value]) => <div key={key} className="min-w-0"><dt className="font-semibold text-[#2B362E]">{t(`companyOnboarding.fields.${key}`)}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]/75" dir="auto">{value}</dd></div>)}
+          </dl>
+        </section>
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <section className="surface-card min-w-0 space-y-4">
             <div className="flex items-center gap-4">
@@ -127,6 +154,7 @@ export default function CompanyProfilePage() {
               }));
             }} />
           </section>
+        </div>
         </div>
       )}
     </section>

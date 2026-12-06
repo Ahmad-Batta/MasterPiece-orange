@@ -17,6 +17,7 @@ use App\Models\MatchingJob;
 use App\Models\Seeker;
 use App\Services\AIInsightsService;
 use App\Services\CandidateService;
+use App\Services\EmailOtpService;
 use App\Services\SavedJobService;
 use App\Services\SeekerCvService;
 use App\Support\ApiResponse;
@@ -45,7 +46,11 @@ class CandidateController extends Controller
 
     public function updateProfile(UpdateSeekerProfileRequest $request): JsonResponse
     {
+        $previousEmail = $request->user()->email;
         $seeker = $this->candidateService->updateProfile($request->user(), $request->validated());
+        if (strcasecmp((string) $previousEmail, (string) $seeker->email) !== 0) {
+            app(EmailOtpService::class)->markPending($seeker);
+        }
 
         return ApiResponse::success((new SeekerResource($seeker))->resolve(), 'Profile updated successfully.');
     }

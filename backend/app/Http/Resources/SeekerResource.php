@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\EmailOtpService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,6 +16,7 @@ class SeekerResource extends JsonResource
             'last_name' => $this->{'last name'},
             'name' => trim($this->{'first name'}.' '.$this->{'last name'}),
             'email' => $this->email,
+            'email_verified' => app(EmailOtpService::class)->isVerified($this->resource),
             'headline' => $this->headline,
             'bio' => $this->biography,
             'biography' => $this->biography,

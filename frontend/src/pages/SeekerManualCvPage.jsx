@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { getValidationErrors } from '../utils/validationErrors';
+import { countries, isTenDigitPhone, splitLocation } from '../utils/profileOptions';
 
 const emptyExperience = () => ({ title: '', organization: '', start_date: '', end_date: '', responsibilities: '' });
 const emptyEducation = () => ({ degree: '', institution: '', start_date: '', end_date: '' });
@@ -43,13 +44,13 @@ const dateInputValue = (value) => {
 };
 
 function formFromProfile(profile) {
-  const [city = '', ...countryParts] = String(profile.city || profile.location || '').split(', ');
+  const { city, country } = splitLocation(profile.city || profile.location);
   const groups = Array.isArray(profile.skills_grouped) ? profile.skills_grouped : [];
   const technical = groups.filter((group) => group.category !== 'Soft Skills').flatMap((group) => group.items || []);
   const soft = groups.filter((group) => group.category === 'Soft Skills').flatMap((group) => group.items || []);
   return {
     fullName: profile.name || [profile.first_name, profile.last_name].filter(Boolean).join(' '),
-    email: profile.email || '', phone: profile.phone || '', city, country: countryParts.join(', '),
+    email: profile.email || '', phone: profile.phone || '', city, country,
     linkedin_url: profile.linkedin_url || '', github_url: profile.github_url || '', portfolio_url: profile.portfolio_url || '', bio: profile.bio || '',
     headline: profile.headline || '', major: profile.major || '', category_id: profile.category_id || '',
     projects: (profile.projects || []).map((item) => ({ title: item.title || '', description: item.description || (item.bullets || []).join('\n') })),
@@ -140,6 +141,7 @@ export default function SeekerManualCvPage() {
     const problems = {};
     if (step === 1 && form.fullName.trim().split(/\s+/).length < 2) problems.fullName = t('seeker.manualCv.nameError');
     if (step === 2 && !/^\S+@\S+\.\S+$/.test(form.email.trim())) problems.email = t('validation.email');
+    if (step === 2 && form.phone.trim() && !isTenDigitPhone(form.phone.trim())) problems.phone = t('validation.tenDigitPhone');
     if (step === 2 && [form.city.trim(), form.country.trim()].filter(Boolean).join(', ').length > 100) problems.country = t('seeker.manualCv.locationError');
     if (step === 3) {
       if (!form.category_id) problems.category_id = t('seeker.manualCv.categoryRequired');
@@ -186,6 +188,7 @@ export default function SeekerManualCvPage() {
     const problems = {};
     if (nameParts.length < 2) problems.fullName = t('seeker.manualCv.nameError');
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) problems.email = t('validation.email');
+    if (form.phone.trim() && !isTenDigitPhone(form.phone.trim())) problems.phone = t('validation.tenDigitPhone');
     if (!form.category_id) problems.category_id = t('seeker.manualCv.categoryRequired');
     const city = [form.city.trim(), form.country.trim()].filter(Boolean).join(', ');
     if (city.length > 100) problems.country = t('seeker.manualCv.locationError');
@@ -203,7 +206,7 @@ export default function SeekerManualCvPage() {
       setErrors(problems);
       setMessage(t('seeker.manualCv.checkFields'));
       if (problems.fullName) setStep(1);
-      else if (problems.email || problems.country) setStep(2);
+      else if (problems.email || problems.phone || problems.country) setStep(2);
       else setStep(3);
       return;
     }
@@ -240,8 +243,9 @@ export default function SeekerManualCvPage() {
     try {
       const first_name = nameParts[0];
       const last_name = nameParts.slice(1).join(' ');
+      const changingEmail = form.email.trim().toLowerCase() !== user.email.toLowerCase();
       const profileValues = {
-        first_name, last_name, email: form.email.trim(), phone: form.phone.trim(), city,
+        first_name, last_name, email: changingEmail ? user.email : form.email.trim(), phone: form.phone.trim(), city,
         headline: form.headline.trim() || null, major: form.major.trim() || null,
         linkedin_url: form.linkedin_url.trim() || null, github_url: form.github_url.trim() || null,
         portfolio_url: form.portfolio_url.trim() || null,
@@ -251,8 +255,7 @@ export default function SeekerManualCvPage() {
       const profileResponse = await api.put('/seeker/profile', profileValues);
       const updated = getApiData(profileResponse);
       setProfile(updated);
-      updateCurrentUser({ ...user, name: updated.name, email: updated.email });
-
+      updateCurrentUser({ ...user, name: updated.name, email: updated.email, email_verified: updated.email_verified });
       const cvResponse = await api.post('/seeker/cv/generate', {
         bio: form.bio.trim(), phone: form.phone.trim(), city, linkedin_url: form.linkedin_url.trim(),
         github_url: form.github_url.trim(), portfolio_url: form.portfolio_url.trim(),
@@ -265,7 +268,15 @@ export default function SeekerManualCvPage() {
         const imageResponse = await api.post('/seeker/image', body);
         const withImage = getApiData(imageResponse);
         setProfile(withImage);
-        updateCurrentUser({ ...user, name: updated.name, email: updated.email, image_url: withImage.image_url });
+        updateCurrentUser({ ...user, name: updated.name, email: updated.email, email_verified: updated.email_verified, image_url: withImage.image_url });
+      }
+      if (changingEmail) {
+        const accountResponse = await api.put('/me/account', { name: updated.name, email: form.email.trim() });
+        const account = getApiData(accountResponse).user;
+        updateCurrentUser({ ...user, ...account });
+        try { localStorage.setItem(`careerhub:seeker-onboarding:${user.id}`, 'seen'); } catch { /* Profile still saved. */ }
+        navigate('/verify-email', { replace: true, state: { next: '/seeker/dashboard' } });
+        return;
       }
       try { localStorage.setItem(`careerhub:seeker-onboarding:${user.id}`, 'seen'); } catch { /* Profile still saved. */ }
       notify(t('seeker.manualCv.saved'));
@@ -273,7 +284,7 @@ export default function SeekerManualCvPage() {
     } catch (error) {
       const validation = getValidationErrors(error, {
         normalizeField: (field) => field === 'first_name' || field === 'last_name' ? 'fullName' : field,
-        messageForField: () => t('seeker.manualCv.checkFields'),
+        messageForField: (_, field) => field === 'phone' ? t('validation.tenDigitPhone') : t('seeker.manualCv.checkFields'),
       });
       if (validation) {
         setErrors(validation);
@@ -330,8 +341,8 @@ export default function SeekerManualCvPage() {
         <h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.manualCv.contact')}</h2>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           {field('email', { type: 'email', autoComplete: 'email', required: true })}
-          {field('phone', { type: 'tel', autoComplete: 'tel', maxLength: 50 })}
-          {field('country', { as: 'select', onChange: (event) => change('country', event.target.value), children: <><option value="">{t('seeker.manualCv.countryPlaceholder')}</option>{Object.keys(citiesByCountry).map((country) => <option key={country} value={country}>{t(`seeker.manualCv.countries.${country}`)}</option>)}{form.country && !citiesByCountry[form.country] && <option value={form.country}>{form.country}</option>}</> })}
+          {field('phone', { type: 'tel', autoComplete: 'tel', maxLength: 10, inputMode: 'numeric' })}
+          {field('country', { as: 'select', onChange: (event) => change('country', event.target.value), children: <><option value="">{t('seeker.manualCv.countryPlaceholder')}</option>{countries.map((country) => <option key={country} value={country}>{t(`seeker.manualCv.countries.${country}`)}</option>)}{form.country && !countries.includes(form.country) && <option value={form.country}>{form.country}</option>}</> })}
           {field('city', { as: 'select', disabled: !form.country, children: <><option value="">{t('seeker.manualCv.cityPlaceholder')}</option>{(citiesByCountry[form.country] || []).map((city) => <option key={city} value={city}>{t(`seeker.manualCv.cities.${city}`)}</option>)}{form.city && !(citiesByCountry[form.country] || []).includes(form.city) && <option value={form.city}>{form.city}</option>}</> })}
         </div>
       </fieldset>}
@@ -414,7 +425,7 @@ export default function SeekerManualCvPage() {
     </form>
     <div className="flex flex-wrap justify-between gap-3">
       {step > 1 ? <Button type="button" variant="secondary" onClick={() => { setMessage(''); setStep(step - 1); }}>{t('seeker.manualCv.previous')}</Button> : <span />}
-      {step < 5 ? <Button type="button" onClick={nextStep}>{t('seeker.manualCv.next')}</Button> : <Button type="button" loading={saving} onClick={save}>{t('seeker.manualCv.saveAndContinue')}</Button>}
+      {step < 5 ? <Button type="button" onClick={nextStep}>{t('seeker.manualCv.next')}</Button> : <Button type="button" loading={saving} onClick={save}>{t('common.save')}</Button>}
     </div>
   </div>;
 }

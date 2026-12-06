@@ -64,7 +64,7 @@ class SeekerProfileImageTest extends TestCase
         $category = Category::query()->create(['category_name' => 'Science']);
         $payload = [
             'city' => 'Amman',
-            'phone' => '+962 079 123 4567',
+            'phone' => '0791234567',
             'linkedin_url' => 'https://www.linkedin.com/in/new-profile',
             'github_url' => 'https://github.com/new-profile',
             'portfolio_url' => 'https://example.com/portfolio',
@@ -76,6 +76,14 @@ class SeekerProfileImageTest extends TestCase
 
         $this->putJson('/api/seeker/profile', $payload)->assertOk()->assertJsonFragment($payload);
         $this->getJson('/api/seeker/profile')->assertOk()->assertJsonFragment($payload);
+        $this->putJson('/api/seeker/profile', ['phone' => '+962 079123456'])
+            ->assertUnprocessable()->assertJsonValidationErrors('phone');
+        $this->putJson('/api/seeker/profile', ['phone_number' => 1791234567])
+            ->assertOk()->assertJsonPath('data.phone', '1791234567');
+        $this->putJson('/api/seeker/profile', ['phone' => '1234567890'])
+            ->assertOk()->assertJsonPath('data.phone', '1234567890');
+        $this->putJson('/api/seeker/profile', ['phone_number' => 12345])
+            ->assertUnprocessable()->assertJsonValidationErrors('phone_number');
         $this->putJson('/api/seeker/profile', ['portfolio_url' => 'javascript:alert(1)'])
             ->assertUnprocessable()->assertJsonValidationErrors('portfolio_url');
 

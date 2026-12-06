@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { getValidationErrors } from '../utils/validationErrors';
+import { countries, isTenDigitPhone, splitLocation } from '../utils/profileOptions';
 
 function PhotoCard({ profile, onUpload, disabled }) {
   const { t } = useTranslation();
@@ -91,7 +92,7 @@ function PhotoCard({ profile, onUpload, disabled }) {
 export default function SeekerProfilePage() {
   const { t } = useTranslation();
   const { notify } = useToast();
-  const { updateProfileImage } = useAuth();
+  const { user, updateCurrentUser, updateProfileImage } = useAuth();
   const { profile, profileLoading, profileError, reloadProfile, setProfile } = useOutletContext();
   const [categories, setCategories] = useState([]);
   const [categorySource, setCategorySource] = useState('loading');
@@ -137,7 +138,8 @@ export default function SeekerProfilePage() {
       </div>;
   }
 
-  const savedValue = (field) => profile[field] ?? (field === 'city' ? profile.location : null) ?? '';
+  const location = splitLocation(profile.city || profile.location);
+  const savedValue = (field) => field === 'country' ? location.country : field === 'city' ? location.city : profile[field] ?? '';
   const value = (field) => changes[field] ?? savedValue(field);
   const skills = (changes.skills ?? profile.skills ?? []).filter((item) => typeof item === 'string');
   const options = [...categories];
@@ -164,7 +166,18 @@ export default function SeekerProfilePage() {
         problems[field] = t('validation.required');
         continue;
       }
+      if (field === 'country') continue;
+      if (field === 'phone' && clean && !isTenDigitPhone(clean)) {
+        problems.phone = t('validation.tenDigitPhone');
+        continue;
+      }
       payload[field] = field === 'category_id' && clean ? Number(clean) : clean || null;
+    }
+    if (changes.city !== undefined || changes.country !== undefined) {
+      const nextLocation = [value('city').trim(), value('country').trim()].filter(Boolean).join(', ');
+      if (value('country').trim() && !value('city').trim()) problems.city = t('validation.required');
+      else if (nextLocation.length > 100) problems.city = t('seeker.manualCv.locationError');
+      else payload.city = nextLocation || null;
     }
     if (skill.trim() && !skills.some((item) => item.toLowerCase() === skill.trim().toLowerCase())) {
       payload.skills = [...skills, skill.trim()];
@@ -178,6 +191,9 @@ export default function SeekerProfilePage() {
       const response = await api.put('/seeker/profile', payload);
       const updated = getApiData(response);
       setProfile((current) => ({ ...updated, image_url: current?.image_url ?? updated.image_url }));
+      if (updated.email !== user?.email || updated.email_verified !== user?.email_verified) {
+        updateCurrentUser({ ...user, email: updated.email, email_verified: updated.email_verified });
+      }
       setChanges({});
       setSkill('');
       setSaved(true);
@@ -185,7 +201,7 @@ export default function SeekerProfilePage() {
     } catch (error) {
       const validation = getValidationErrors(error, {
         normalizeField: (field) => field.split('.')[0],
-        messageForField: () => t('seeker.profile.checkValue'),
+        messageForField: (_, field) => field === 'phone' || field === 'phone_number' ? t('validation.tenDigitPhone') : t('seeker.profile.checkValue'),
       });
       if (validation && Object.keys(validation).length) setErrors(validation);
       else setFormError(true);
@@ -229,7 +245,12 @@ export default function SeekerProfilePage() {
               {options.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             </FormField>
             {input('city', { maxLength: 100 })}
-            {input('phone', { type: 'tel', maxLength: 50 })}
+            <FormField as="select" label={t('seeker.manualCv.fields.country')} value={value('country')} onChange={(event) => update('country', event.target.value)} error={errors.country}>
+              <option value="">{t('seeker.manualCv.countryPlaceholder')}</option>
+              {countries.map((country) => <option key={country} value={country}>{t(`seeker.manualCv.countries.${country}`)}</option>)}
+              {value('country') && !countries.includes(value('country')) && <option value={value('country')}>{value('country')}</option>}
+            </FormField>
+            {input('phone', { type: 'tel', maxLength: 10, inputMode: 'numeric' })}
             {input('linkedin_url', { type: 'url', maxLength: 255 })}
             {input('github_url', { type: 'url', maxLength: 255 })}
             {input('portfolio_url', { type: 'url', maxLength: 255 })}

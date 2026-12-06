@@ -19,7 +19,7 @@ class GenerateCvRequest extends FormRequest
             'full_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'email' => ['sometimes', 'nullable', 'email', 'max:255'],
             'bio' => ['sometimes', 'nullable', 'string', 'max:10000'],
-            'phone' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'phone' => ['sometimes', 'nullable', 'string', 'regex:/^\d{10}$/'],
             'city' => ['sometimes', 'nullable', 'string', 'max:100'],
             'linkedin_url' => ['sometimes', 'nullable', 'string', 'max:255'],
             'github_url' => ['sometimes', 'nullable', 'string', 'max:255'],

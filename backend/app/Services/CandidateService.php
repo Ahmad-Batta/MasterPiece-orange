@@ -55,7 +55,7 @@ class CandidateService
             $input['phone_number'] = $phone !== null && preg_match('/^[1-9][0-9]*$/D', $phone)
                 && (float) $phone <= 2147483647 ? (int) $phone : null;
         } elseif (array_key_exists('phone_number', $input)) {
-            $input['phone'] = null;
+            $input['phone'] = $input['phone_number'] === null ? null : (string) $input['phone_number'];
         }
         if (array_key_exists('linkedin_url', $input)) {
             $seeker->{'linkedIn url'} = mb_strlen($input['linkedin_url'] ?? '') <= 100

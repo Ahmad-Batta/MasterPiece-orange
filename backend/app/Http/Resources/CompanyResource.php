@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Support\CompanyMasterProfile;
+use App\Services\EmailOtpService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -9,13 +11,16 @@ class CompanyResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $stored = CompanyMasterProfile::read($this->culture);
         return [
             'id' => $this->company_id,
             'company_name' => $this->company_name,
             'email' => $this->email,
+            'email_verified' => app(EmailOtpService::class)->isVerified($this->resource),
             'industry' => $this->industry,
             'about' => $this->description,
-            'culture' => $this->culture,
+            'culture' => $stored['culture'],
+            'master_profile' => $stored['master_profile'],
             'location' => $this->location,
             'website' => $this->website,
             'logo_url' => $this->logo_url,

@@ -35,6 +35,10 @@ api.interceptors.response.use(
       }));
     }
 
+    if (status === 403 && payload?.code === 'EMAIL_NOT_VERIFIED') {
+      window.dispatchEvent(new CustomEvent('careerhub:email-unverified'));
+    }
+
     return Promise.reject(error);
   },
 );

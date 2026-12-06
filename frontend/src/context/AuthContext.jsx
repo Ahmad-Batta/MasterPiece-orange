@@ -61,12 +61,24 @@ export function AuthProvider({ children }) {
       clearStoredSession();
       setSession(null);
     };
+    const handleUnverified = () => {
+      setSession((current) => {
+        if (!current) return current;
+        const next = { ...current, user: { ...current.user, email_verified: false } };
+        window.localStorage.setItem(USER_KEY, JSON.stringify(next.user));
+        return next;
+      });
+    };
     window.addEventListener('careerhub:auth-expired', handleExpired);
+    window.addEventListener('careerhub:email-unverified', handleUnverified);
 
     const token = window.localStorage.getItem(TOKEN_KEY);
     if (!token) {
       setIsLoading(false);
-      return () => window.removeEventListener('careerhub:auth-expired', handleExpired);
+      return () => {
+        window.removeEventListener('careerhub:auth-expired', handleExpired);
+        window.removeEventListener('careerhub:email-unverified', handleUnverified);
+      };
     }
 
     api.get('/me')
@@ -74,7 +86,10 @@ export function AuthProvider({ children }) {
       .catch(() => clearSession())
       .finally(() => setIsLoading(false));
 
-    return () => window.removeEventListener('careerhub:auth-expired', handleExpired);
+    return () => {
+      window.removeEventListener('careerhub:auth-expired', handleExpired);
+      window.removeEventListener('careerhub:email-unverified', handleUnverified);
+    };
   }, [acceptSession, clearSession]);
 
   const login = useCallback(async (credentials) => {

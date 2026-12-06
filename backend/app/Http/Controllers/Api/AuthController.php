@@ -9,6 +9,7 @@ use App\Models\Admin;
 use App\Models\Company;
 use App\Models\Seeker;
 use App\Services\GoogleOAuthState;
+use App\Services\EmailOtpService;
 use App\Services\PlatformSettingsService;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Model;
@@ -26,7 +27,7 @@ class AuthController extends Controller
 {
     private const ACCOUNT_SUSPENDED_MESSAGE = 'Your account has been suspended. Please contact the platform support.';
 
-    public function __construct(private readonly GoogleOAuthState $googleOAuthState) {}
+    public function __construct(private readonly GoogleOAuthState $googleOAuthState, private readonly EmailOtpService $emailOtp) {}
 
     public function login(LoginRequest $request): JsonResponse
     {
@@ -197,6 +198,10 @@ class AuthController extends Controller
                 };
             }
 
+            if (! $account instanceof Admin && ($googleUser->user['verified_email'] ?? false)) {
+                $this->emailOtp->markVerified($account);
+            }
+
             $token = $account->createToken('careerhub-google', ['role:'.$role])->plainTextToken;
             $payload = [
                 'token' => $token,
@@ -300,8 +305,12 @@ class AuthController extends Controller
             $account->company_name = $name;
         }
 
+        $emailChanged = strcasecmp((string) $account->email, $data['email']) !== 0;
         $account->email = $data['email'];
         $account->save();
+        if ($emailChanged && ! $account instanceof Admin) {
+            $this->emailOtp->markPending($account);
+        }
 
         return ApiResponse::success(['role' => $role, 'user' => $this->presentUser($account, $role)], 'Account updated successfully.');
     }
@@ -357,6 +366,9 @@ class AuthController extends Controller
         }
         if ($account instanceof Company) {
             $user['image_url'] = $user['logo_url'] = $account->logo_url;
+        }
+        if (! $account instanceof Admin) {
+            $user['email_verified'] = $this->emailOtp->isVerified($account);
         }
 
         return $user;
