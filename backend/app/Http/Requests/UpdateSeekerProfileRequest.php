@@ -29,6 +29,7 @@ class UpdateSeekerProfileRequest extends FormRequest
             'biography' => ['sometimes', 'nullable', 'string'],
             'bio' => ['sometimes', 'nullable', 'string'],
             'major' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'university_id' => ['sometimes', 'nullable', 'string', 'regex:/^\d{7}$/'],
             'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,category_id'],
             'skills' => ['sometimes', 'array'],
             'skills.*' => ['string', 'max:100'],

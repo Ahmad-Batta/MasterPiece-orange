@@ -8,6 +8,7 @@ use App\Http\Requests\RegisterRequest;
 use App\Models\Admin;
 use App\Models\Company;
 use App\Models\Seeker;
+use App\Http\Resources\SeekerResource;
 use App\Services\GoogleOAuthState;
 use App\Services\EmailOtpService;
 use App\Services\PlatformSettingsService;
@@ -347,6 +348,10 @@ class AuthController extends Controller
     /** @return array{id: int|string, name: string, email: string, image_url?: string|null} */
     private function presentUser(Model $account, string $role): array
     {
+        if ($account instanceof Seeker) {
+            return (new SeekerResource($account))->resolve();
+        }
+
         $name = match (true) {
             $account instanceof Admin => $account->username,
             $account instanceof Company => $account->company_name,

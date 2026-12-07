@@ -65,7 +65,7 @@
           "name_en": "Data Structures",
           "type": "faculty_mandatory",
           "prerequisites": [
-            "java1_with_lab"
+            "java1"
           ],
           "min_credit_hours": null
         },
@@ -75,7 +75,7 @@
           "name_en": "Fundamentals of Software Engineering",
           "type": "faculty_mandatory",
           "prerequisites": [
-            "java1_with_lab"
+            "java1"
           ],
           "min_credit_hours": null
         },
@@ -114,12 +114,22 @@
           "min_credit_hours": null
         },
         {
-          "code": "java1_with_lab",
-          "name_ar": "البرمجة الكينونية 1 مع مختبر",
-          "name_en": "Object-Oriented Programming 1 with Lab",
+          "code": "java1",
+          "name_ar": "البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1",
           "type": "major_mandatory",
           "prerequisites": [
             "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1_lab",
+          "name_ar": "مختبر البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1 Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
           ],
           "min_credit_hours": null
         },
@@ -129,17 +139,27 @@
           "name_en": "Web Applications Programming",
           "type": "major_mandatory",
           "prerequisites": [
-            "java1_with_lab"
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database",
+          "name_ar": "مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
           ],
           "min_credit_hours": null
         },
         {
           "code": "database_lab",
-          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
-          "name_en": "Database Fundamentals with Lab",
+          "name_ar": "مختبر مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals Lab",
           "type": "major_mandatory",
           "prerequisites": [
-            "data_structures"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -275,7 +295,7 @@
           "name_en": "Big Data",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -303,7 +323,7 @@
           "name_en": "Data Mining",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -313,7 +333,7 @@
           "name_en": "Cloud Computing",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -428,7 +448,7 @@
           "name_en": "Advanced Database Systems",
           "type": "major_elective",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -442,7 +462,7 @@
           "name_en": "Data Warehousing Technology",
           "type": "major_elective",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -604,12 +624,22 @@
           "min_credit_hours": null
         },
         {
-          "code": "database_lab",
-          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
-          "name_en": "Database Fundamentals with Lab",
+          "code": "database",
+          "name_ar": "مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals",
           "type": "major_mandatory",
           "prerequisites": [
             "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database_lab",
+          "name_ar": "مختبر مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -665,7 +695,7 @@
           "name_en": "Knowledge Management",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -675,7 +705,7 @@
           "name_en": "Decision Support Systems",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -685,7 +715,7 @@
           "name_en": "Information Security",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -695,7 +725,7 @@
           "name_en": "Business Database Development Management",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -715,7 +745,7 @@
           "name_en": "Small and Medium Enterprise Support Systems",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -725,7 +755,7 @@
           "name_en": "Business Intelligence",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -735,7 +765,7 @@
           "name_en": "Data Mining",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -745,7 +775,7 @@
           "name_en": "Systems Analysis and Design",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -755,7 +785,7 @@
           "name_en": "Cloud Computing",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -867,7 +897,7 @@
           "name_en": "Advanced Database Systems",
           "type": "major_elective",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -881,7 +911,7 @@
           "name_en": "Management Information Systems",
           "type": "major_elective",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -1047,9 +1077,9 @@
           "min_credit_hours": null
         },
         {
-          "code": "vb_lab",
-          "name_ar": "البرمجة المرئية مع مختبر",
-          "name_en": "Visual Programming with Lab",
+          "code": "vb",
+          "name_ar": "البرمجة المرئية",
+          "name_en": "Visual Programming",
           "type": "major_mandatory",
           "prerequisites": [
             "java1"
@@ -1057,9 +1087,39 @@
           "min_credit_hours": null
         },
         {
-          "code": "java2_with_lab",
-          "name_ar": "البرمجة الكينونية 2 مع مختبر",
-          "name_en": "Object-Oriented Programming 2 with Lab",
+          "code": "vb_lab",
+          "name_ar": "مختبر البرمجة المرئية",
+          "name_en": "Visual Programming Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "vb"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java2",
+          "name_ar": "البرمجة الكينونية 2",
+          "name_en": "Object-Oriented Programming 2",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java2_lab",
+          "name_ar": "مختبر البرمجة الكينونية 2",
+          "name_en": "Object-Oriented Programming 2 Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java2"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "web",
+          "name_ar": "برمجة تطبيقات الإنترنت",
+          "name_en": "Web Applications Programming",
           "type": "major_mandatory",
           "prerequisites": [
             "java1"
@@ -1068,11 +1128,11 @@
         },
         {
           "code": "web_lab",
-          "name_ar": "برمجة تطبيقات الإنترنت مع مختبر",
-          "name_en": "Web Applications Programming with Lab",
+          "name_ar": "مختبر برمجة تطبيقات الإنترنت",
+          "name_en": "Web Applications Programming Lab",
           "type": "major_mandatory",
           "prerequisites": [
-            "java1"
+            "web"
           ],
           "min_credit_hours": null
         },
@@ -1102,17 +1162,27 @@
           "name_en": "Electronic Commerce",
           "type": "major_mandatory",
           "prerequisites": [
-            "web_lab"
+            "web"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database",
+          "name_ar": "مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
           ],
           "min_credit_hours": null
         },
         {
           "code": "database_lab",
-          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
-          "name_en": "Database Fundamentals with Lab",
+          "name_ar": "مختبر مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals Lab",
           "type": "major_mandatory",
           "prerequisites": [
-            "data_structures"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -1132,7 +1202,7 @@
           "name_en": "Data Mining",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -1152,7 +1222,7 @@
           "name_en": "Systems Analysis and Design",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -1162,7 +1232,7 @@
           "name_en": "Advanced Databases",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -1172,7 +1242,7 @@
           "name_en": "Management Information Systems",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -1182,7 +1252,7 @@
           "name_en": "Information Retrieval",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -1192,7 +1262,7 @@
           "name_en": "Data Warehousing Technology",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -1340,7 +1410,7 @@
           "name_en": "User Interface Design and Implementation",
           "type": "major_elective",
           "prerequisites": [
-            "vb_lab"
+            "vb"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -1355,7 +1425,7 @@
           "name_en": "Advanced Web Applications Programming",
           "type": "major_elective",
           "prerequisites": [
-            "web_lab"
+            "web"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -1395,7 +1465,7 @@
           "name_en": "Information Technology Systems",
           "type": "major_elective",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -1526,11 +1596,21 @@
           "min_credit_hours": null
         },
         {
-          "code": "physics1_lab",
-          "name_ar": "فيزياء عامة 1 مع مختبر",
-          "name_en": "Physics 1 with Lab",
+          "code": "physics1",
+          "name_ar": "فيزياء عامة 1",
+          "name_en": "Physics 1",
           "type": "major_mandatory",
           "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "physics1_lab",
+          "name_ar": "مختبر فيزياء عامة 1",
+          "name_en": "Physics 1 Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "physics1"
+          ],
           "min_credit_hours": null
         },
         {
@@ -1539,7 +1619,7 @@
           "name_en": "Physics 2",
           "type": "major_mandatory",
           "prerequisites": [
-            "physics1_lab"
+            "physics1"
           ],
           "min_credit_hours": null
         },
@@ -1562,9 +1642,9 @@
           "min_credit_hours": null
         },
         {
-          "code": "vb_lab",
-          "name_ar": "البرمجة المرئية مع مختبر",
-          "name_en": "Visual Programming with Lab",
+          "code": "vb",
+          "name_ar": "البرمجة المرئية",
+          "name_en": "Visual Programming",
           "type": "major_mandatory",
           "prerequisites": [
             "java1"
@@ -1572,12 +1652,32 @@
           "min_credit_hours": null
         },
         {
-          "code": "java2_with_lab",
-          "name_ar": "البرمجة الكينونية 2 مع مختبر",
-          "name_en": "Object-Oriented Programming 2 with Lab",
+          "code": "vb_lab",
+          "name_ar": "مختبر البرمجة المرئية",
+          "name_en": "Visual Programming Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "vb"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java2",
+          "name_ar": "البرمجة الكينونية 2",
+          "name_en": "Object-Oriented Programming 2",
           "type": "major_mandatory",
           "prerequisites": [
             "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java2_lab",
+          "name_ar": "مختبر البرمجة الكينونية 2",
+          "name_en": "Object-Oriented Programming 2 Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java2"
           ],
           "min_credit_hours": null
         },
@@ -1672,12 +1772,22 @@
           "min_credit_hours": null
         },
         {
-          "code": "database_lab",
-          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
-          "name_en": "Database Fundamentals with Lab",
+          "code": "database",
+          "name_ar": "مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals",
           "type": "major_mandatory",
           "prerequisites": [
             "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database_lab",
+          "name_ar": "مختبر مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -1687,7 +1797,7 @@
           "name_en": "Systems Analysis and Design",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -1697,7 +1807,7 @@
           "name_en": "Information Systems Security",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -1773,7 +1883,7 @@
           "name_en": "Mobile Application Development",
           "type": "major_elective",
           "prerequisites": [
-            "java2_with_lab"
+            "java2"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -1786,7 +1896,7 @@
           "name_en": "User Interface Design and Implementation",
           "type": "major_elective",
           "prerequisites": [
-            "vb_lab"
+            "vb"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -1813,7 +1923,7 @@
           "name_en": "Data Mining",
           "type": "major_elective",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -1995,9 +2105,29 @@
           "min_credit_hours": null
         },
         {
+          "code": "web",
+          "name_ar": "برمجة تطبيقات الإنترنت",
+          "name_en": "Web Applications Programming",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
           "code": "web_lab",
-          "name_ar": "برمجة تطبيقات الإنترنت مع مختبر",
-          "name_en": "Web Applications Programming with Lab",
+          "name_ar": "مختبر برمجة تطبيقات الإنترنت",
+          "name_en": "Web Applications Programming Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "web"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "vb",
+          "name_ar": "البرمجة المرئية",
+          "name_en": "Visual Programming",
           "type": "major_mandatory",
           "prerequisites": [
             "java1"
@@ -2006,8 +2136,18 @@
         },
         {
           "code": "vb_lab",
-          "name_ar": "البرمجة المرئية مع مختبر",
-          "name_en": "Visual Programming with Lab",
+          "name_ar": "مختبر البرمجة المرئية",
+          "name_en": "Visual Programming Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "vb"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java2",
+          "name_ar": "البرمجة الكينونية 2",
+          "name_en": "Object-Oriented Programming 2",
           "type": "major_mandatory",
           "prerequisites": [
             "java1"
@@ -2015,12 +2155,12 @@
           "min_credit_hours": null
         },
         {
-          "code": "java2_with_lab",
-          "name_ar": "البرمجة الكينونية 2 مع مختبر",
-          "name_en": "Object-Oriented Programming 2 with Lab",
+          "code": "java2_lab",
+          "name_ar": "مختبر البرمجة الكينونية 2",
+          "name_en": "Object-Oriented Programming 2 Lab",
           "type": "major_mandatory",
           "prerequisites": [
-            "java1"
+            "java2"
           ],
           "min_credit_hours": null
         },
@@ -2065,12 +2205,22 @@
           "min_credit_hours": null
         },
         {
-          "code": "database_lab",
-          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
-          "name_en": "Database Fundamentals with Lab",
+          "code": "database",
+          "name_ar": "مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals",
           "type": "major_mandatory",
           "prerequisites": [
             "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database_lab",
+          "name_ar": "مختبر مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -2090,7 +2240,7 @@
           "name_en": "Database Systems Administration and Security",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -2100,7 +2250,7 @@
           "name_en": "Systems Analysis and Design",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
           ],
           "min_credit_hours": null
         },
@@ -2116,11 +2266,21 @@
         },
         {
           "code": "digital_forensics",
-          "name_ar": "تحليل الأدلة الرقمية مع مختبر",
-          "name_en": "Digital Forensics with Lab",
+          "name_ar": "تحليل الأدلة الرقمية",
+          "name_en": "Digital Forensics",
           "type": "major_mandatory",
           "prerequisites": [
             "cryptography"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "digital_forensics_lab",
+          "name_ar": "مختبر تحليل الأدلة الرقمية",
+          "name_en": "Digital Forensics Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "digital_forensics"
           ],
           "min_credit_hours": null
         },
@@ -2136,11 +2296,21 @@
         },
         {
           "code": "ethical_hacking",
-          "name_ar": "الاختراق الأخلاقي مع مختبر",
-          "name_en": "Ethical Hacking with Lab",
+          "name_ar": "الاختراق الأخلاقي",
+          "name_en": "Ethical Hacking",
           "type": "major_mandatory",
           "prerequisites": [
             "security_protocols"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "ethical_hacking_lab",
+          "name_ar": "مختبر الاختراق الأخلاقي",
+          "name_en": "Ethical Hacking Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "ethical_hacking"
           ],
           "min_credit_hours": null
         },
@@ -2262,7 +2432,7 @@
           "name_en": "Python Programming",
           "type": "major_elective",
           "prerequisites": [
-            "web_lab"
+            "web"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -2277,7 +2447,7 @@
           "name_en": "Advanced Web Applications Programming",
           "type": "major_elective",
           "prerequisites": [
-            "web_lab"
+            "web"
           ],
           "min_credit_hours": null,
           "career_paths": [
@@ -2499,17 +2669,27 @@
           "name_en": "Systems Analysis and Design",
           "type": "major_mandatory",
           "prerequisites": [
-            "database_lab"
+            "database"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database",
+          "name_ar": "مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
           ],
           "min_credit_hours": null
         },
         {
           "code": "database_lab",
-          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
-          "name_en": "Database Fundamentals with Lab",
+          "name_ar": "مختبر مقدمة في قواعد البيانات",
+          "name_en": "Database Fundamentals Lab",
           "type": "major_mandatory",
           "prerequisites": [
-            "data_structures"
+            "database"
           ],
           "min_credit_hours": null
         },

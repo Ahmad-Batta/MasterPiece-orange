@@ -2,85 +2,48 @@ import { useEffect, useState } from 'react';
 import { ArrowUpRight, BriefcaseBusiness, Check, Circle, Sparkles, UserRoundCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useOutletContext } from 'react-router-dom';
-import api from '../api/axios';
-import AcademicRecommendations from '../components/AcademicRecommendations';
 import Button from '../components/Button';
 import IconBadge from '../components/IconBadge';
-import JobCard from '../components/JobCard';
-import JobCardSkeleton from '../components/JobCardSkeleton';
-import PaginationBar from '../components/PaginationBar';
-import { getApiData, getApiItems } from '../utils/apiResponse';
 import { hasActivePro, openBilling, profileChecklist, profileCompleteness } from '../utils/seekerProfile';
+import api from '../api/axios';
+import { getApiData, getApiItems } from '../utils/apiResponse';
 
 export default function SeekerOverviewPage() {
   const { t, i18n } = useTranslation();
   const { profile, profileLoading, profileError, reloadProfile } = useOutletContext();
-  const [page, setPage] = useState(1);
-  const [attempt, setAttempt] = useState(0);
-  const [jobs, setJobs] = useState(null);
-  const [jobsError, setJobsError] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const categoryId = profile?.category_id;
-
-  useEffect(() => {
-    setPage(1);
-    setJobs(null);
-  }, [categoryId]);
-
-  useEffect(() => {
-    if (!categoryId) {
-      setLoading(false);
-      setJobsError(false);
-      return undefined;
-    }
-    const controller = new AbortController();
-    setLoading(true);
-    setJobsError(false);
-    api.get('/jobs', { params: { category_id: categoryId, page }, signal: controller.signal })
-      .then((response) => { if (!controller.signal.aborted) setJobs(getApiData(response)); })
-      .catch(() => { if (!controller.signal.aborted) setJobsError(true); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [categoryId, page, attempt]);
-
   const score = profile ? profileCompleteness(profile) : 0;
   const formatNumber = (number) => new Intl.NumberFormat(i18n.language).format(number);
-  const categoryJobs = getApiItems(jobs);
-  let jobsContent;
-  if ((profileLoading && !profile) || loading) {
-    jobsContent = <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label={t('common.loading')}>
-      <JobCardSkeleton /><JobCardSkeleton /><JobCardSkeleton />
-    </div>;
-  } else if (profileError && !profile) {
-    jobsContent = <div className="surface-card space-y-4">
-      <p role="alert">{t('seeker.profile.loadError')}</p>
-      <Button onClick={() => reloadProfile()}>{t('seeker.retry')}</Button>
-    </div>;
-  } else if (!categoryId) {
-    jobsContent = <div className="surface-card flex flex-col items-center gap-4 text-center">
-      <IconBadge icon={BriefcaseBusiness} large />
-      <p className="text-sm leading-relaxed">{t('seeker.overview.noCategory')}</p>
-      <Link className="button-primary" to="/seeker/profile">{t('seeker.overview.chooseCategory')}</Link>
-    </div>;
-  } else if (jobsError) {
-    jobsContent = <div className="surface-card space-y-4">
-      <p role="alert">{t('seeker.overview.jobsError')}</p>
-      <Button onClick={() => setAttempt((value) => value + 1)}>{t('seeker.retry')}</Button>
-    </div>;
-  } else if (categoryJobs.length) {
-    jobsContent = <>
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {categoryJobs.map((job) => <JobCard key={job.id} job={job} />)}
-      </div>
-      <PaginationBar page={page} lastPage={jobs?.pagination?.last_page ?? 1} onChange={setPage} />
-    </>;
-  } else {
-    jobsContent = <div className="surface-card flex flex-col items-center gap-4 text-center">
-      <IconBadge icon={BriefcaseBusiness} large />
-      <p className="text-sm leading-relaxed">{t('seeker.overview.noCategoryJobs')}</p>
-      <Link className="button-primary" to="/seeker/jobs">{t('seeker.overview.viewAllJobs')}</Link>
-    </div>;
-  }
+  const [internships, setInternships] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [opportunitiesLoading, setOpportunitiesLoading] = useState(true);
+  const [opportunitiesError, setOpportunitiesError] = useState(false);
+  const [opportunitiesAttempt, setOpportunitiesAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setOpportunitiesLoading(true);
+    setOpportunitiesError(false);
+    Promise.all([
+      api.get('/opportunities', { signal: controller.signal, params: { provider_type: 'internship_provider' } }),
+      api.get('/opportunities', { signal: controller.signal, params: { provider_type: 'course_provider' } }),
+    ]).then(([internshipResponse, courseResponse]) => {
+      if (controller.signal.aborted) return;
+      const internshipItems = getApiItems(getApiData(internshipResponse));
+      const featuredInternships = [];
+      const universityInternship = internshipItems.find((item) => item.is_university_requirement);
+      const openInternship = internshipItems.find((item) => !item.is_university_requirement);
+      if (universityInternship) featuredInternships.push(universityInternship);
+      if (openInternship) featuredInternships.push(openInternship);
+      for (const item of internshipItems) {
+        if (featuredInternships.length === 3) break;
+        if (!featuredInternships.some((featured) => featured.id === item.id)) featuredInternships.push(item);
+      }
+      setInternships(featuredInternships);
+      setCourses(getApiItems(getApiData(courseResponse)).slice(0, 3));
+    }).catch(() => { if (!controller.signal.aborted) setOpportunitiesError(true); })
+      .finally(() => { if (!controller.signal.aborted) setOpportunitiesLoading(false); });
+    return () => controller.abort();
+  }, [opportunitiesAttempt]);
 
   return (
     <div className="space-y-8">
@@ -88,7 +51,14 @@ export default function SeekerOverviewPage() {
         <h1 className="section-title">{t('seeker.navigation.overview')}</h1>
         {profile?.name && <p className="mt-2 text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.overview.welcome', { name: profile.name })}</p>}
       </header>
-      <AcademicRecommendations />
+      <section className="space-y-4" aria-labelledby="internships-title">
+        <div className="flex flex-wrap items-center justify-between gap-4"><h2 id="internships-title" className="text-xl font-semibold text-[#2B362E]">{t('seeker.overview.internships')}</h2><Link className="button-secondary" to="/seeker/jobs?type=internship">{t('seeker.overview.viewAllInternships')}</Link></div>
+        <OpportunityPreview items={internships} loading={opportunitiesLoading} error={opportunitiesError} onRetry={() => setOpportunitiesAttempt((value) => value + 1)} t={t} />
+      </section>
+      <section className="space-y-4" aria-labelledby="courses-title">
+        <div className="flex flex-wrap items-center justify-between gap-4"><h2 id="courses-title" className="text-xl font-semibold text-[#2B362E]">{t('seeker.overview.courses')}</h2><Link className="button-secondary" to="/seeker/jobs?type=course">{t('seeker.overview.viewAllCourses')}</Link></div>
+        <OpportunityPreview items={courses} loading={opportunitiesLoading} error={opportunitiesError} onRetry={() => setOpportunitiesAttempt((value) => value + 1)} t={t} />
+      </section>
       {profileLoading && !profile ? (
         <div className="grid gap-6 lg:grid-cols-3" aria-busy="true" aria-label={t('common.loading')}>
           <div className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60 lg:col-span-2" />
@@ -136,19 +106,13 @@ export default function SeekerOverviewPage() {
           </section>
         </div>
       )}
-      <section className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <IconBadge icon={BriefcaseBusiness} />
-            <div className="min-w-0">
-              <h2 className="section-title">{t('seeker.overview.categoryJobs')}</h2>
-              {profile?.category && <p className="mt-1 text-sm text-[#1C221E]/70" dir="auto">{profile.category}</p>}
-            </div>
-          </div>
-          <Link className="button-secondary" to="/seeker/jobs">{t('seeker.overview.viewAllJobs')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></Link>
-        </div>
-        {jobsContent}
-      </section>
     </div>
   );
+}
+
+function OpportunityPreview({ items, loading, error, onRetry, t }) {
+  if (loading) return <div className="grid gap-6 md:grid-cols-3" aria-busy="true" aria-label={t('common.loading')}><div className="surface-card h-32 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-32 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-32 animate-pulse bg-[#E5E2D9]/60" /></div>;
+  if (error) return <div className="surface-card space-y-4"><p role="alert">{t('opportunities.loadError')}</p><Button onClick={onRetry}>{t('seeker.retry')}</Button></div>;
+  if (!items.length) return <div className="surface-card flex items-center gap-4"><BriefcaseBusiness className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><p className="text-sm">{t('opportunities.emptyTitle')}</p></div>;
+  return <div className="grid gap-6 md:grid-cols-3">{items.map((item) => <Link key={item.id} to={`/seeker/opportunities/${item.id}`} state={{ opportunity: item }} className="surface-card block transition-colors duration-150 hover:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2"><h3 className="text-base font-semibold text-[#2B362E]" dir="auto">{item.title}</h3><p className="mt-2 text-sm text-[#1C221E]/75" dir="auto">{item.company?.name}</p>{item.is_university_requirement && <span className="mt-4 inline-block rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs text-[#8E6B4D]">{t('opportunities.universityRequirement')}</span>}</Link>)}</div>;
 }

@@ -6,13 +6,8 @@ import { useToast } from '../context/ToastContext';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import Button from './Button';
 import FormField from './FormField';
-
-const types = ['faculty_mandatory', 'major_mandatory', 'major_elective'];
-const typeStyles = {
-  faculty_mandatory: 'border-[#2B362E] bg-[#2B362E]/10',
-  major_mandatory: 'border-[#A37E5E] bg-[#A37E5E]/10',
-  major_elective: 'border-[#E5E2D9] bg-[#FAF9F5]',
-};
+import PaginationBar from './PaginationBar';
+import { getCompletedCredits, getCourseCredits, normalizeCompletedCourseCodes } from '../utils/courseCredits';
 
 function arrangeCourses(courses) {
   const byCode = new Map(courses.map((course) => [course.code, course]));
@@ -49,13 +44,14 @@ export default function InteractiveStudyPlan() {
   const [majorId, setMajorId] = useState('');
   const [pathId, setPathId] = useState('');
   const [completed, setCompleted] = useState([]);
-  const [hours, setHours] = useState(0);
   const [search, setSearch] = useState('');
+  const [groupPages, setGroupPages] = useState({});
   const [autoPrerequisites, setAutoPrerequisites] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [courseError, setCourseError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -73,8 +69,7 @@ export default function InteractiveStudyPlan() {
       setPaths(getApiItems(getApiData(pathResponse)));
       setMajorId(String(saved.major_id ?? ''));
       setPathId(String(saved.target_career_path_id ?? ''));
-      setCompleted(saved.completed_course_codes ?? []);
-      setHours(saved.completed_credit_hours ?? 0);
+      setCompleted(normalizeCompletedCourseCodes(saved.completed_course_codes ?? []));
     }).catch(() => { if (!controller.signal.aborted) setError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -99,16 +94,20 @@ export default function InteractiveStudyPlan() {
   const names = (item) => i18n.language === 'ar' ? item.name_ar : item.name_en;
   const byCode = new Map(courses.map((course) => [course.code, course]));
   const selected = completed.filter((code) => byCode.has(code));
-  const automaticHours = selected.length > 0 && selected.every((code) => Number.isFinite(Number(byCode.get(code)?.credit_hours)))
-    && selected.every((code) => byCode.get(code)?.credit_hours !== undefined && byCode.get(code)?.credit_hours !== null);
-  const calculatedHours = automaticHours ? selected.reduce((sum, code) => sum + Number(byCode.get(code).credit_hours), 0) : hours;
+  const calculatedHours = getCompletedCredits(courses, selected);
+  const hoursError = editing && catalog && calculatedHours < 9 ? t('academic.hoursBelow')
+    : editing && catalog && calculatedHours > 132 ? t('academic.hoursAbove') : '';
   const groups = arrangeCourses(courses);
   const filtered = (items) => items.filter((course) => `${course.code} ${course.name_ar} ${course.name_en}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   function changeMajor(value) {
     setMajorId(value);
     setCompleted([]);
-    setHours(0);
+    setGroupPages({});
+  }
+
+  function changeGroupPage(group, page) {
+    setGroupPages((current) => ({ ...current, [group]: page }));
   }
 
   function toggleCourse(code) {
@@ -129,15 +128,16 @@ export default function InteractiveStudyPlan() {
 
   async function save() {
     if (!majorId || !pathId || saving) return;
+    if (hoursError) return;
     setSaving(true);
     try {
-      const response = await api.put('/seeker/academic-profile', {
+      await api.put('/seeker/academic-profile', {
         major_id: Number(majorId),
         target_career_path_id: Number(pathId),
         completed_course_codes: selected,
         completed_credit_hours: Number(calculatedHours),
       });
-      setHours(getApiData(response).completed_credit_hours ?? calculatedHours);
+      setEditing(false);
       notify(t('academic.saved'));
     } catch {
       notify(t('academic.saveError'), 'error');
@@ -146,48 +146,63 @@ export default function InteractiveStudyPlan() {
     }
   }
 
+  function renderCourseGroup(key, items, title) {
+    if (!items.length) return null;
+    const pageCount = Math.max(1, Math.ceil(items.length / 9));
+    const page = Math.min(groupPages[key] || 1, pageCount);
+    const visible = items.slice((page - 1) * 9, page * 9);
+    return <div key={key} className="surface-card space-y-4">
+      <h3 className="text-lg font-semibold text-[#2B362E]">{title}</h3>
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{visible.map((course) => <CourseCard key={course.code} course={course} checked={completed.includes(course.code)} locked={!completed.includes(course.code) && ((course.prerequisites || []).some((code) => !completed.includes(code)) || Number(course.min_credit_hours || 0) > Number(calculatedHours))} editing={editing} onToggle={toggleCourse} language={i18n.language} byCode={byCode} t={t} />)}</div>
+      <PaginationBar page={page} lastPage={pageCount} onChange={(next) => changeGroupPage(key, next)} label={t('academic.coursePages')} />
+    </div>;
+  }
+
   if (loading) return <section className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60" aria-busy="true" aria-label={t('common.loading')} />;
   if (error) return <section className="surface-card space-y-4"><p role="alert">{t('academic.loadError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></section>;
 
   return <section className="space-y-6" aria-labelledby="study-plan-title">
-    <div><h2 id="study-plan-title" className="section-title">{t('academic.title')}</h2><p className="mt-2 text-sm leading-relaxed text-[#1C221E]/75">{t('academic.intro')}</p></div>
+    <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="study-plan-title" className="section-title">{t('academic.title')}</h2><p className="mt-2 text-sm leading-relaxed text-[#1C221E]/75">{t('academic.intro')}</p></div>{!editing && <Button variant="secondary" onClick={() => setEditing(true)}>{t('academic.editCourses')}</Button>}</div>
     <div className="surface-card grid gap-4 sm:grid-cols-2">
-      <FormField as="select" label={t('academic.major')} value={majorId} onChange={(event) => changeMajor(event.target.value)}>
+      <FormField as="select" label={t('academic.major')} value={majorId} onChange={(event) => changeMajor(event.target.value)} disabled={!editing}>
         <option value="">{t('academic.selectMajor')}</option>
         {majors.map((item) => <option key={item.id} value={item.id}>{names(item)}</option>)}
       </FormField>
-      <FormField as="select" label={t('academic.path')} value={pathId} onChange={(event) => setPathId(event.target.value)}>
+      <FormField as="select" label={t('academic.path')} value={pathId} onChange={(event) => setPathId(event.target.value)} disabled={!editing}>
         <option value="">{t('academic.selectPath')}</option>
         {paths.map((item) => <option key={item.id} value={item.id}>{names(item)}</option>)}
       </FormField>
-      <FormField type="number" min="0" step="1" label={t('academic.hours')} value={calculatedHours} disabled={automaticHours && selected.length > 0}
-        onChange={(event) => setHours(event.target.value)} />
-      <div className="flex items-end"><Button onClick={save} loading={saving} disabled={!majorId || !pathId || !catalog || !Number.isInteger(Number(calculatedHours)) || Number(calculatedHours) < 0}>{t('common.save')}</Button></div>
-      <p className="text-sm text-[#1C221E]/70 sm:col-span-2">{t(automaticHours && selected.length ? 'academic.hoursAutomatic' : 'academic.hoursManual')}</p>
+      <FormField type="number" label={t('academic.hours')} value={calculatedHours} disabled error={hoursError} />
+      {editing && <div className="flex items-end"><Button onClick={save} loading={saving} disabled={!majorId || !pathId || !catalog}>{t('common.save')}</Button></div>}
+      <p className="text-sm text-[#1C221E]/70 sm:col-span-2">{t('academic.hoursAutomatic')}</p>
     </div>
     {major && (courseError ? <div className="surface-card space-y-4"><p role="alert">{t('academic.courseError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></div>
       : catalog ? <>
         <div className="surface-card space-y-4">
-          <div className="flex flex-wrap gap-3 text-sm">{types.map((type) => <span key={type} className={`rounded-full border px-3 py-1 ${typeStyles[type]}`}>{t(`academic.types.${type}`)}</span>)}<span className="rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-[#15803D]">✓ {t('academic.completed')}</span></div>
+          <div className="flex flex-wrap gap-3 text-sm"><span className="rounded-full border border-[#2B362E] bg-[#2B362E]/15 px-3 py-1">{t('academic.completed')}</span><span className="rounded-full border border-[#2B362E]/40 bg-[#FAF9F5] px-3 py-1">{t('academic.unlocked')}</span><span className="rounded-full border border-[#E5E2D9] bg-[#E5E2D9]/70 px-3 py-1">{t('academic.locked')}</span></div>
           <p className="text-xs leading-relaxed text-[#1C221E]/70">{t('academic.guidance')}</p>
           <p className="text-sm tabular-nums">{t('academic.completedCount', { count: selected.length })}</p>
-          <FormField label={t('common.search')} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('academic.searchPlaceholder')} />
-          <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={autoPrerequisites} onChange={(event) => setAutoPrerequisites(event.target.checked)} className="h-4 w-4 accent-[#2B362E]" />{t('academic.autoPrerequisites')}</label>
+          <FormField label={t('common.search')} value={search} onChange={(event) => { setSearch(event.target.value); setGroupPages({}); }} placeholder={t('academic.searchPlaceholder')} />
+          {editing && <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={autoPrerequisites} onChange={(event) => setAutoPrerequisites(event.target.checked)} className="h-4 w-4 accent-[#2B362E]" />{t('academic.autoPrerequisites')}</label>}
         </div>
-        {Object.keys(groups).filter((key) => key !== 'milestone').sort((a, b) => Number(a) - Number(b)).map((key) => {
-          const items = filtered(groups[key]);
-          return items.length ? <div key={key} className="surface-card space-y-4"><h3 className="text-lg font-semibold text-[#2B362E]">{t('academic.level', { level: key })}</h3><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{items.map((course) => <CourseCard key={course.code} course={course} checked={completed.includes(course.code)} onToggle={toggleCourse} name={names(course)} t={t} />)}</div></div> : null;
-        })}
-        {filtered(groups.milestone || []).length > 0 && <div className="surface-card space-y-4"><h3 className="text-lg font-semibold text-[#2B362E]">{t('academic.milestone')}</h3><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{filtered(groups.milestone).map((course) => <CourseCard key={course.code} course={course} checked={completed.includes(course.code)} onToggle={toggleCourse} name={names(course)} t={t} />)}</div></div>}
+        {Object.keys(groups).filter((key) => key !== 'milestone').sort((a, b) => Number(a) - Number(b)).map((key) => renderCourseGroup(key, filtered(groups[key]), t('academic.level', { level: key })))}
+        {renderCourseGroup('milestone', filtered(groups.milestone || []), t('academic.milestone'))}
         {search && !Object.values(groups).some((items) => filtered(items).length) && <p className="surface-card text-sm">{t('academic.noSearchResults')}</p>}
         <p className="text-xs leading-relaxed text-[#1C221E]/70" dir="auto">{t('academic.source', { source: catalog.source || '—', edition: catalog.study_plan_edition || t('academic.editionUnknown') })}</p>
       </> : <div className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60" aria-busy="true" aria-label={t('common.loading')} />)}
   </section>;
 }
 
-function CourseCard({ course, checked, onToggle, name, t }) {
-  return <label className={`flex min-w-0 cursor-pointer gap-3 rounded-xl border p-6 transition-colors duration-150 hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E] ${checked ? 'border-[#BBF7D0] bg-[#F0FDF4]' : typeStyles[course.type]}`}>
-    <input type="checkbox" checked={checked} onChange={() => onToggle(course.code)} className="mt-1 h-4 w-4 shrink-0 accent-[#15803D]" />
-    <span className="min-w-0 space-y-1"><span className="flex items-start gap-2 font-semibold text-[#2B362E]" dir="auto">{checked && <Check className="h-4 w-4 shrink-0 text-[#15803D]" strokeWidth={1.75} aria-hidden="true" />}{name}</span><span className="block text-xs text-[#1C221E]/70" dir="auto">{course.code}</span>{course.prerequisites?.length > 0 && <span className="block text-xs text-[#1C221E]/75">{t('academic.prerequisites', { codes: course.prerequisites.join(', ') })}</span>}{course.min_credit_hours >= 80 && <span className="block text-xs tabular-nums text-[#1C221E]/75">{t('academic.minHours', { hours: course.min_credit_hours })}</span>}</span>
-  </label>;
+function CourseCard({ course, checked, locked, editing, onToggle, language, byCode, t }) {
+  const Container = editing ? 'label' : 'div';
+  const state = checked ? 'completed' : locked ? 'locked' : 'unlocked';
+  const background = checked
+    ? 'border-[#2B362E] bg-[#2B362E]/15'
+    : locked ? 'border-[#E5E2D9] bg-[#E5E2D9]/70' : 'border-[#2B362E]/40 bg-[#FAF9F5]';
+
+  const prerequisiteNames = (course.prerequisites || []).map((code) => byCode.get(code)).filter(Boolean);
+  return <Container className={`flex min-w-0 gap-2 rounded-xl border p-6 text-start text-xs leading-relaxed ${background} ${editing ? 'cursor-pointer transition-colors duration-150 hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]' : ''}`}>
+    {editing && <input type="checkbox" checked={checked} onChange={() => onToggle(course.code)} className="mt-1 h-4 w-4 shrink-0 accent-[#2B362E]" />}
+    <span className="min-w-0 space-y-1"><span className="flex items-start gap-2 font-semibold leading-relaxed text-[#2B362E]">{checked && <Check className="h-4 w-4 shrink-0 text-[#2B362E]" strokeWidth={1.75} aria-hidden="true" />}<span dir={language === 'ar' ? 'rtl' : 'ltr'} className="min-w-0 text-start">{language === 'ar' ? course.name_ar : course.name_en}</span></span><span className="block text-xs text-[#1C221E]/80" dir={language === 'ar' ? 'ltr' : 'rtl'}>{language === 'ar' ? course.name_en : course.name_ar}</span><span className="block font-medium text-[#1C221E]/80">{t(`academic.${state}`)} · {t(`academic.types.${course.type}`)}</span><span className="block tabular-nums text-[#1C221E]/80">{t('academic.creditHours', { count: getCourseCredits(course) })}</span>{prerequisiteNames.length > 0 && <span className="block text-[#1C221E]/80">{t('academic.prerequisitesLabel')}: {prerequisiteNames.map((prerequisite, index) => <span key={prerequisite.code}>{index > 0 && '، '}<bdi dir={language === 'ar' ? 'rtl' : 'ltr'}>{language === 'ar' ? prerequisite.name_ar : prerequisite.name_en}</bdi></span>)}</span>}{course.min_credit_hours >= 80 && <span className="block tabular-nums text-[#1C221E]/80">{t('academic.minHours', { hours: course.min_credit_hours })}</span>}</span>
+  </Container>;
 }

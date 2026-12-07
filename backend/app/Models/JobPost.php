@@ -19,6 +19,7 @@ class JobPost extends Model
         'salary_min', 'salary_max', 'experience_level', 'category_id', 'location',
         'target_major_codes', 'target_career_path_slugs', 'internship_details',
         'internship_duration_weeks', 'course_details', 'course_fee_amount', 'course_fee_currency',
+        'is_university_requirement',
     ];
 
     protected function casts(): array
@@ -33,6 +34,7 @@ class JobPost extends Model
             'target_career_path_slugs' => 'array',
             'internship_duration_weeks' => 'integer',
             'course_fee_amount' => 'decimal:2',
+            'is_university_requirement' => 'boolean',
             'created_at' => 'datetime',
         ];
     }

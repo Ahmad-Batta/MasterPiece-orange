@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { BriefcaseBusiness } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
@@ -6,13 +7,20 @@ import Button from '../components/Button';
 import FormField from '../components/FormField';
 import PaginationBar from '../components/PaginationBar';
 import { getApiData, getApiItems } from '../utils/apiResponse';
+import { useAuth } from '../context/AuthContext';
+import OpportunityApplyButton from './OpportunityApplyButton';
 
 export default function SeekerJobsPage() {
   const { t, i18n } = useTranslation();
+  const location = useLocation();
+  const { role } = useAuth();
+  const queryType = new URLSearchParams(location.search).get('type');
+  const initialType = queryType === 'internship' ? 'internship_provider' : queryType === 'course' ? 'course_provider' : '';
   const [majors, setMajors] = useState([]);
   const [paths, setPaths] = useState([]);
   const [catalogError, setCatalogError] = useState(false);
-  const [type, setType] = useState('');
+  const [type, setType] = useState(initialType);
+  const [completedCredits, setCompletedCredits] = useState(null);
   const [major, setMajor] = useState('');
   const [path, setPath] = useState('');
   const [page, setPage] = useState(1);
@@ -20,6 +28,20 @@ export default function SeekerJobsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    setType(initialType);
+    setPage(1);
+  }, [location.search]);
+
+  useEffect(() => {
+    if (role !== 'seeker') return undefined;
+    const controller = new AbortController();
+    api.get('/seeker/academic-profile', { signal: controller.signal })
+      .then((response) => { if (!controller.signal.aborted) setCompletedCredits(Number(getApiData(response).completed_credit_hours || 0)); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [role]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,7 +73,11 @@ export default function SeekerJobsPage() {
 
   const name = (item) => i18n.language === 'ar' ? item.name_ar : item.name_en;
   const items = getApiItems(result);
-  function clearFilters() { setType(''); setMajor(''); setPath(''); setPage(1); }
+  const detailsBase = location.pathname.startsWith('/seeker/') ? '/seeker/opportunities' : '/opportunities';
+
+  function clearFilters() {
+    setType(''); setMajor(''); setPath(''); setPage(1);
+  }
 
   return <div id="main-content" className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
     <header><h1 className="section-title">{t('opportunities.title')}</h1><p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t('opportunities.intro')}</p></header>
@@ -64,7 +90,30 @@ export default function SeekerJobsPage() {
     </div>
     {loading ? <div className="grid gap-6 md:grid-cols-2" aria-busy="true" aria-label={t('common.loading')}><div className="surface-card h-48 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-48 animate-pulse bg-[#E5E2D9]/60" /></div>
       : error ? <div className="surface-card space-y-4"><p role="alert">{t('opportunities.loadError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></div>
-        : items.length ? <><p className="text-sm tabular-nums">{t('opportunities.count', { count: result.pagination?.total ?? items.length })}</p><div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{items.map((item) => <article key={item.id} className="surface-card flex flex-col gap-4"><span className="self-start rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-xs text-[#2B362E]">{t(item.provider_type === 'course_provider' ? 'provider.course' : 'provider.internship')}</span><h2 className="text-lg font-semibold text-[#2B362E]" dir="auto">{item.title}</h2><p className="text-sm text-[#1C221E]/75" dir="auto">{item.company?.name}{item.location ? ` · ${item.location}` : ''}</p>{item.description && <p className="text-sm leading-relaxed text-[#1C221E]/75" dir="auto">{item.description}</p>}{item.internship_details && <p className="text-sm leading-relaxed text-[#1C221E]/75" dir="auto">{item.internship_details}</p>}{item.course_details && <p className="text-sm leading-relaxed text-[#1C221E]/75" dir="auto">{item.course_details}</p>}<div className="mt-auto border-t border-[#E5E2D9] pt-4 text-sm">{item.provider_type === 'course_provider' ? <strong className="tabular-nums text-[#2B362E]">{Number(item.course_fee_amount) === 0 ? t('provider.free') : t('provider.fee', { amount: item.course_fee_amount, currency: item.course_fee_currency })}</strong> : item.internship_duration_weeks ? <span className="tabular-nums">{t('provider.weeks', { count: item.internship_duration_weeks })}</span> : null}</div></article>)}</div><PaginationBar page={page} lastPage={result.pagination?.last_page || 1} onChange={setPage} /></>
+        : items.length ? <>
+          <p className="text-sm tabular-nums">{t('opportunities.count', { count: result.pagination?.total ?? items.length })}</p>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {items.map((item) => {
+              const price = item.course_fee_amount == null ? t('opportunities.notSpecified') : Number(item.course_fee_amount) === 0 ? t('provider.free') : t('provider.fee', { amount: item.course_fee_amount, currency: item.course_fee_currency });
+              const duration = item.internship_duration_weeks == null ? t('opportunities.notSpecified') : t('provider.weeks', { count: item.internship_duration_weeks });
+              return <article key={item.id} className="surface-card flex flex-col gap-4">
+                <div className="flex flex-wrap gap-2"><span className="self-start rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-xs text-[#2B362E]">{t(item.provider_type === 'course_provider' ? 'provider.course' : 'provider.internship')}</span>{item.is_university_requirement && <span className="rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs text-[#8E6B4D]">{t('opportunities.universityRequirement')}</span>}</div>
+                <h2 className="text-lg font-semibold text-[#2B362E]" dir="auto">{item.title}</h2>
+                <p className="text-sm text-[#1C221E]/75" dir="auto">{item.company?.name}{item.location ? ` · ${item.location}` : ''}</p>
+                {item.description && <p className="line-clamp-3 text-sm leading-relaxed text-[#1C221E]/75" dir="auto">{item.description}</p>}
+                <div className="mt-auto grid grid-cols-2 gap-4 border-t border-[#E5E2D9] pt-4 text-sm">
+                  <div><span className="block text-[#1C221E]/70">{t('opportunities.price')}</span><strong className="tabular-nums text-[#2B362E]">{price}</strong></div>
+                  <div><span className="block text-[#1C221E]/70">{t('opportunities.duration')}</span><strong className="tabular-nums text-[#2B362E]">{duration}</strong></div>
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  <Link to={`${detailsBase}/${item.id}`} state={{ opportunity: item }} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#2B362E] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2">{t('opportunities.viewDetails')}</Link>
+                  <OpportunityApplyButton opportunityId={item.id} isUniversityRequirement={item.is_university_requirement} completedCredits={completedCredits} />
+                </div>
+              </article>;
+            })}
+          </div>
+          <PaginationBar page={page} lastPage={result.pagination?.last_page || 1} onChange={setPage} />
+        </>
           : <div className="surface-card flex flex-col items-center gap-4 text-center"><BriefcaseBusiness className="h-8 w-8 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><h2 className="text-lg font-semibold">{t('opportunities.emptyTitle')}</h2><p className="text-sm">{t('opportunities.emptyBody')}</p>{(type || major || path) && <Button onClick={clearFilters}>{t('opportunities.clear')}</Button>}</div>}
   </div>;
 }

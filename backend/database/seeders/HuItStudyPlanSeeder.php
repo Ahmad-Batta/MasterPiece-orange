@@ -34,6 +34,24 @@ class HuItStudyPlanSeeder extends Seeder
                     ['name_ar' => $courseData['name_ar'], 'name_en' => $courseData['name_en']],
                 );
 
+                $oldCode = null;
+                if ($courseData['code'] === 'java1') {
+                    $oldCode = 'java1_with_lab';
+                } elseif ($courseData['code'] === 'java2') {
+                    $oldCode = 'java2_with_lab';
+                }
+
+                if ($oldCode !== null) {
+                    $oldRow = $major->majorCourses()->whereHas('course', function ($query) use ($oldCode) {
+                        $query->where('code', $oldCode);
+                    })->first();
+                    $newRow = $major->majorCourses()->where('course_id', $course->id)->first();
+                    if ($oldRow && ! $newRow) {
+                        $oldRow->course_id = $course->id;
+                        $oldRow->save();
+                    }
+                }
+
                 MajorCourse::updateOrCreate(
                     ['major_id' => $major->id, 'course_id' => $course->id],
                     [

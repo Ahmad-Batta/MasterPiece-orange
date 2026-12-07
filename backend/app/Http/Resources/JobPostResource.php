@@ -37,6 +37,7 @@ class JobPostResource extends JsonResource
             'target_career_path_slugs' => $this->target_career_path_slugs ?? [],
             'internship_details' => $this->internship_details,
             'internship_duration_weeks' => $this->internship_duration_weeks,
+            'is_university_requirement' => (bool) $this->is_university_requirement,
             'course_details' => $this->course_details,
             'course_fee_amount' => $this->course_fee_amount,
             'course_fee_currency' => $this->course_fee_currency,

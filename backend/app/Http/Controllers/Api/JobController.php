@@ -50,6 +50,11 @@ class JobController extends Controller
         /** @var Seeker $seeker */
         $seeker = $request->user();
         $post = JobPost::query()->findOrFail($id);
+        if ($post->post_type === 'internship' && $post->is_university_requirement && $seeker->completed_credit_hours < 90) {
+            $message = 'University-requirement internships require at least 90 completed credit hours.';
+
+            return ApiResponse::error($message, ['completed_credit_hours' => [$message]], 422);
+        }
         $application = $this->applicationProcessor->apply($seeker, $post);
 
         if (! $application) {

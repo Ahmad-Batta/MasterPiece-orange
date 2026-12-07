@@ -1,13 +1,13 @@
 {
   "seekerOnboarding": {
     "title": "Set up your study plan",
-    "intro": "Add your details in five steps to get guidance for your HU IT major.",
+    "intro": "Add your details in four steps to get guidance for your HU IT major.",
     "progress": "Study plan setup progress",
-    "stepOf": "Step {{step}} of 5",
-    "steps": { "1": "Basic info", "2": "HU IT major", "3": "Target career path", "4": "Completed credit hours", "5": "Completed courses" },
+    "stepOf": "Step {{step}} of 4",
+    "steps": { "1": "Basic info", "2": "HU IT major", "3": "Target career path", "4": "Completed courses and credit hours" },
     "fullName": "Full name", "universityId": "Student ID", "governorate": "Jordanian governorate", "selectGovernorate": "Choose a governorate", "phone": "Phone number",
     "githubUrl": "GitHub URL (Optional)", "linkedinUrl": "LinkedIn URL (Optional)", "bio": "About you (Optional)",
-    "coursesHint": "Select the courses you have completed. You can leave all unchecked if you are just starting.",
+    "coursesHint": "Select your completed courses. You need at least 9 calculated credit hours to finish setup.",
     "previous": "Previous step", "next": "Next step", "finish": "Save and continue", "saved": "Your study plan is ready.",
     "loadError": "Could not load your setup details.", "saveError": "Could not save your details. Review the highlighted fields and try again.",
     "validation": {
@@ -18,7 +18,7 @@
       "optionalUrl": "Enter a valid http:// or https:// URL, or leave this blank.",
       "bio": "Enter plain text for your bio, or leave this blank.",
       "major": "Choose your HU IT major.", "path": "Choose your target career path.",
-      "hours": "Enter a whole number of completed credit hours from 0 to 200.",
+      "hours": "Completed courses must add up to 9–132 credit hours.",
       "courses": "Could not load or save your completed courses. Try again."
     },
     "governorates": { "Amman": "Amman", "Zarqa": "Zarqa", "Irbid": "Irbid", "Aqaba": "Aqaba", "Mafraq": "Mafraq", "Jarash": "Jarash", "Ajloun": "Ajloun", "Balqa": "Balqa", "Madaba": "Madaba", "Karak": "Karak", "Tafilah": "Tafilah", "Ma'an": "Ma'an" }
@@ -28,7 +28,21 @@
     "opportunitiesTitle": "Manage opportunities", "opportunitiesIntro": "Create and update internships or career-skill courses for HU IT students.", "currentType": "Your provider type", "changeType": "Change provider type", "draftOnly": "Your provider is awaiting verification. You can save closed drafts; active publishing requires verification.", "create": "Create opportunity", "edit": "Edit opportunity", "title": "Opportunity title", "description": "Description", "location": "Location", "category": "Category", "selectCategory": "Select category (optional for providers)", "majors": "Target HU IT majors", "paths": "Target career paths", "targetRequired": "Select at least one option.", "internshipDetails": "Internship details", "durationWeeks": "Duration in weeks", "courseDetails": "Course details", "feeAmount": "Course fee", "currency": "Currency code", "feeRequired": "Enter a nonnegative fee.", "lowCostHint": "Free courses and courses priced at 50 JOD or less can appear in personalized low-cost recommendations.", "free": "Free", "fee": "{{amount}} {{currency}}", "weeks": "{{count}} weeks", "checkFields": "Check this value.", "saveError": "Could not save this opportunity.", "loadError": "Could not load your opportunities.", "created": "Opportunity created.", "updated": "Opportunity updated.", "deleted": "Opportunity deleted.", "closedInstead": "Opportunity closed to preserve its history.", "deleteConfirm": "Remove {{title}}? Opportunities with applications will be closed instead.", "close": "Close", "publish": "Publish", "emptyTitle": "No opportunities yet", "emptyBody": "Create an internship or course. Unverified providers can save a closed draft."
   },
   "opportunities": {
-    "title": "Internships and low-cost courses", "intro": "Explore active opportunities from verified providers for HU IT students. Filter by type, major, and career path.", "type": "Opportunity type", "allTypes": "All types", "major": "HU IT major", "allMajors": "All majors", "path": "Career path", "allPaths": "All career paths", "clear": "Clear filters", "catalogError": "Could not load majors and paths.", "loadError": "Could not load opportunities.", "count": "{{count}} opportunities", "emptyTitle": "No matching opportunities", "emptyBody": "Try another major, career path, or opportunity type."
+    "price": "Price / Cost", "duration": "Duration", "notSpecified": "Not specified", "viewDetails": "View Details", "apply": "Apply", "applying": "Applying...", "appliedButton": "Applied", "applied": "Your application was submitted.", "alreadyApplied": "You already applied or this opportunity has closed.", "applyError": "Could not submit your application. Try again.", "seekerOnly": "Only students can apply.", "back": "Back to opportunities", "notFound": "This opportunity is not available now.", "providerLogo": "{{name}} logo", "location": "Location or mode", "description": "Full description", "requirements": "Requirements and audience", "outcomes": "Details and outcomes", "targetMajors": "HU IT majors", "targetPaths": "Career paths", "skills": "Required skills",
+    "title": "Internships and low-cost courses", "intro": "Explore active opportunities from verified providers for HU IT students. Filter by type, major, and career path.", "type": "Opportunity type", "allTypes": "All types", "major": "HU IT major", "allMajors": "All majors", "path": "Career path", "allPaths": "All career paths", "clear": "Clear filters", "catalogError": "Could not load majors and paths.", "loadError": "Could not load opportunities.", "count": "{{count}} opportunities", "emptyTitle": "No matching opportunities", "emptyBody": "Try another major, career path, or opportunity type.", "universityRequirement": "University Requirement · 90+ Credits", "creditRequirement": "Requires at least 90 completed credit hours"
+  },
+  "companyInfo": {
+    "backToOpportunity": "Back to opportunity",
+    "backToOpportunities": "Back to opportunities",
+    "overview": "About this provider",
+    "noOverview": "No provider overview is available yet.",
+    "location": "Location",
+    "email": "Email",
+    "phone": "Phone",
+    "website": "Website",
+    "opportunities": "Training opportunities and courses",
+    "notFound": "This provider is not available.",
+    "loadError": "Could not load this provider. Try again."
   },
   "landing": {
     "eyebrow": "Hashemite University · Faculty of Information Technology", "heroTitle": "Plan your IT studies and find the next practical step.", "heroBody": "CareerHub helps HU IT students explore their study plan, understand elective prerequisites, and discover matching internships and affordable career courses.", "studentCta": "Start your study plan", "browseCta": "Explore opportunities", "studentEyebrow": "For HU IT students", "studentTitle": "A clearer route through your degree", "studentBody": "Start with your major and target career path. Keep your completed courses current to see which electives are available and what still needs a prerequisite or credit-hour milestone.", "steps": {"major": {"title": "Choose your major and path", "body": "Select one of six HU IT majors and a career direction."}, "plan": {"title": "Explore the study plan", "body": "See courses by prerequisite level and mark completed work."}, "recommendations": {"title": "Understand electives", "body": "See eligible, locked, and completed electives with clear reasons."}, "opportunities": {"title": "Find practical learning", "body": "Discover internships and affordable courses from verified providers."}}, "opportunitiesEyebrow": "Practical next steps", "opportunitiesTitle": "Internships and affordable career courses", "opportunitiesBody": "Browse active provider offerings by opportunity type, HU IT major, and career path. Course fees are shown clearly when available.", "internshipTitle": "Internships", "internshipBody": "Explore practical placements targeted to your academic direction.", "courseTitle": "Low-cost courses", "courseBody": "Compare free and symbolic-fee career-skill courses.", "providerEyebrow": "For providers", "providerTitle": "Share relevant opportunities with HU IT students", "providerBody": "Choose an internship or course provider profile, state your target majors and career paths, and publish after verification.", "providerCta": "Join as a provider", "footerMission": "Academic planning, elective guidance, internships, and affordable courses for HU IT students.", "footerNavigation": "Footer navigation", "support": "Support"
@@ -41,17 +55,25 @@
     "selectMajor": "Select your major",
     "selectPath": "Select your career path",
     "hours": "Completed credit hours",
-    "hoursAutomatic": "Calculated from the credit hours supplied for your selected courses.",
-    "hoursManual": "Enter your completed credit hours from your academic record. The course catalog does not provide credit hours for each course yet.",
+    "exploreOpportunities": "Explore Opportunities",
+    "editCourses": "Edit Courses",
+    "coursePages": "Course pages",
+    "hoursBelow": "Select more completed courses. The total must be at least 9 credit hours.",
+    "hoursAbove": "The selected courses exceed 132 credit hours. Unselect courses to continue.",
+    "hoursAutomatic": "Calculated automatically from your selected courses.",
     "saved": "Academic profile saved.",
     "saveError": "Could not save your academic profile. Check your selections and try again.",
     "loadError": "Could not load your academic profile.",
     "courseError": "Could not load this major's courses.",
     "types": {"faculty_mandatory": "Faculty mandatory", "major_mandatory": "Major mandatory", "major_elective": "Major elective"},
     "completed": "Completed",
+    "unlocked": "Unlocked",
+    "locked": "Locked",
     "guidance": "Career path tags are CareerHub guidance. Listed courses are not a confirmation of current offering or official career path endorsement.",
     "completedCount": "{{count}} completed courses",
-    "searchPlaceholder": "Search by course name or code",
+    "searchPlaceholder": "Search by Arabic or English course name",
+    "creditHours": "Credits: {{count}}",
+    "prerequisitesLabel": "Prerequisites",
     "autoPrerequisites": "Automatically select prerequisites",
     "level": "Level {{level}}",
     "milestone": "80h / 90h milestone courses",
@@ -187,6 +209,10 @@
     },
     "overview": {
       "welcome": "Welcome, {{name}}.",
+      "internships": "Training Opportunities",
+      "viewAllInternships": "View All Internships",
+      "courses": "Low-Cost Courses",
+      "viewAllCourses": "View All Courses",
       "strength": "Profile strength",
       "complete": "Complete: ",
       "missing": "Missing: ",
@@ -722,7 +748,7 @@
       "links": "Add a professional link to make your work easy to find.",
       "cv": "Create your CV so employers can review your experience."
     },
-    "seekerRole": "Job seeker",
+    "seekerRole": "Student",
     "headline": "Professional headline",
     "location": "City / location",
     "phone": "Phone",

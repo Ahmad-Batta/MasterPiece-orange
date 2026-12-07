@@ -1,0 +1,120 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { BriefcaseBusiness } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import api from '../api/axios';
+import Button from '../components/Button';
+import { getApiData, getApiItems } from '../utils/apiResponse';
+import { useAuth } from '../context/AuthContext';
+import OpportunityApplyButton from './OpportunityApplyButton';
+
+export default function OpportunityDetailsPage() {
+  const { id } = useParams();
+  const location = useLocation();
+  const { t, i18n } = useTranslation();
+  const { role } = useAuth();
+  const [completedCredits, setCompletedCredits] = useState(null);
+  const [opportunity, setOpportunity] = useState(location.state?.opportunity?.id === Number(id) ? location.state.opportunity : null);
+  const [majors, setMajors] = useState([]);
+  const [paths, setPaths] = useState([]);
+  const [loading, setLoading] = useState(!opportunity);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const backPath = location.pathname.startsWith('/seeker/') ? '/seeker/jobs' : '/opportunities';
+
+  useEffect(() => {
+    if (role !== 'seeker') return undefined;
+    const controller = new AbortController();
+    api.get('/seeker/academic-profile', { signal: controller.signal })
+      .then((response) => { if (!controller.signal.aborted) setCompletedCredits(Number(getApiData(response).completed_credit_hours || 0)); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [role]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([api.get('/majors', { signal: controller.signal }), api.get('/career-paths', { signal: controller.signal })])
+      .then(([majorResponse, pathResponse]) => {
+        if (controller.signal.aborted) return;
+        setMajors(getApiItems(getApiData(majorResponse)));
+        setPaths(getApiItems(getApiData(pathResponse)));
+      }).catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (opportunity?.id === Number(id)) return;
+    const controller = new AbortController();
+    setOpportunity(null);
+    setLoading(true);
+    setError(false);
+
+    async function loadOpportunity() {
+      try {
+        let page = 1;
+        let lastPage = 1;
+        while (page <= lastPage && !controller.signal.aborted) {
+          const response = await api.get('/opportunities', { signal: controller.signal, params: { page } });
+          const data = getApiData(response);
+          const found = getApiItems(data).find((item) => item.id === Number(id));
+          if (found) {
+            setOpportunity(found);
+            break;
+          }
+          lastPage = data.pagination?.last_page || 1;
+          page += 1;
+        }
+      } catch {
+        if (!controller.signal.aborted) setError(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    loadOpportunity();
+    return () => controller.abort();
+  }, [id, attempt]);
+
+  function translatedNames(codes, catalog, key) {
+    return (codes || []).map((code) => {
+      const item = catalog.find((entry) => entry[key] === code);
+      return item ? (i18n.language === 'ar' ? item.name_ar : item.name_en) : code;
+    }).join('، ');
+  }
+
+  const price = opportunity?.course_fee_amount == null ? t('opportunities.notSpecified') : Number(opportunity.course_fee_amount) === 0 ? t('provider.free') : t('provider.fee', { amount: opportunity.course_fee_amount, currency: opportunity.course_fee_currency });
+  const duration = opportunity?.internship_duration_weeks == null ? t('opportunities.notSpecified') : t('provider.weeks', { count: opportunity.internship_duration_weeks });
+  const companyId = opportunity?.company?.id ?? opportunity?.company_id;
+
+  return <div id="main-content" className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <Link to={backPath} className="inline-flex h-10 items-center rounded-lg text-sm font-medium text-[#2B362E] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">{t('opportunities.back')}</Link>
+    {loading ? <div className="surface-card h-64 animate-pulse bg-[#E5E2D9]/60" role="status" aria-label={t('common.loading')} />
+      : error ? <div className="surface-card space-y-4"><p role="alert">{t('opportunities.loadError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></div>
+        : !opportunity ? <div className="surface-card text-center"><BriefcaseBusiness className="mx-auto h-8 w-8 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><p className="mt-4">{t('opportunities.notFound')}</p></div>
+          : <article className="surface-card space-y-8">
+            <header className="space-y-4">
+              <div className="flex flex-wrap gap-2"><span className="inline-block rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-xs">{t(opportunity.provider_type === 'course_provider' ? 'provider.course' : 'provider.internship')}</span>{opportunity.is_university_requirement && <span className="rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs text-[#8E6B4D]">{t('opportunities.universityRequirement')}</span>}</div>
+              <h1 className="section-title" dir="auto">{opportunity.title}</h1>
+              <div className="flex items-center gap-4">
+                {opportunity.company?.image_url ? <img src={opportunity.company.image_url} alt={t('opportunities.providerLogo', { name: opportunity.company.name })} className="h-14 w-14 rounded-xl border border-[#E5E2D9] object-contain" /> : <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#2B362E]/10"><BriefcaseBusiness className="h-6 w-6 text-[#2B362E]" strokeWidth={1.75} aria-hidden="true" /></div>}
+                {companyId
+                  ? <Link to={`/companies/${companyId}`} state={{ from: location.pathname }} className="font-medium text-[#2B362E] underline underline-offset-4 transition-colors duration-150 hover:text-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" dir="auto">{opportunity.company?.name || opportunity.company_name}</Link>
+                  : <p className="font-medium" dir="auto">{opportunity.company?.name}</p>}
+              </div>
+            </header>
+            <dl className="grid gap-4 sm:grid-cols-3">
+              <div><dt className="text-sm text-[#1C221E]/70">{t('opportunities.price')}</dt><dd className="mt-1 font-semibold tabular-nums">{price}</dd></div>
+              <div><dt className="text-sm text-[#1C221E]/70">{t('opportunities.duration')}</dt><dd className="mt-1 font-semibold tabular-nums">{duration}</dd></div>
+              <div><dt className="text-sm text-[#1C221E]/70">{t('opportunities.location')}</dt><dd className="mt-1 font-semibold" dir="auto">{opportunity.location || t('opportunities.notSpecified')}</dd></div>
+            </dl>
+            <section><h2 className="text-xl font-semibold">{t('opportunities.description')}</h2><p className="mt-3 max-w-prose whitespace-pre-line text-sm leading-relaxed" dir="auto">{opportunity.description || t('opportunities.notSpecified')}</p></section>
+            <section className="space-y-4"><h2 className="text-xl font-semibold">{t('opportunities.requirements')}</h2>
+              <p><strong>{t('opportunities.targetMajors')}:</strong> {translatedNames(opportunity.target_major_codes, majors, 'code') || t('opportunities.notSpecified')}</p>
+              <p><strong>{t('opportunities.targetPaths')}:</strong> {translatedNames(opportunity.target_career_path_slugs, paths, 'slug') || t('opportunities.notSpecified')}</p>
+              {opportunity.required_skills?.length > 0 && <p><strong>{t('opportunities.skills')}:</strong> {opportunity.required_skills.join('، ')}</p>}
+            </section>
+            <section><h2 className="text-xl font-semibold">{t('opportunities.outcomes')}</h2><p className="mt-3 max-w-prose whitespace-pre-line text-sm leading-relaxed" dir="auto">{opportunity.internship_details || opportunity.course_details || t('opportunities.notSpecified')}</p></section>
+            <div className="border-t border-[#E5E2D9] pt-6"><OpportunityApplyButton opportunityId={opportunity.id} isUniversityRequirement={opportunity.is_university_requirement} completedCredits={completedCredits} /></div>
+          </article>}
+  </div>;
+}

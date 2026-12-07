@@ -9,9 +9,9 @@ export function profileChecklist(profile) {
     { key: 'lastName', complete: hasText(profile.last_name), to: edit },
     { key: 'photo', complete: hasText(profile.image_url), to: edit },
     { key: 'major', complete: hasText(profile.major), to: edit },
-    { key: 'location', complete: [profile.city, profile.location].some(hasText), to: edit },
-    { key: 'phone', complete: [profile.phone, profile.phone_number].some(hasText), to: edit },
-    { key: 'biography', complete: [profile.bio, profile.biography].some(hasText), to: edit },
+    { key: 'location', complete: hasText(profile.city), to: edit },
+    { key: 'phone', complete: hasText(profile.phone), to: edit },
+    { key: 'biography', complete: hasText(profile.bio), to: edit },
   ];
 }
 

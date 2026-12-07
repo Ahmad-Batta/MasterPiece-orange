@@ -34,7 +34,7 @@ class Seeker extends Authenticatable
         'major', 'major_id', 'completed_credit_hours', 'completed_course_codes',
         'target_career_path_id', 'category_id', 'Phone_number', 'profile_strength', 'is_active',
         'plan', 'plan_expires_at', 'free_ai_uses_remaining',
-        'phone', 'city', 'linkedin_url', 'github_url', 'image_path', 'portfolio_url',
+        'phone', 'city', 'linkedin_url', 'github_url', 'image_path', 'portfolio_url', 'university_id',
     ];
 
     protected $hidden = ['password', 'hashed password'];

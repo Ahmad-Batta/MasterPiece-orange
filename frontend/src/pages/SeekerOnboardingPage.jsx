@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import api from '../api/axios';
 import Button from '../components/Button';
 import CroppedImageDropzone from '../components/CroppedImageDropzone';
 import FormField from '../components/FormField';
+import PaginationBar from '../components/PaginationBar';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData, getApiItems } from '../utils/apiResponse';
+import { getCompletedCredits, getCourseCredits, normalizeCompletedCourseCodes } from '../utils/courseCredits';
 
 const governorates = ['Amman', 'Zarqa', 'Irbid', 'Aqaba', 'Mafraq', 'Jarash', 'Ajloun', 'Balqa', 'Madaba', 'Karak', 'Tafilah', "Ma'an"];
 
@@ -26,10 +28,11 @@ function validOptionalUrl(value) {
 export default function SeekerOnboardingPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { setProfile } = useOutletContext();
   const { user, updateCurrentUser } = useAuth();
   const { notify } = useToast();
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState({ fullName: '', universityId: '', governorate: '', phone: '', bio: '', githubUrl: '', linkedinUrl: '', majorId: '', pathId: '', hours: '', completed: [] });
+  const [form, setForm] = useState({ fullName: '', universityId: '', governorate: '', phone: '', bio: '', githubUrl: '', linkedinUrl: '', majorId: '', pathId: '', completed: [] });
   const [majors, setMajors] = useState([]);
   const [paths, setPaths] = useState([]);
   const [courses, setCourses] = useState([]);
@@ -45,6 +48,7 @@ export default function SeekerOnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [courseAttempt, setCourseAttempt] = useState(0);
+  const [coursePage, setCoursePage] = useState(1);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -73,8 +77,7 @@ export default function SeekerOnboardingPage() {
         linkedinUrl: profile.linkedin_url || '',
         majorId: String(academic.major_id || ''),
         pathId: String(academic.target_career_path_id || ''),
-        hours: academic.completed_credit_hours == null ? '' : String(academic.completed_credit_hours),
-        completed: Array.isArray(academic.completed_course_codes) ? academic.completed_course_codes : [],
+        completed: normalizeCompletedCourseCodes(Array.isArray(academic.completed_course_codes) ? academic.completed_course_codes : []),
       });
     }).catch(() => { if (!controller.signal.aborted) setLoadError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -92,6 +95,10 @@ export default function SeekerOnboardingPage() {
   }, [photo]);
 
   const major = majors.find((item) => String(item.id) === form.majorId);
+  const completedHours = getCompletedCredits(courses, form.completed);
+  const coursePageCount = Math.max(1, Math.ceil(courses.length / 9));
+  const visibleCourses = courses.slice((coursePage - 1) * 9, coursePage * 9);
+  const hoursError = completedHours < 9 ? t('academic.hoursBelow') : completedHours > 132 ? t('academic.hoursAbove') : '';
   useEffect(() => {
     if (!major) { setCourses([]); return undefined; }
     const controller = new AbortController();
@@ -116,9 +123,11 @@ export default function SeekerOnboardingPage() {
   function changeMajor(value) {
     setForm((current) => ({ ...current, majorId: value, completed: [] }));
     setErrors((current) => ({ ...current, majorId: '' }));
+    setCoursePage(1);
   }
 
   function toggleCourse(code) {
+    setErrors((current) => ({ ...current, hours: '' }));
     setForm((current) => ({
       ...current,
       completed: current.completed.includes(code)
@@ -140,9 +149,8 @@ export default function SeekerOnboardingPage() {
     }
     if (currentStep === 2 && !majors.some((item) => String(item.id) === form.majorId)) next.majorId = t('seekerOnboarding.validation.major');
     if (currentStep === 3 && !paths.some((item) => String(item.id) === form.pathId)) next.pathId = t('seekerOnboarding.validation.path');
-    if (currentStep === 4 && !/^(0|[1-9]\d*)$/.test(form.hours)) next.hours = t('seekerOnboarding.validation.hours');
-    else if (currentStep === 4 && Number(form.hours) > 200) next.hours = t('seekerOnboarding.validation.hours');
-    if (currentStep === 5 && (courseLoading || courseError)) next.courses = t('seekerOnboarding.validation.courses');
+    if (currentStep === 4 && (courseLoading || courseError)) next.courses = t('seekerOnboarding.validation.courses');
+    if (currentStep === 4 && !courseLoading && !courseError && hoursError) next.hours = hoursError;
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -156,29 +164,28 @@ export default function SeekerOnboardingPage() {
   async function finish(event) {
     event.preventDefault();
     if (saving) return;
-    for (let number = 1; number <= 5; number += 1) {
+    for (let number = 1; number <= 4; number += 1) {
       if (!validate(number)) { setStep(number); return; }
     }
     const nameParts = form.fullName.trim().split(/\s+/);
     setSaving(true);
     let uploadingPhoto = false;
     try {
-      const profileResponse = await api.put('/seeker/profile', {
+      await api.put('/seeker/profile', {
         first_name: nameParts[0],
         last_name: nameParts.slice(1).join(' '),
         city: form.governorate,
         phone: form.phone,
         major: major.name_en,
+        university_id: form.universityId,
         bio: form.bio.trim() || null,
         github_url: form.githubUrl.trim() || null,
         linkedin_url: form.linkedinUrl.trim() || null,
       });
-      const savedProfile = getApiData(profileResponse);
-      updateCurrentUser({ ...user, name: savedProfile.name });
       await api.put('/seeker/academic-profile', {
         major_id: Number(form.majorId),
         target_career_path_id: Number(form.pathId),
-        completed_credit_hours: Number(form.hours),
+        completed_credit_hours: completedHours,
         completed_course_codes: form.completed.filter((code) => courses.some((course) => course.code === code)),
       });
       if (photo) {
@@ -189,11 +196,14 @@ export default function SeekerOnboardingPage() {
         const savedImage = getApiData(imageResponse);
         setSavedPhotoUrl(savedImage.image_url || '');
         setPhoto(null);
-        updateCurrentUser({ ...user, name: savedProfile.name, image_url: savedImage.image_url });
       }
+      const refreshedProfile = await api.get('/seeker/profile');
+      setProfile(getApiData(refreshedProfile));
+      const userResponse = await api.get('/me');
+      updateCurrentUser(getApiData(userResponse).user);
       try { localStorage.setItem(`careerhub:seeker-onboarding:${user.id}`, 'seen'); } catch { /* Saving succeeded without local storage. */ }
       notify(t('seekerOnboarding.saved'));
-      navigate('/seeker/profile', { replace: true });
+      navigate('/seeker/dashboard', { replace: true });
     } catch (error) {
       const fields = error.response?.data?.errors || {};
       if (uploadingPhoto) {
@@ -209,10 +219,11 @@ export default function SeekerOnboardingPage() {
           githubUrl: fields.github_url ? t('seekerOnboarding.validation.optionalUrl') : '',
           linkedinUrl: fields.linkedin_url ? t('seekerOnboarding.validation.optionalUrl') : '',
         });
-      } else if (fields.major_id) { setStep(2); setErrors({ majorId: t('seekerOnboarding.validation.major') }); }
+      } else if (fields.university_id) { setStep(1); setErrors({ universityId: t('seekerOnboarding.validation.universityId') }); }
+      else if (fields.major_id) { setStep(2); setErrors({ majorId: t('seekerOnboarding.validation.major') }); }
       else if (fields.target_career_path_id) { setStep(3); setErrors({ pathId: t('seekerOnboarding.validation.path') }); }
       else if (fields.completed_credit_hours) { setStep(4); setErrors({ hours: t('seekerOnboarding.validation.hours') }); }
-      else if (Object.keys(fields).some((field) => field.startsWith('completed_course_codes'))) setErrors({ courses: t('seekerOnboarding.validation.courses') });
+      else if (Object.keys(fields).some((field) => field.startsWith('completed_course_codes'))) { setStep(4); setErrors({ courses: t('seekerOnboarding.validation.courses') }); }
       notify(t('seekerOnboarding.saveError'), 'error');
     } finally {
       setSaving(false);
@@ -225,8 +236,8 @@ export default function SeekerOnboardingPage() {
   const name = (item) => i18n.language === 'ar' ? item.name_ar : item.name_en;
   return <div className="mx-auto max-w-4xl min-w-0 space-y-6">
     <header className="space-y-2"><h1 className="section-title">{t('seekerOnboarding.title')}</h1><p className="text-sm leading-relaxed text-[#1C221E]/75">{t('seekerOnboarding.intro')}</p><p className="text-sm font-medium tabular-nums">{t('seekerOnboarding.stepOf', { step })} · {t(`seekerOnboarding.steps.${step}`)}</p></header>
-    <ol className="grid grid-cols-5 gap-2" aria-label={t('seekerOnboarding.progress')}>{[1, 2, 3, 4, 5].map((number) => <li key={number} aria-current={step === number ? 'step' : undefined} className={`flex h-10 items-center justify-center rounded-lg border text-xs font-semibold tabular-nums ${step === number ? 'border-[#2B362E] bg-[#2B362E] text-white' : 'border-[#E5E2D9] bg-white text-[#2B362E]'}`}>{number}</li>)}</ol>
-    <form onSubmit={step === 5 ? finish : (event) => { event.preventDefault(); nextStep(); }} noValidate className="space-y-6">
+    <ol className="grid grid-cols-4 gap-2" aria-label={t('seekerOnboarding.progress')}>{[1, 2, 3, 4].map((number) => <li key={number} aria-current={step === number ? 'step' : undefined} className={`flex h-10 items-center justify-center rounded-lg border text-xs font-semibold tabular-nums ${step === number ? 'border-[#2B362E] bg-[#2B362E] text-white' : 'border-[#E5E2D9] bg-white text-[#2B362E]'}`}>{number}</li>)}</ol>
+    <form onSubmit={step === 4 ? finish : (event) => { event.preventDefault(); nextStep(); }} noValidate className="space-y-6">
       <fieldset disabled={saving} className="surface-card space-y-6"><legend className="sr-only">{t(`seekerOnboarding.steps.${step}`)}</legend><h2 className="text-lg font-semibold text-[#2B362E]">{t(`seekerOnboarding.steps.${step}`)}</h2>
         {step === 1 && <div className="grid gap-4 sm:grid-cols-2">
           <FormField label={t('seekerOnboarding.fullName')} autoComplete="name" value={form.fullName} onChange={(event) => change('fullName', event.target.value)} error={errors.fullName} required className="sm:col-span-2" />
@@ -247,10 +258,15 @@ export default function SeekerOnboardingPage() {
         </div>}
         {step === 2 && <FormField as="select" label={t('academic.major')} value={form.majorId} onChange={(event) => changeMajor(event.target.value)} error={errors.majorId} required><option value="">{t('academic.selectMajor')}</option>{majors.map((item) => <option key={item.id} value={item.id}>{name(item)}</option>)}</FormField>}
         {step === 3 && <FormField as="select" label={t('academic.path')} value={form.pathId} onChange={(event) => change('pathId', event.target.value)} error={errors.pathId} required><option value="">{t('academic.selectPath')}</option>{paths.map((item) => <option key={item.id} value={item.id}>{name(item)}</option>)}</FormField>}
-        {step === 4 && <FormField label={t('academic.hours')} type="number" min="0" max="200" step="1" inputMode="numeric" value={form.hours} onChange={(event) => change('hours', event.target.value)} error={errors.hours} required />}
-        {step === 5 && <div className="space-y-4"><p className="text-sm leading-relaxed text-[#1C221E]/75">{t('seekerOnboarding.coursesHint')}</p>{courseLoading ? <div className="h-40 animate-pulse rounded-lg bg-[#E5E2D9]/60" role="status" aria-label={t('common.loading')} /> : courseError ? <div className="space-y-3"><p role="alert" className="text-sm text-[#B91C1C]">{t('academic.courseError')}</p><Button variant="secondary" onClick={() => setCourseAttempt((value) => value + 1)}>{t('seeker.retry')}</Button></div> : <div className="grid gap-4 sm:grid-cols-2">{courses.map((course) => <label key={course.code} className="flex min-w-0 cursor-pointer gap-3 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6 text-sm transition-colors duration-150 hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]"><input type="checkbox" className="h-4 w-4 shrink-0 accent-[#2B362E]" checked={form.completed.includes(course.code)} onChange={() => toggleCourse(course.code)} /><span dir="auto"><span className="block font-semibold">{name(course)}</span><span className="block text-xs text-[#1C221E]/70">{course.code}</span></span></label>)}</div>}{errors.courses && <p role="alert" className="text-sm text-[#B91C1C]">{errors.courses}</p>}</div>}
+        {step === 4 && <div className="space-y-4">
+          <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('seekerOnboarding.coursesHint')}</p>
+          <FormField label={t('academic.hours')} type="number" value={completedHours} disabled error={errors.hours || (courseLoading ? '' : hoursError)} />
+          <p className="text-sm text-[#1C221E]/70">{t('academic.hoursAutomatic')}</p>
+          {courseLoading ? <div className="h-40 animate-pulse rounded-lg bg-[#E5E2D9]/60" role="status" aria-label={t('common.loading')} /> : courseError ? <div className="space-y-3"><p role="alert" className="text-sm text-[#B91C1C]">{t('academic.courseError')}</p><Button variant="secondary" onClick={() => setCourseAttempt((value) => value + 1)}>{t('seeker.retry')}</Button></div> : <><div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{visibleCourses.map((course) => <label key={course.code} className="flex min-w-0 cursor-pointer gap-2 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6 text-start text-xs leading-relaxed transition-colors duration-150 hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]"><input type="checkbox" className="h-4 w-4 shrink-0 accent-[#2B362E]" checked={form.completed.includes(course.code)} onChange={() => toggleCourse(course.code)} /><span className="min-w-0 space-y-1"><span className="block font-semibold" dir={i18n.language === 'ar' ? 'rtl' : 'ltr'}>{name(course)}</span><span className="block text-xs text-[#1C221E]/70" dir={i18n.language === 'ar' ? 'ltr' : 'rtl'}>{i18n.language === 'ar' ? course.name_en : course.name_ar}</span><span className="block tabular-nums text-[#1C221E]/70">{t('academic.creditHours', { count: getCourseCredits(course) })}</span></span></label>)}</div><PaginationBar page={coursePage} lastPage={coursePageCount} onChange={setCoursePage} label={t('academic.coursePages')} /></>}
+          {errors.courses && <p role="alert" className="text-sm text-[#B91C1C]">{errors.courses}</p>}
+        </div>}
       </fieldset>
-      <div className="flex flex-wrap justify-between gap-3">{step > 1 ? <Button variant="secondary" onClick={() => setStep(step - 1)}>{t('seekerOnboarding.previous')}</Button> : <span />}{step < 5 ? <Button type="submit">{t('seekerOnboarding.next')}</Button> : <Button type="submit" loading={saving} disabled={courseLoading || courseError}>{t('seekerOnboarding.finish')}</Button>}</div>
+      <div className="flex flex-wrap justify-between gap-3">{step > 1 ? <Button variant="secondary" onClick={() => setStep(step - 1)}>{t('seekerOnboarding.previous')}</Button> : <span />}{step < 4 ? <Button type="submit">{t('seekerOnboarding.next')}</Button> : <Button type="submit" loading={saving} disabled={courseLoading || courseError}>{t('seekerOnboarding.finish')}</Button>}</div>
     </form>
   </div>;
 }

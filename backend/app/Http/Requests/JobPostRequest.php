@@ -38,6 +38,7 @@ class JobPostRequest extends FormRequest
             'target_career_path_slugs.*' => ['string', 'distinct', Rule::exists('career_paths', 'slug')],
             'internship_details' => ['sometimes', 'nullable', 'string'],
             'internship_duration_weeks' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'is_university_requirement' => ['sometimes', 'boolean'],
             'course_details' => ['sometimes', 'nullable', 'string'],
             'course_fee_amount' => [$courseRequired, 'numeric', 'min:0'],
             'course_fee_currency' => [$courseRequired, 'string', 'regex:/^[A-Z]{3}$/'],
