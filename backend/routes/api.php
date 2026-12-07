@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AcademicCatalogController;
+use App\Http\Controllers\Api\AcademicProfileController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EmailOtpController;
 use App\Http\Controllers\Api\CandidateController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\JobController;
-use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\OpportunityController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PlatformSettingsController;
 use App\Http\Middleware\EnsureEmailVerified;
@@ -17,6 +19,10 @@ Route::post('/register', [AuthController::class, 'register'])->name('api.registe
 Route::get('/auth/google/redirect', [AuthController::class, 'googleRedirect'])->name('api.auth.google.redirect');
 Route::get('/auth/google/callback', [AuthController::class, 'googleCallback'])->name('api.auth.google.callback');
 Route::get('/jobs', [JobController::class, 'index'])->name('api.jobs.index');
+Route::get('/majors', [AcademicCatalogController::class, 'majors']);
+Route::get('/career-paths', [AcademicCatalogController::class, 'careerPaths']);
+Route::get('/majors/{code}/courses', [AcademicCatalogController::class, 'courses']);
+Route::get('/opportunities', [OpportunityController::class, 'index']);
 Route::get('/plans', [PaymentController::class, 'plans'])->name('api.plans.index');
 Route::get('/categories', [JobController::class, 'categories']);
 Route::get('/platform-config', [PlatformSettingsController::class, 'publicConfig']);
@@ -33,10 +39,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
     Route::put('/me/account', [AuthController::class, 'updateAccount'])->name('api.me.account.update');
     Route::put('/me/password', [AuthController::class, 'updatePassword'])->name('api.me.password.update');
-    Route::get('/notifications', [NotificationController::class, 'index'])->name('api.notifications.index');
-    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('api.notifications.read-all');
-    Route::patch('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('api.notifications.read');
-    Route::get('/jobs/{id}/skill-gap', [JobController::class, 'skillGap'])->middleware(['role:seeker', EnsureEmailVerified::class])->name('api.jobs.skill-gap');
 
     Route::middleware(['role:seeker,company', EnsureEmailVerified::class])->group(function (): void {
         Route::post('/payments/checkout', [PaymentController::class, 'checkout'])->name('api.payments.checkout');
@@ -49,17 +51,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
         Route::prefix('seeker')->group(function (): void {
             Route::get('/profile', [CandidateController::class, 'profile']);
+            Route::get('/academic-profile', [AcademicProfileController::class, 'show']);
+            Route::put('/academic-profile', [AcademicProfileController::class, 'update']);
+            Route::get('/elective-recommendations', [AcademicProfileController::class, 'recommendations']);
             Route::put('/profile', [CandidateController::class, 'updateProfile']);
             Route::post('/image', [CandidateController::class, 'uploadImage']);
-            Route::post('/cv', [CandidateController::class, 'uploadResume']);
-            Route::post('/cv/auto-fill', [CandidateController::class, 'autoFillCv']);
-            Route::post('/cv/generate', [CandidateController::class, 'generateCv']);
-            Route::get('/cv/download', [CandidateController::class, 'downloadCv'])->name('api.seeker.cv.download');
-            Route::post('/cv/analyze', [CandidateController::class, 'analyzeCv'])->name('api.seeker.cv.analyze');
-            Route::post('/cv/rewrite', [CandidateController::class, 'rewriteCv']);
-            Route::post('/jobs/{id}/toggle-save', [CandidateController::class, 'toggleSavedJob'])->name('api.seeker.jobs.toggle-save');
-            Route::get('/saved-jobs', [CandidateController::class, 'savedJobs'])->name('api.seeker.saved-jobs');
-            Route::get('/recommendations', [CandidateController::class, 'recommendations']);
             Route::get('/applications', [CandidateController::class, 'applications']);
         });
     });
@@ -78,8 +74,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::patch('/jobs/{id}', [CompanyController::class, 'updateJob']);
         Route::delete('/jobs/{id}', [CompanyController::class, 'deleteJob']);
         Route::get('/jobs/{id}/applicants', [CompanyController::class, 'applicants']);
-        Route::get('/applications/{application}/cv', [CompanyController::class, 'downloadApplicantCv']);
-        Route::post('/applications/{application}/ai-review', [CompanyController::class, 'reviewApplicant']);
         Route::patch('/applications/{id}/status', [CompanyController::class, 'updateApplicationStatus']);
     });
 

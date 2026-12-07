@@ -10,7 +10,6 @@ use App\Models\Plan;
 use App\Models\Seeker;
 use Database\Seeders\PlansSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -44,38 +43,21 @@ class FreemiumPaymentTest extends TestCase
         $this->assertDatabaseCount('payments', 0);
     }
 
-    public function test_applications_do_not_use_ai_quota_but_explicit_analysis_does(): void
+    public function test_applications_do_not_use_ai_quota(): void
     {
         $seeker = $this->seeker();
         $company = $this->company();
         $firstPost = $this->jobPost($company, 'Backend Engineer');
         $secondPost = $this->jobPost($company, 'Data Engineer');
-        $this->seed(PlansSeeder::class);
         Sanctum::actingAs($seeker, ['role:seeker']);
-        config(['services.groq.key' => 'test-groq-key', 'services.groq.model' => 'gpt-oss-20b']);
-        Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['content' => json_encode([
-            'match_percentage' => 80,
-            'strengths' => ['Relevant technical background'],
-            'weaknesses' => ['Limited years in role'],
-            'interview_questions' => ['Describe a recent project.'],
-        ], JSON_THROW_ON_ERROR)]]]], 200)]);
 
         $this->postJson('/api/jobs/'.$firstPost->post_id.'/apply')->assertCreated();
         $this->postJson('/api/jobs/'.$secondPost->post_id.'/apply')->assertCreated();
         $this->assertSame(1, (int) $seeker->fresh()->free_ai_uses_remaining);
-        Http::assertSentCount(2);
-
-        $this->getJson('/api/jobs/'.$firstPost->post_id.'/skill-gap')->assertOk();
-        $this->assertSame(0, (int) $seeker->fresh()->free_ai_uses_remaining);
-        $thirdPost = $this->jobPost($company, 'QA Engineer');
-        $this->getJson('/api/jobs/'.$thirdPost->post_id.'/skill-gap')->assertStatus(402)
-            ->assertJsonPath('status', 'error')
-            ->assertJsonPath('code', 'AI_QUOTA_EXCEEDED')
-            ->assertJsonPath('errors.upgrade_plans.0.slug', 'seeker-pro');
         $this->assertDatabaseHas('applications', ['job_post_id' => $secondPost->post_id]);
     }
 
-    public function test_demo_checkout_upgrades_seeker_and_pro_allows_later_ai_analysis(): void
+    public function test_demo_checkout_upgrades_seeker_and_preserves_payment_history(): void
     {
         $seeker = $this->seeker();
         $company = $this->company();
@@ -84,13 +66,6 @@ class FreemiumPaymentTest extends TestCase
         $this->seed(PlansSeeder::class);
         Sanctum::actingAs($seeker, ['role:seeker']);
         config(['services.stripe.secret' => '', 'services.stripe.key' => '']);
-        config(['services.groq.key' => 'test-groq-key', 'services.groq.model' => 'gpt-oss-20b']);
-        Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['content' => json_encode([
-            'match_percentage' => 75,
-            'strengths' => ['Strong skills'],
-            'weaknesses' => [],
-            'interview_questions' => ['How do you approach this role?'],
-        ], JSON_THROW_ON_ERROR)]]]], 200)]);
 
         $this->postJson('/api/jobs/'.$firstPost->post_id.'/apply')->assertCreated();
         $plan = Plan::query()->where('slug', 'seeker-pro')->firstOrFail();
@@ -103,7 +78,6 @@ class FreemiumPaymentTest extends TestCase
             ->assertOk()->assertJsonPath('data.status', 'paid')->assertJsonPath('data.plan', 'pro');
         $this->assertNotNull($seeker->fresh()->plan_expires_at);
         $this->postJson('/api/jobs/'.$secondPost->post_id.'/apply')->assertCreated();
-        Http::assertSentCount(2);
         $this->getJson('/api/payments/history')->assertOk()->assertJsonPath('data.items.0.status', 'paid');
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateCompanyProfileRequest extends FormRequest
 {
@@ -25,6 +26,7 @@ class UpdateCompanyProfileRequest extends FormRequest
                 Rule::unique('companies', 'email')->ignore($company?->company_id, 'company_id'),
             ],
             'industry' => ['sometimes', 'required', 'string', 'max:100'],
+            'provider_type' => ['sometimes', 'required', Rule::in(['internship_provider', 'course_provider'])],
             'about' => ['sometimes', 'nullable', 'string'],
             'culture' => ['sometimes', 'nullable', 'string'],
             'location' => ['sometimes', 'required', 'string', 'max:100'],
@@ -48,5 +50,19 @@ class UpdateCompanyProfileRequest extends FormRequest
             'master_profile.benefits' => ['sometimes', 'array', 'max:30'],
             'master_profile.benefits.*' => ['string', 'max:80'],
         ];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            $company = $this->user();
+            $newType = $this->input('provider_type');
+            if (! $newType || ! $company->provider_type || $newType === $company->provider_type) {
+                return;
+            }
+            if ($company->jobPosts()->where('status', 'active')->whereIn('post_type', ['internship', 'course'])->exists()) {
+                $validator->errors()->add('provider_type', 'Close active opportunities before changing provider type.');
+            }
+        }];
     }
 }

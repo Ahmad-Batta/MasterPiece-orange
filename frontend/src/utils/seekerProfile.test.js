@@ -5,36 +5,29 @@ import { profileChecklist, profileCompleteness } from './seekerProfile.js';
 
 const completeProfile = {
   first_name: 'Amina', last_name: 'Saleh', image_url: '/photo.jpg',
-  headline: 'Civil engineer', major: 'Civil Engineering', category_id: 2,
-  city: 'Amman', phone: '0790000000', bio: 'Graduate engineer',
-  skills: ['Surveying'], education: [{ degree: 'BSc' }],
-  experience: [{ title: 'Intern' }], projects: [{ title: 'Bridge design' }],
-  linkedin_url: 'https://example.com/profile', has_cv: true,
+  headline: 'HU IT student', major: 'Computer Science', category_id: 2,
+  city: 'Zarqa', phone: '0790000000', bio: 'Interested in software',
+  skills: ['JavaScript'], linkedin_url: 'https://example.com/profile',
 };
 
 test('every essential field controls one tip and the shared score', () => {
   const complete = profileChecklist(completeProfile);
-  assert.equal(complete.length, 15);
+  assert.equal(complete.length, 7);
   assert.ok(complete.every((item) => item.complete));
   assert.equal(profileCompleteness(completeProfile), 100);
 
   const values = {
     firstName: { first_name: '   ' }, lastName: { last_name: '' },
-    photo: { image_url: '' }, headline: { headline: '   ' },
-    major: { major: '' }, category: { category_id: null },
+    photo: { image_url: '' }, major: { major: '' },
     location: { city: '   ' }, phone: { phone: '   ' },
-    biography: { bio: '   ' }, skills: { skills: ['   '] },
-    education: { education: [{ degree: '   ' }] },
-    experience: { experience: [{ title: '   ' }] },
-    projects: { projects: [{ title: '   ' }] },
-    links: { linkedin_url: '   ' }, cv: { has_cv: false },
+    biography: { bio: '   ' },
   };
 
   for (const item of complete) {
     const missing = { ...completeProfile, ...values[item.key] };
     const tips = profileChecklist(missing).filter((field) => !field.complete);
     assert.deepEqual(tips.map((field) => field.key), [item.key]);
-    assert.equal(profileCompleteness(missing), 100 - item.weight);
+    assert.equal(profileCompleteness(missing), Math.round(6 / 7 * 100));
   }
 });
 
@@ -45,6 +38,18 @@ test('location tip clears when a saved city or legacy location is present', () =
   assert.equal(profileChecklist(withCity).find((item) => item.key === 'location').complete, true);
   const withLegacyLocation = { ...withoutLocation, location: 'Zarqa' };
   assert.equal(profileChecklist(withLegacyLocation).find((item) => item.key === 'location').complete, true);
+});
+
+test('career fields do not change the academic profile score', () => {
+  const withoutCareerFields = {
+    ...completeProfile,
+    headline: '',
+    category_id: null,
+    skills: [],
+    linkedin_url: '',
+  };
+  assert.equal(profileCompleteness(withoutCareerFields), 100);
+  assert.equal(profileChecklist(withoutCareerFields).length, 7);
 });
 
 test('every essential field has a readable tip and checklist label in both languages', () => {

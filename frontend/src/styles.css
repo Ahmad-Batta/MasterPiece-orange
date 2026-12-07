@@ -88,6 +88,12 @@ html[lang='ar'] .font-display {
   font-family: 'Cairo', 'Playfair Display', serif;
 }
 
+html[lang='ar'] .auth-heading {
+  font-family: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
 button,
 input {
   font: inherit;

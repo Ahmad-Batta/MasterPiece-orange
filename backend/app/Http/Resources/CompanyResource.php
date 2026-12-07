@@ -18,6 +18,7 @@ class CompanyResource extends JsonResource
             'email' => $this->email,
             'email_verified' => app(EmailOtpService::class)->isVerified($this->resource),
             'industry' => $this->industry,
+            'provider_type' => $this->provider_type,
             'about' => $this->description,
             'culture' => $stored['culture'],
             'master_profile' => $stored['master_profile'],

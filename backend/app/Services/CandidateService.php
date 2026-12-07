@@ -3,25 +3,16 @@
 namespace App\Services;
 
 use App\Models\Application;
-use App\Models\JobPost;
-use App\Models\MatchingJob;
 use App\Models\Seeker;
-use App\Support\CvCredentials;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class CandidateService
 {
-    public function __construct(
-        private readonly ResumeTextExtractor $resumeTextExtractor,
-        private readonly AIAnalysisEngine $analysisEngine,
-    ) {}
-
     public function profile(Seeker $seeker): Seeker
     {
         $score = $this->profileStrength($seeker);
@@ -110,99 +101,19 @@ class CandidateService
     public function profileStrength(Seeker $seeker): int
     {
         $hasText = fn ($value): bool => is_scalar($value) && trim((string) $value) !== '';
-        $hasEntry = function ($items, array $fields) use ($hasText): bool {
-            if (! is_array($items)) {
-                return false;
-            }
-            foreach ($items as $item) {
-                if ($hasText($item)) {
-                    return true;
-                }
-                if (is_array($item)) {
-                    foreach ($fields as $field) {
-                        if ($hasText($item[$field] ?? null)) {
-                            return true;
-                        }
-                    }
-                }
-            }
-
-            return false;
-        };
-        $groupedSkills = [];
-        foreach ($seeker->skills_grouped ?? [] as $group) {
-            if (is_array($group) && is_array($group['items'] ?? null)) {
-                $groupedSkills = array_merge($groupedSkills, $group['items']);
-            }
-        }
         $checks = [
-            ['complete' => $hasText($seeker->{'first name'}), 'weight' => 5],
-            ['complete' => $hasText($seeker->{'last name'}), 'weight' => 5],
-            ['complete' => $hasText($seeker->image_path), 'weight' => 5],
-            ['complete' => $hasText($seeker->headline), 'weight' => 8],
-            ['complete' => $hasText($seeker->major), 'weight' => 7],
-            ['complete' => (int) $seeker->category_id > 0, 'weight' => 8],
-            ['complete' => $hasText($seeker->city) || $hasText($seeker->location), 'weight' => 8],
-            ['complete' => $hasText($seeker->phone) || $hasText($seeker->Phone_number), 'weight' => 5],
-            ['complete' => $hasText($seeker->biography), 'weight' => 12],
-            ['complete' => $hasEntry($this->decodedSkills($seeker), []) || $hasEntry($groupedSkills, []), 'weight' => 12],
-            ['complete' => $hasEntry($seeker->education, ['degree', 'institution']), 'weight' => 5],
-            ['complete' => $hasEntry($seeker->experience, ['title', 'role', 'organization', 'company']), 'weight' => 5],
-            ['complete' => $hasEntry($seeker->projects, ['title', 'name']), 'weight' => 5],
-            ['complete' => $hasText($seeker->linkedin_url) || $hasText($seeker->{'linkedIn url'}) || $hasText($seeker->github_url) || $hasText($seeker->portfolio_url), 'weight' => 5],
-            ['complete' => $hasText($seeker->cv_path), 'weight' => 5],
+            $hasText($seeker->{'first name'}),
+            $hasText($seeker->{'last name'}),
+            $hasText($seeker->image_path),
+            $hasText($seeker->major),
+            $hasText($seeker->city) || $hasText($seeker->location),
+            $hasText($seeker->phone) || $hasText($seeker->Phone_number),
+            $hasText($seeker->biography),
         ];
 
-        return array_sum(array_map(fn (array $check): int => $check['complete'] ? $check['weight'] : 0, $checks));
-    }
+        $completed = count(array_filter($checks));
 
-    public function uploadResume(Seeker $seeker, UploadedFile $file, array $credentials = []): Seeker
-    {
-        $path = Storage::disk('local')->putFileAs(
-            'resumes/'.$seeker->seeker_id,
-            $file,
-            Str::uuid().'.'.strtolower($file->getClientOriginalExtension()),
-        );
-        if (! is_string($path) || $path === '') {
-            throw ValidationException::withMessages(['resume' => ['The resume could not be stored securely.']]);
-        }
-
-        try {
-            $text = $this->resumeTextExtractor->extract($file);
-        } catch (Throwable $exception) {
-            Storage::disk('local')->delete($path);
-            report($exception);
-            throw ValidationException::withMessages(['resume' => ['The resume could not be parsed. Upload a readable PDF or DOCX file.']]);
-        }
-
-        $seeker->forceFill([
-            'cv_path' => $path,
-            'resume url' => $path,
-            'parsed_cv_text' => $text,
-        ]);
-        foreach ($credentials as $section => $rows) {
-            $seeker->{$section} = CvCredentials::normalize($section, $rows);
-        }
-        $seeker->profile_strength = $this->profileStrength($seeker);
-        $seeker->save();
-
-        return $seeker->fresh(['category']);
-    }
-
-    public function recommendations(Seeker $seeker, bool $refresh = false): LengthAwarePaginator
-    {
-        if ($refresh) {
-            JobPost::query()->where('status', 'active')->with(['job.category', 'company'])
-                ->orderByDesc('created_at')->limit(10)->get()
-                ->each(fn (JobPost $post) => $this->analysisEngine->analyze($seeker, $post, true));
-        }
-
-        return MatchingJob::query()
-            ->where('seeker_id', $seeker->seeker_id)
-            ->whereNotNull('job_post_id')
-            ->with(['jobPost.company', 'jobPost.job.category'])
-            ->orderByDesc('match_percentage')
-            ->paginate(15);
+        return (int) round($completed / count($checks) * 100);
     }
 
     public function applications(Seeker $seeker, array $filters = []): LengthAwarePaginator
@@ -230,10 +141,4 @@ class CandidateService
         ];
     }
 
-    private function decodedSkills(Seeker $seeker): array
-    {
-        $skills = json_decode($seeker->skills ?? '[]', true);
-
-        return is_array($skills) ? $skills : array_filter(array_map('trim', explode(',', $seeker->skills ?? '')));
-    }
 }

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Check, Plus, X } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useOutletContext } from 'react-router-dom';
 import api from '../api/axios';
+import InteractiveStudyPlan from '../components/InteractiveStudyPlan';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
 import CroppedImageDropzone from '../components/CroppedImageDropzone';
@@ -98,7 +99,6 @@ export default function SeekerProfilePage() {
   const [categorySource, setCategorySource] = useState('loading');
   const [categoryAttempt, setCategoryAttempt] = useState(0);
   const [changes, setChanges] = useState({});
-  const [skill, setSkill] = useState('');
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -141,17 +141,9 @@ export default function SeekerProfilePage() {
   const location = splitLocation(profile.city || profile.location);
   const savedValue = (field) => field === 'country' ? location.country : field === 'city' ? location.city : profile[field] ?? '';
   const value = (field) => changes[field] ?? savedValue(field);
-  const skills = (changes.skills ?? profile.skills ?? []).filter((item) => typeof item === 'string');
   const options = [...categories];
   if (profile.category_id && !options.some(({ id }) => String(id) === String(profile.category_id))) {
     options.unshift({ id: profile.category_id, name: profile.category || t('seeker.profile.currentCategory') });
-  }
-
-  function addSkill() {
-    const next = skill.trim();
-    if (!next) return;
-    if (!skills.some((item) => item.toLowerCase() === next.toLowerCase())) update('skills', [...skills, next]);
-    setSkill('');
   }
 
   async function save(event) {
@@ -179,9 +171,6 @@ export default function SeekerProfilePage() {
       else if (nextLocation.length > 100) problems.city = t('seeker.manualCv.locationError');
       else payload.city = nextLocation || null;
     }
-    if (skill.trim() && !skills.some((item) => item.toLowerCase() === skill.trim().toLowerCase())) {
-      payload.skills = [...skills, skill.trim()];
-    }
     setErrors(problems);
     setFormError(false);
     if (Object.keys(problems).length || !Object.keys(payload).length) return;
@@ -195,7 +184,6 @@ export default function SeekerProfilePage() {
         updateCurrentUser({ ...user, email: updated.email, email_verified: updated.email_verified });
       }
       setChanges({});
-      setSkill('');
       setSaved(true);
       notify(t('seeker.profile.saved'));
     } catch (error) {
@@ -222,6 +210,7 @@ export default function SeekerProfilePage() {
         <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.profile.intro')}</p>
       </header>
       <SeekerProfileView profile={profile} own onEdit={() => setEditing(true)} />
+      <InteractiveStudyPlan />
       {editing && <section id="profile-edit" className="space-y-4 scroll-mt-24" aria-label={t('profileView.editProfile')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-[#2B362E]">{t('profileView.editProfile')}</h2>
@@ -253,7 +242,6 @@ export default function SeekerProfilePage() {
             {input('phone', { type: 'tel', maxLength: 10, inputMode: 'numeric' })}
             {input('linkedin_url', { type: 'url', maxLength: 255 })}
             {input('github_url', { type: 'url', maxLength: 255 })}
-            {input('portfolio_url', { type: 'url', maxLength: 255 })}
             {input('bio', { as: 'textarea', rows: 4, className: 'sm:col-span-2', inputClassName: 'h-auto min-h-24 py-2' })}
             {categorySource === 'unavailable' && <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
               <p className="text-xs leading-relaxed text-[#1C221E]/75" role="status">{t('seeker.profile.categories_unavailable')}</p>
@@ -263,30 +251,9 @@ export default function SeekerProfilePage() {
               }}>{t('seeker.retry')}</Button>
             </div>}
           </fieldset>
-          <fieldset disabled={saving} className="min-w-0 space-y-4">
-            <div className="flex items-end gap-2">
-              <FormField className="min-w-0 flex-1" label={t('seeker.profile.fields.skills')} value={skill}
-                maxLength={100} onChange={(event) => setSkill(event.target.value)} error={errors.skills}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); addSkill(); }
-                }} />
-              <Button variant="secondary" disabled={!skill.trim()} onClick={addSkill}>
-                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('seeker.profile.addSkill')}
-              </Button>
-            </div>
-            {skills.length > 0 && <ul className="flex flex-wrap gap-2">
-              {skills.map((item, index) => <li key={`${item}-${index}`} className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#E5E2D9] bg-[#FAF9F5] ps-3 text-sm">
-                <span dir="auto" className="break-all">{item}</span>
-                <button type="button" className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-[#E5E2D9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]"
-                  aria-label={t('seeker.profile.removeSkill', { skill: item })} onClick={() => update('skills', skills.filter((_, i) => i !== index))}>
-                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </li>)}
-            </ul>}
-          </fieldset>
           {formError && <p role="alert" className="text-sm text-[#B91C1C]">{t('seeker.profile.saveError')}</p>}
           {saved && <p role="status" className="flex items-center gap-2 text-sm text-[#2B362E]"><Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('seeker.profile.saved')}</p>}
-          <Button type="submit" loading={saving} disabled={!Object.keys(changes).length && !skill.trim()}>{t('common.save')}</Button>
+          <Button type="submit" loading={saving} disabled={!Object.keys(changes).length}>{t('common.save')}</Button>
         </form>
       </div>
       </section>}

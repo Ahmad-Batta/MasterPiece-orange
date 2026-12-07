@@ -39,8 +39,7 @@ export default function Navbar() {
         <nav className="hidden items-center gap-1 md:flex" aria-label={t('nav.brand')}>
           <Link className={navClass} to="/">{t('nav.home')}</Link>
           {isLanding && <a className={navClass} href="#how-it-works">{t('nav.workflow')}</a>}
-          {isLanding && <a className={navClass} href="#jobs">{t('nav.opportunities')}</a>}
-          {isLanding && <a className={navClass} href="#pricing">{t('nav.pricing')}</a>}
+          <Link className={navClass} to="/opportunities">{t('nav.opportunities')}</Link>
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
@@ -71,8 +70,7 @@ export default function Navbar() {
           <div className="mx-auto flex max-w-7xl flex-col gap-1 sm:px-2">
             <Link className={navClass} to="/" onClick={closeMenu}>{t('nav.home')}</Link>
             {isLanding && <a className={navClass} href="#how-it-works" onClick={closeMenu}>{t('nav.workflow')}</a>}
-            {isLanding && <a className={navClass} href="#jobs" onClick={closeMenu}>{t('nav.opportunities')}</a>}
-            {isLanding && <a className={navClass} href="#pricing" onClick={closeMenu}>{t('nav.pricing')}</a>}
+            <Link className={navClass} to="/opportunities" onClick={closeMenu}>{t('nav.opportunities')}</Link>
             {session ? (
               <>
                 <Link className={navClass} to={dashboardPath(session.role)} onClick={closeMenu}>{t('nav.workspace')}</Link>

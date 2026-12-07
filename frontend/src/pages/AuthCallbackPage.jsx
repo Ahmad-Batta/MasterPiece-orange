@@ -27,7 +27,8 @@ export default function AuthCallbackPage() {
           try {
             const profile = getApiData(await api.get('/seeker/profile'));
             const key = `careerhub:seeker-onboarding:${profile.id}`;
-            if (!profile.has_cv && Number(profile.profile_strength || 0) < 60 && !localStorage.getItem(key)) {
+            const academic = getApiData(await api.get('/seeker/academic-profile'));
+            if ((!academic.major_id || !academic.target_career_path_id) && !localStorage.getItem(key)) {
               navigate('/seeker/onboarding', { replace: true });
               return;
             }

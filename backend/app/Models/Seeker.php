@@ -30,11 +30,11 @@ class Seeker extends Authenticatable
 
     protected $fillable = [
         'first name', 'last name', 'email', 'hashed password', 'password', 'headline',
-        'biography', 'resume url', 'linkedIn url', 'skills', 'created at', 'location',
-        'major', 'category_id', 'Phone_number', 'cv_path', 'parsed_cv_text', 'profile_strength', 'is_active',
+        'biography', 'linkedIn url', 'skills', 'created at', 'location',
+        'major', 'major_id', 'completed_credit_hours', 'completed_course_codes',
+        'target_career_path_id', 'category_id', 'Phone_number', 'profile_strength', 'is_active',
         'plan', 'plan_expires_at', 'free_ai_uses_remaining',
-        'phone', 'city', 'linkedin_url', 'github_url', 'education', 'experience', 'projects', 'skills_grouped',
-        'image_path', 'portfolio_url', 'certifications', 'languages',
+        'phone', 'city', 'linkedin_url', 'github_url', 'image_path', 'portfolio_url',
     ];
 
     protected $hidden = ['password', 'hashed password'];
@@ -55,12 +55,10 @@ class Seeker extends Authenticatable
             'password' => 'hashed',
             'plan_expires_at' => 'datetime',
             'free_ai_uses_remaining' => 'integer',
-            'education' => 'array',
-            'experience' => 'array',
-            'projects' => 'array',
-            'skills_grouped' => 'array',
-            'certifications' => 'array',
-            'languages' => 'array',
+            'major_id' => 'integer',
+            'completed_credit_hours' => 'integer',
+            'completed_course_codes' => 'array',
+            'target_career_path_id' => 'integer',
         ];
     }
 
@@ -79,14 +77,19 @@ class Seeker extends Authenticatable
         return $this->belongsTo(Category::class, 'category_id', 'category_id');
     }
 
+    public function academicMajor(): BelongsTo
+    {
+        return $this->belongsTo(Major::class, 'major_id');
+    }
+
+    public function targetCareerPath(): BelongsTo
+    {
+        return $this->belongsTo(CareerPath::class, 'target_career_path_id');
+    }
+
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class, 'seeker_id', 'seeker_id');
-    }
-
-    public function matchingJobs(): HasMany
-    {
-        return $this->hasMany(MatchingJob::class, 'seeker_id', 'seeker_id');
     }
 
     public function payments(): MorphMany
@@ -94,13 +97,4 @@ class Seeker extends Authenticatable
         return $this->morphMany(Payment::class, 'payable');
     }
 
-    public function savedJobs(): HasMany
-    {
-        return $this->hasMany(SavedJob::class, 'seeker_id', 'seeker_id');
-    }
-
-    public function notifications(): MorphMany
-    {
-        return $this->morphMany(Notification::class, 'notifiable');
-    }
 }

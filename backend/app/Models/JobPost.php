@@ -17,6 +17,8 @@ class JobPost extends Model
     protected $fillable = [
         'company_id', 'job_id', 'title', 'content', 'post_type', 'created_at', 'status',
         'salary_min', 'salary_max', 'experience_level', 'category_id', 'location',
+        'target_major_codes', 'target_career_path_slugs', 'internship_details',
+        'internship_duration_weeks', 'course_details', 'course_fee_amount', 'course_fee_currency',
     ];
 
     protected function casts(): array
@@ -27,6 +29,10 @@ class JobPost extends Model
             'category_id' => 'integer',
             'salary_min' => 'decimal:2',
             'salary_max' => 'decimal:2',
+            'target_major_codes' => 'array',
+            'target_career_path_slugs' => 'array',
+            'internship_duration_weeks' => 'integer',
+            'course_fee_amount' => 'decimal:2',
             'created_at' => 'datetime',
         ];
     }
@@ -51,8 +57,4 @@ class JobPost extends Model
         return $this->hasMany(Application::class, 'job_post_id', 'post_id');
     }
 
-    public function matchingJobs(): HasMany
-    {
-        return $this->hasMany(MatchingJob::class, 'job_post_id', 'post_id');
-    }
 }

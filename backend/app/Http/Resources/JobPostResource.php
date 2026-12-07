@@ -11,6 +11,12 @@ class JobPostResource extends JsonResource
     {
         $job = $this->job;
         $skills = json_decode($job?->required_skills ?? '[]', true);
+        $providerType = null;
+        if ($this->post_type === 'internship') {
+            $providerType = 'internship_provider';
+        } elseif ($this->post_type === 'course') {
+            $providerType = 'course_provider';
+        }
 
         return [
             'id' => $this->post_id,
@@ -26,6 +32,14 @@ class JobPostResource extends JsonResource
             'salary_min' => $this->salary_min,
             'salary_max' => $this->salary_max,
             'status' => $this->status,
+            'provider_type' => $providerType,
+            'target_major_codes' => $this->target_major_codes ?? [],
+            'target_career_path_slugs' => $this->target_career_path_slugs ?? [],
+            'internship_details' => $this->internship_details,
+            'internship_duration_weeks' => $this->internship_duration_weeks,
+            'course_details' => $this->course_details,
+            'course_fee_amount' => $this->course_fee_amount,
+            'course_fee_currency' => $this->course_fee_currency,
             'company' => $this->whenLoaded('company', fn () => [
                 'id' => $this->company?->company_id,
                 'name' => $this->company?->company_name,

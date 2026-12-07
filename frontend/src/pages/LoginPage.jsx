@@ -93,12 +93,12 @@ export default function LoginPage() {
 
   return (
     <main id="main-content" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="grid gap-6 lg:min-h-[calc(100vh-9rem)] lg:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         <section className="flex items-center rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm">
           <motion.div className="mx-auto w-full max-w-md" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
             <div className="mb-8 text-center">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#2B362E] text-white"><LockKeyhole className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></span>
-              <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight text-[#2B362E] sm:text-4xl">{t('auth.loginTitle')}</h1>
+              <h1 className="auth-heading mt-6 font-display text-3xl font-semibold tracking-tight text-[#2B362E] sm:text-4xl">{t('auth.loginTitle')}</h1>
               <p className="mx-auto mt-3 max-w-prose text-sm leading-relaxed text-[#1C221E] sm:text-base">{t('auth.loginBody')}</p>
             </div>
             <p className="mb-6 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4 text-sm leading-relaxed text-[#1C221E]">{t('auth.unifiedNote')}</p>
@@ -130,6 +130,7 @@ export default function LoginPage() {
               <span className="h-px flex-1 bg-[#E5E2D9]" /><span className="text-xs font-medium tracking-wide text-[#1C221E]/70">{t('common.or')}</span><span className="h-px flex-1 bg-[#E5E2D9]" />
             </div>
             <GoogleAuthLink role="seeker" />
+            <p className="mt-4 text-center text-sm"><Link className="font-medium text-[#2B362E] underline decoration-[#A37E5E] underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to="/opportunities">{t('auth.browseOpportunities')}</Link></p>
             <p className="mt-6 text-center text-sm leading-relaxed text-[#1C221E]">{t('auth.noAccount')} <Link className="font-semibold text-[#2B362E] underline decoration-[#A37E5E] underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to="/register">{t('auth.registerLink')}</Link></p>
           </motion.div>
         </section>

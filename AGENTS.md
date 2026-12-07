@@ -58,8 +58,10 @@
 - When changing behavior, update or add relevant automated tests and run the applicable checks when requested.
 
 ## Beginner-Friendly Minimalist Code Style
-- Keep code clean, simple, and easy to read using basic PHP/Laravel and React/JavaScript fundamentals: `if/else`, `foreach`, straightforward Eloquent queries, `useState`, `useEffect`, and `.map()`.
-- Prefer clear names and short, direct steps. Avoid complex abstractions, over-engineered helpers, clever one-liners, and deeply nested ternaries.
+- Write all new or modified code so a very new beginner can understand it (مبتدئ جداً جداً جداً).
+- Use straightforward, step-by-step logic, clear variable and function names, and short, easy-to-follow blocks. Prefer basic PHP/Laravel and React/JavaScript fundamentals such as `if/else`, `foreach`, straightforward Eloquent queries, `useState`, `useEffect`, and `.map()`.
+- Avoid clever one-liners, complex abstractions, over-engineering, and hard-to-read patterns.
+- Touch only the files and lines needed for the current request.
 - Keep 100% of the required functionality complete while following this style; simplicity must not leave behavior unfinished.
 
 ## Anti-Premature-Completion & Proof-of-Work

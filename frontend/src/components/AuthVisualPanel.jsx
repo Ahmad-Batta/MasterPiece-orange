@@ -1,12 +1,12 @@
 import { motion } from 'motion/react';
-import { Sparkles, Target } from 'lucide-react';
+import { BookOpen, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export default function AuthVisualPanel() {
   const { t } = useTranslation();
 
   return (
-    <aside className="auth-photo relative flex min-h-[20rem] overflow-hidden rounded-xl text-[#FAF9F5] lg:min-h-full lg:items-end">
+    <aside className="auth-photo relative flex min-h-[20rem] items-center justify-center overflow-hidden rounded-xl text-[#FAF9F5] lg:min-h-0 lg:self-stretch">
       <div className="relative z-10 w-full p-8 xl:p-12">
         <div className="mb-8 max-w-lg">
           <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wide text-[#FAF9F5] backdrop-blur-md">
@@ -23,13 +23,13 @@ export default function AuthVisualPanel() {
           whileHover={{ y: -4 }}
         >
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/10"><Target className="h-5 w-5 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /></span>
+            <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/10"><BookOpen className="h-5 w-5 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /></span>
             <div>
-              <p className="text-xs font-medium tracking-wide text-[#FAF9F5]/80">{t('hero.aiFitBadge')}</p>
-              <p className="mt-2 tabular-nums text-sm font-semibold text-[#FAF9F5]">94% <span className="text-[#A37E5E]">{t('hero.previewPill')}</span></p>
+              <p className="text-xs font-medium tracking-wide text-[#FAF9F5]/80">{t('auth.visualCardEyebrow')}</p>
+              <p className="mt-2 text-sm font-semibold text-[#FAF9F5]">{t('auth.visualCardTitle')}</p>
             </div>
           </div>
-          <p className="mt-4 border-t border-white/15 pt-4 text-sm leading-relaxed text-[#FAF9F5]/90">{t('hero.allFieldsBadge')}</p>
+          <p className="mt-4 border-t border-white/15 pt-4 text-sm leading-relaxed text-[#FAF9F5]/90">{t('auth.visualCardBody')}</p>
         </motion.div>
       </div>
     </aside>

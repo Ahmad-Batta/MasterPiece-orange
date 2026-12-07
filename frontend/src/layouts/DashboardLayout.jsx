@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { Bell, BriefcaseBusiness, Building2, CheckCheck, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, Tags, UserRound, Users, X } from 'lucide-react';
+import { BriefcaseBusiness, Building2, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, Tags, UserRound, Users, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import ProfileAvatar from '../components/ProfileAvatar';
-import PaginationBar from '../components/PaginationBar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData, getApiItems } from '../utils/apiResponse';
@@ -38,160 +36,6 @@ const companyNavigation = [
   { to: '/company/applicants', key: 'applicants', Icon: Users },
   { to: '/company/settings', key: 'settings', Icon: Settings2 },
 ];
-
-function responsePayload(response) {
-  return response?.data?.data ?? {};
-}
-
-function notificationItems(payload) {
-  if (Array.isArray(payload.items)) return payload.items;
-  if (Array.isArray(payload.notifications)) return payload.notifications;
-  if (Array.isArray(payload.data)) return payload.data;
-  if (Array.isArray(payload)) return payload;
-  return [];
-}
-
-function NotificationMenu() {
-  const { t } = useTranslation();
-  const { notify } = useToast();
-  const [isOpen, setIsOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isUpdating, setIsUpdating] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [page, setPage] = useState(1);
-  const [lastPage, setLastPage] = useState(1);
-
-  const loadNotifications = useCallback(async (signal) => {
-    setIsLoading(true);
-    try {
-      const response = await api.get('/notifications', { signal, params: { page } });
-      const payload = responsePayload(response);
-      const items = notificationItems(payload);
-      setNotifications(items);
-      const totalPages = payload.pagination?.last_page ?? 1;
-      setLastPage(totalPages);
-      if (page > totalPages) setPage(totalPages);
-      setUnreadCount(Number(payload.unread_count ?? items.filter((item) => !item.read_at).length));
-    } catch (error) {
-      if (error.code !== 'ERR_CANCELED') notify(t('admin.notifications.loadError'), 'error');
-    } finally {
-      if (!signal?.aborted) setIsLoading(false);
-    }
-  }, [notify, page, t]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    loadNotifications(controller.signal);
-    return () => controller.abort();
-  }, [loadNotifications]);
-
-  const markRead = async (id) => {
-    const notification = notifications.find((item) => item.id === id);
-    if (!notification || notification.read_at) return;
-    setIsUpdating(true);
-    try {
-      await api.patch(`/notifications/${id}/read`);
-      setNotifications((current) => current.map((item) => item.id === id ? { ...item, read_at: new Date().toISOString() } : item));
-      setUnreadCount((count) => Math.max(0, count - 1));
-    } catch {
-      notify(t('admin.notifications.updateError'), 'error');
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
-  const markAllRead = async () => {
-    if (unreadCount === 0) return;
-    setIsUpdating(true);
-    try {
-      await api.patch('/notifications/read-all');
-      setNotifications((current) => current.map((item) => ({ ...item, read_at: item.read_at || new Date().toISOString() })));
-      setUnreadCount(0);
-    } catch {
-      notify(t('admin.notifications.updateError'), 'error');
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
-  return (
-    <div className="relative">
-      <button
-        className="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[#E5E2D9] bg-white text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-        type="button"
-        onClick={() => setIsOpen((open) => !open)}
-        aria-label={t('admin.notifications.open', { count: unreadCount })}
-        aria-expanded={isOpen}
-        aria-controls="admin-notifications-menu"
-      >
-        <Bell className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-        {unreadCount > 0 && <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#A37E5E] px-1 text-[9px] font-semibold text-white tabular-nums">{unreadCount > 9 ? '9+' : unreadCount}</span>}
-      </button>
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.section
-            id="admin-notifications-menu"
-            className="fixed inset-x-4 top-16 z-50 overflow-hidden rounded-xl border border-[#E5E2D9] bg-white shadow-sm sm:absolute sm:start-auto sm:end-0 sm:top-12 sm:w-[min(22rem,calc(100vw-2rem))]"
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.16 }}
-            aria-label={t('admin.notifications.title')}
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-[#E5E2D9] p-4">
-              <div>
-                <h2 className="text-sm font-semibold text-[#2B362E]">{t('admin.notifications.title')}</h2>
-                <p className="mt-1 text-xs text-[#1C221E]/70">{t('admin.notifications.unread', { count: unreadCount })}</p>
-              </div>
-              <div className="flex items-center gap-1">
-                <button className="inline-flex h-8 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[10px] font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] disabled:cursor-not-allowed disabled:opacity-50" type="button" onClick={markAllRead} disabled={isUpdating || unreadCount === 0}>
-                  <CheckCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />{t('admin.notifications.markAllRead')}
-                </button>
-                <button className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" type="button" onClick={() => setIsOpen(false)} aria-label={t('common.close')}>
-                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div key={page} className="max-h-60 overflow-y-auto" aria-busy={isLoading}>
-              {isLoading ? (
-                <div className="space-y-3 p-4" aria-label={t('common.loading')}>
-                  {[0, 1, 2].map((item) => <div key={item} className="animate-pulse space-y-2"><div className="h-3 w-2/3 rounded-lg bg-[#E5E2DC]/60" /><div className="h-3 w-full rounded-lg bg-[#E5E2DC]/60" /></div>)}
-                </div>
-              ) : notifications.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 p-6 text-center">
-                  <Bell className="h-5 w-5 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />
-                  <p className="text-xs font-medium text-[#2B362E]">{t('admin.notifications.emptyTitle')}</p>
-                  <p className="text-xs text-[#1C221E]/70">{t('admin.notifications.emptyBody')}</p>
-                </div>
-              ) : (
-                <ul className="divide-y divide-[#E5E2DC]">
-                  {notifications.map((item) => (
-                    <li key={item.id}>
-                      <button className="flex w-full cursor-pointer items-start gap-3 p-4 text-start transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A37E5E]" type="button" onClick={() => markRead(item.id)} disabled={isUpdating}>
-                        <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.read_at ? 'bg-[#E5E2DC]' : 'bg-[#A37E5E]'}`} aria-hidden="true" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-xs font-semibold text-[#2B362E]" dir="auto">{item.title}</span>
-                          <span className="mt-1 block text-xs leading-relaxed text-[#1C221E]/75" dir="auto">{item.message}</span>
-                        </span>
-                        {!item.read_at && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#A37E5E]" aria-hidden="true" />}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            {lastPage > 1 && <div className="px-3 pb-3">
-              <PaginationBar page={page} lastPage={lastPage} onChange={setPage} disabled={isLoading || isUpdating} />
-            </div>}
-          </motion.section>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
 
 export default function DashboardLayout() {
   const { t } = useTranslation();
@@ -398,7 +242,6 @@ export default function DashboardLayout() {
 
             <div className="flex shrink-0 items-center gap-2">
               <LanguageSwitcher />
-              <NotificationMenu />
               <button className="inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[#E5E2DC] bg-white px-3 text-xs font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" type="button" onClick={handleLogout} disabled={isLoggingOut}>
                 <LogOut className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
                 <span className="hidden sm:inline">{t('nav.logout')}</span>
@@ -415,3 +258,4 @@ export default function DashboardLayout() {
     </div>
   );
 }
+

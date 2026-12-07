@@ -20,11 +20,11 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const EmailOtpPage = lazy(() => import('./pages/EmailOtpPage'));
 const SeekerOverviewPage = lazy(() => import('./pages/SeekerOverviewPage'));
+const SeekerOnboardingPage = lazy(() => import('./pages/SeekerOnboardingPage'));
 const SeekerProfilePage = lazy(() => import('./pages/SeekerProfilePage'));
 const SeekerJobsPage = lazy(() => import('./pages/SeekerJobsPage'));
 const SeekerApplicationsPage = lazy(() => import('./pages/SeekerApplicationsPage'));
 const SeekerSettingsPage = lazy(() => import('./pages/SeekerSettingsPage'));
-const SeekerManualCvPage = lazy(() => import('./pages/SeekerManualCvPage'));
 const CompanyJobsPage = lazy(() => import('./pages/CompanyJobsPage'));
 const CompanyProfilePage = lazy(() => import('./pages/CompanyProfilePage'));
 const CompanyApplicantsPage = lazy(() => import('./pages/CompanyApplicantsPage'));
@@ -65,6 +65,7 @@ function ApplicationRoutes() {
       <Suspense fallback={<div className="mx-auto grid max-w-7xl animate-pulse gap-6 p-6" role="status" aria-label={t('common.loading')}><div className="h-10 w-1/3 rounded-lg bg-[#E5E2D9]/60" /><div className="h-64 rounded-xl bg-[#E5E2D9]/60" /></div>}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/opportunities" element={<SeekerJobsPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/verify-email" element={<ProtectedRoute><EmailOtpPage /></ProtectedRoute>} />
@@ -72,7 +73,7 @@ function ApplicationRoutes() {
         <Route path="/seeker" element={<ProtectedRoute role="seeker"><DashboardLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<SeekerOverviewPage />} />
-          <Route path="onboarding" element={<SeekerManualCvPage />} />
+          <Route path="onboarding" element={<SeekerOnboardingPage />} />
           <Route path="profile" element={<SeekerProfilePage />} />
           <Route path="jobs" element={<SeekerJobsPage />} />
           <Route path="applications" element={<SeekerApplicationsPage />} />

@@ -3,6 +3,7 @@ import { ArrowUpRight, BriefcaseBusiness, Check, Circle, Sparkles, UserRoundChec
 import { useTranslation } from 'react-i18next';
 import { Link, useOutletContext } from 'react-router-dom';
 import api from '../api/axios';
+import AcademicRecommendations from '../components/AcademicRecommendations';
 import Button from '../components/Button';
 import IconBadge from '../components/IconBadge';
 import JobCard from '../components/JobCard';
@@ -87,6 +88,7 @@ export default function SeekerOverviewPage() {
         <h1 className="section-title">{t('seeker.navigation.overview')}</h1>
         {profile?.name && <p className="mt-2 text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.overview.welcome', { name: profile.name })}</p>}
       </header>
+      <AcademicRecommendations />
       {profileLoading && !profile ? (
         <div className="grid gap-6 lg:grid-cols-3" aria-busy="true" aria-label={t('common.loading')}>
           <div className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60 lg:col-span-2" />

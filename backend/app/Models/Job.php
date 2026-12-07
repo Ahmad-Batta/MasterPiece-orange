@@ -39,10 +39,6 @@ class Job extends Model
         return $this->hasMany(Application::class, 'job_id', 'job_id');
     }
 
-    public function matchingJobs(): HasMany
-    {
-        return $this->hasMany(MatchingJob::class, 'job_id', 'job_id');
-    }
 
     public function jobPosts(): HasMany
     {

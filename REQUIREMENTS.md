@@ -1,4 +1,18 @@
-# Project Requirements Specification: CAREERhub
+# Project Requirements Specification: CareerHub
+
+## HU IT pivot target (supersedes the marketplace scope below)
+
+CareerHub now targets current students in the Hashemite University Faculty of Information Technology. The six supported major codes are `DS_AI`, `BIT`, `CIS`, `CS`, `CYBER`, and `SE`; the six target career paths are `fullstack`, `mobile`, `ai_data`, `cybersecurity`, `se_qa`, and `ui_ux_product`. The existing `seeker` table and authentication role represent students. Email OTP and unified authentication remain functional.
+
+Phase 1 adds a structured HU IT study-plan dataset, six major records, six career-path records, shared courses, per-major course classification and prerequisites, student academic fields, and company provider/opportunity fields. The dataset records its HU source and plan edition. Mandatory courses and major electives are distinct. Electives are classified `eligible_now`, `locked_prerequisite`, or `already_completed` from completed course codes, completed credit hours, prerequisites, and the selected path. The 80-hour and 90-hour rules apply to the specified courses. Career-path tags are CareerHub guidance rather than official HU study-plan attributes.
+
+Companies are either `internship_provider` or `course_provider`. Reuse `companies` and `job_posts` where feasible; a course offering records a fee and currency, and an internship records practical placement details. Keep verification and ownership checks. Do not add new API endpoints in Phase 1. The planned endpoints are in [API_CONTRACT.md](API_CONTRACT.md).
+
+The historical schema and behavior below describe the current implementation and migration compatibility, not the pivot target. Any drop of a historical table or column requires the explicit plan approval in [AGENTS.md](AGENTS.md). Preserve financial history and authentication data. Run destructive fresh-schema verification only in an isolated test database.
+
+---
+
+## Historical marketplace requirements
 
 ## 1. Project Overview
 Build **CAREERhub**, a full-stack, AI-powered recruitment and job-matching web platform designed for **all academic specializations** (Engineering, IT, Business, Medicine, Sciences, Humanities, etc.). The platform eliminates manual resume screening inefficiencies and generic keyword-based job searches by analyzing candidate profiles/CVs against job requirements using an LLM to produce compatibility scores, strengths, weaknesses, and tailored interview questions.

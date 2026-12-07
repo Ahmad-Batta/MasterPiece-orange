@@ -9,11 +9,7 @@ use App\Models\Company;
 use App\Models\Job;
 use App\Models\JobPost;
 use App\Models\Seeker;
-use App\Services\ResumeTextExtractor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -57,14 +53,13 @@ class CoreBusinessApiTest extends TestCase
             ->assertJsonPath('data.items.0.company.verification_status', 'verified');
     }
 
-    public function test_seeker_profile_updates_score_and_resume_upload_extracts_text(): void
+    public function test_seeker_profile_updates_score_without_cv_fields(): void
     {
-        Storage::fake('local');
         $category = Category::query()->create(['category_name' => 'Information Technology']);
         $seeker = $this->makeSeeker($category);
         Sanctum::actingAs($seeker, ['role:seeker']);
 
-        $this->getJson('/api/seeker/profile')->assertOk()->assertJsonPath('data.profile_strength', 18);
+        $this->getJson('/api/seeker/profile')->assertOk()->assertJsonPath('data.profile_strength', 20);
 
         $this->putJson('/api/seeker/profile', [
             'headline' => 'Software engineer',
@@ -73,30 +68,14 @@ class CoreBusinessApiTest extends TestCase
             'biography' => 'Backend engineer with internship experience.',
             'skills' => ['PHP', 'Laravel', 'SQL'],
             'location' => 'Amman',
-        ])->assertOk()->assertJsonPath('data.profile_strength', 65);
+        ])->assertOk()->assertJsonPath('data.profile_strength', 85);
 
         $this->putJson('/api/seeker/profile', ['city' => '   '])
-            ->assertOk()->assertJsonPath('data.profile_strength', 57)
+            ->assertOk()->assertJsonPath('data.profile_strength', 75)
             ->assertJsonPath('data.city', null);
         $this->putJson('/api/seeker/profile', ['city' => 'Amman'])
-            ->assertOk()->assertJsonPath('data.profile_strength', 65)
+            ->assertOk()->assertJsonPath('data.profile_strength', 85)
             ->assertJsonPath('data.city', 'Amman');
-
-        $this->mock(ResumeTextExtractor::class, fn ($mock) => $mock->shouldReceive('extract')->once()->andReturn('PHP and Laravel project experience.'));
-        $response = $this->postJson('/api/seeker/cv', [
-            'resume' => UploadedFile::fake()->create('candidate.pdf', 120, 'application/pdf'),
-        ]);
-
-        $response->assertOk()->assertJsonPath('data.has_cv', true)->assertJsonPath('data.profile_strength', 70);
-        $this->assertDatabaseHas('seeker', [
-            'seeker_id' => $seeker->seeker_id,
-            'parsed_cv_text' => 'PHP and Laravel project experience.',
-        ]);
-        Storage::disk('local')->assertExists($response->json('data.cv_path'));
-
-        $this->postJson('/api/seeker/cv', [
-            'resume' => UploadedFile::fake()->create('notes.txt', 10, 'text/plain'),
-        ])->assertUnprocessable()->assertJsonPath('status', 'error')->assertJsonStructure(['errors' => ['resume']]);
     }
 
     public function test_public_category_filter_is_applied_before_pagination(): void
@@ -248,7 +227,7 @@ class CoreBusinessApiTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('master_profile.founded_date');
     }
 
-    public function test_job_discovery_application_and_groq_report_are_persisted(): void
+    public function test_job_discovery_and_application_work_without_cv_or_matching_rows(): void
     {
         $category = Category::query()->create(['category_name' => 'Information Technology']);
         $company = $this->makeCompany(verificationStatus: 'verified');
@@ -264,20 +243,6 @@ class CoreBusinessApiTest extends TestCase
             'salary_max' => 1500,
         ])->assertCreated()->json('data.id');
 
-        Http::fake([
-            'https://api.groq.com/openai/v1/chat/completions' => Http::response([
-                'choices' => [[
-                    'message' => ['content' => json_encode([
-                        'match_percentage' => 88,
-                        'strengths' => ['Strong PHP experience'],
-                        'weaknesses' => ['No formal certification'],
-                        'interview_questions' => ['Describe a Laravel API you built.'],
-                    ], JSON_THROW_ON_ERROR)],
-                ]],
-            ]),
-        ]);
-        config(['services.groq.key' => 'test-groq-key', 'services.groq.model' => 'gpt-oss-20b']);
-
         $this->getJson('/api/jobs?keyword=Laravel&category_id='.$category->category_id.'&location=Amman&salary_min=800&job_type=Full-time')
             ->assertOk()->assertJsonPath('data.items.0.id', $post)
             ->assertJsonPath('data.items.0.company.name', 'Sample Employer')
@@ -287,32 +252,21 @@ class CoreBusinessApiTest extends TestCase
         $seeker->forceFill([
             'skills' => '["PHP","Laravel"]',
             'major' => 'Computer Science',
-            'parsed_cv_text' => 'Built a Laravel API and used PHP in production.',
         ])->save();
         Sanctum::actingAs($seeker, ['role:seeker']);
 
         $applied = $this->postJson('/api/jobs/'.$post.'/apply')->assertCreated()
-            ->assertJsonPath('data.status', 'Applied')
-            ->assertJsonPath('data.match_percentage', 88)
-            ->assertJsonPath('data.strengths.0', 'Strong PHP experience');
+            ->assertJsonPath('data.status', 'Applied');
         $this->assertDatabaseHas('applications', [
             'application_id' => $applied->json('data.id'),
             'job_post_id' => $post,
-            'match_percentage' => 88,
         ]);
-        $this->assertDatabaseHas('matching_jobs', ['seeker_id' => $seeker->seeker_id, 'job_post_id' => $post, 'match_percentage' => 88]);
 
         $this->postJson('/api/jobs/'.$post.'/apply')->assertConflict();
         $this->getJson('/api/seeker/applications')->assertOk()->assertJsonPath('data.items.0.status', 'Applied');
-        $this->getJson('/api/seeker/recommendations')->assertOk()->assertJsonPath('data.items.0.match_percentage', 88);
-        $this->getJson('/api/seeker/recommendations?refresh=1')->assertOk();
-        $this->getJson('/api/seeker/recommendations?refresh=1')->assertStatus(402)
-            ->assertJsonPath('code', 'AI_QUOTA_EXCEEDED');
-        Http::assertSent(fn ($request): bool => str_contains($request->url(), '/chat/completions') && $request['model'] === 'openai/gpt-oss-20b');
-
         Sanctum::actingAs($company, ['role:company']);
         $this->getJson('/api/company/jobs/'.$post.'/applicants')
-            ->assertOk()->assertJsonPath('data.items.0.match_percentage', 88);
+            ->assertOk()->assertJsonPath('data.items.0.status', 'Applied');
         $this->patchJson('/api/company/applications/'.$applied->json('data.id').'/status', ['status' => 'Interview Scheduled', 'interview_date' => now()->addDay()->toDateTimeString()])
             ->assertOk()->assertJsonPath('data.status', 'Interview Scheduled');
     }
@@ -345,7 +299,7 @@ class CoreBusinessApiTest extends TestCase
         $this->assertDatabaseMissing('job_posts', ['post_id' => $post->post_id]);
     }
 
-    public function test_application_uses_structured_fallback_when_groq_key_is_missing(): void
+    public function test_application_does_not_require_groq_or_cv(): void
     {
         $category = Category::query()->create(['category_name' => 'Engineering']);
         $company = $this->makeCompany();
@@ -363,7 +317,8 @@ class CoreBusinessApiTest extends TestCase
 
         $this->postJson('/api/jobs/'.$post->post_id.'/apply')
             ->assertCreated()
-            ->assertJsonStructure(['data' => ['match_percentage', 'strengths', 'weaknesses', 'interview_questions']]);
+            ->assertJsonPath('data.status', 'Applied')
+            ->assertJsonPath('data.match_percentage', null);
         $this->assertDatabaseHas('applications', ['job_post_id' => $post->post_id]);
     }
 

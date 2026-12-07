@@ -63,7 +63,6 @@ class DatabaseSeeder extends Seeder
                     'password' => 'password',
                     'headline' => $data['major'].' graduate',
                     'biography' => 'Sample seeker profile for CAREERhub.',
-                    'resume url' => '',
                     'linkedIn url' => '',
                     'skills' => '[]',
                     'location' => 'Amman',
@@ -110,6 +109,6 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        $this->call(DemoDataSeeder::class);
+        $this->call([PlansSeeder::class, HuItStudyPlanSeeder::class]);
     }
 }

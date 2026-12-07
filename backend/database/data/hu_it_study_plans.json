@@ -1,0 +1,2760 @@
+{
+  "source": "Six Hashemite University Faculty of Information Technology study-plan charts attached to the Step 1A request",
+  "code_system": "Stable CareerHub slugs; the charts do not display official numeric course codes",
+  "career_paths": [
+    {
+      "slug": "fullstack",
+      "name_en": "Full-Stack Development",
+      "name_ar": "تطوير الويب الشامل"
+    },
+    {
+      "slug": "mobile",
+      "name_en": "Mobile Development",
+      "name_ar": "تطوير تطبيقات الأجهزة المحمولة"
+    },
+    {
+      "slug": "ai_data",
+      "name_en": "Artificial Intelligence and Data",
+      "name_ar": "الذكاء الاصطناعي وعلم البيانات"
+    },
+    {
+      "slug": "cybersecurity",
+      "name_en": "Cybersecurity",
+      "name_ar": "الأمن السيبراني"
+    },
+    {
+      "slug": "se_qa",
+      "name_en": "Software Engineering and Quality Assurance",
+      "name_ar": "هندسة البرمجيات وضمان الجودة"
+    },
+    {
+      "slug": "ui_ux_product",
+      "name_en": "UI/UX and Product Design",
+      "name_ar": "تصميم تجربة المستخدم والمنتجات"
+    }
+  ],
+  "majors": [
+    {
+      "code": "DS_AI",
+      "name_ar": "علم البيانات والذكاء الاصطناعي",
+      "name_en": "Data Science and Artificial Intelligence",
+      "source_chart": "codex-clipboard-5318bc71-df05-4d57-ac59-bd2e1f593414.png",
+      "study_plan_edition": null,
+      "courses": [
+        {
+          "code": "cpp_intro",
+          "name_ar": "مقدمة في البرمجة",
+          "name_en": "Introduction to Programming in C++",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "cpp_lab",
+          "name_ar": "مختبر مقدمة في البرمجة",
+          "name_en": "Introduction to Programming Lab",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "data_structures",
+          "name_ar": "تراكيب البيانات",
+          "name_en": "Data Structures",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1_with_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "software",
+          "name_ar": "أساسيات هندسة البرمجيات",
+          "name_en": "Fundamentals of Software Engineering",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1_with_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "discrete",
+          "name_ar": "رياضيات متقطعة",
+          "name_en": "Discrete Mathematics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "logic",
+          "name_ar": "التصميم المنطقي الرقمي",
+          "name_en": "Digital Logic Design",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "discrete"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "calculus1",
+          "name_ar": "تفاضل وتكامل 1",
+          "name_en": "Calculus 1",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "statistics",
+          "name_ar": "مقدمة في الإحصاء",
+          "name_en": "Introduction to Statistics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1_with_lab",
+          "name_ar": "البرمجة الكينونية 1 مع مختبر",
+          "name_en": "Object-Oriented Programming 1 with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "web",
+          "name_ar": "برمجة تطبيقات الإنترنت",
+          "name_en": "Web Applications Programming",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1_with_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database_lab",
+          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
+          "name_en": "Database Fundamentals with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "linear",
+          "name_ar": "جبر خطي 1",
+          "name_en": "Linear Algebra 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "ds_computing",
+          "name_ar": "نظم الحوسبة لعلم البيانات والذكاء الاصطناعي",
+          "name_en": "Computing Systems for Data Science and AI",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "ds_advanced_programming",
+          "name_ar": "البرمجة المتقدمة لعلم البيانات والذكاء الاصطناعي",
+          "name_en": "Advanced Programming for Data Science and AI",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "ds_computing"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "robot_programming",
+          "name_ar": "برمجة الروبوتات",
+          "name_en": "Robot Programming",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "ds_advanced_programming"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "intelligent_mobile_robots",
+          "name_ar": "الروبوتات المتنقلة الذكية",
+          "name_en": "Intelligent Mobile Robots",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "robot_programming"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "hpc",
+          "name_ar": "الحوسبة فائقة الأداء",
+          "name_en": "High Performance Computing",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "ds_advanced_programming"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "ai_fundamentals",
+          "name_ar": "أساسيات الذكاء الاصطناعي",
+          "name_en": "Fundamentals of Artificial Intelligence",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "deep_learning",
+          "name_ar": "الشبكات العصبية والتعلم العميق",
+          "name_en": "Neural Networks and Deep Learning",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "ai_fundamentals"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "machine_learning",
+          "name_ar": "التعلم الآلي",
+          "name_en": "Machine Learning",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "ai_fundamentals"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "computer_vision",
+          "name_ar": "الرؤية الحاسوبية",
+          "name_en": "Computer Vision",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "machine_learning"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "nlp_text_mining",
+          "name_ar": "معالجة اللغات الطبيعية وتنقيب النصوص",
+          "name_en": "Natural Language Processing and Text Mining",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "machine_learning"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "algorithm_design",
+          "name_ar": "تحليل وتصميم الخوارزميات",
+          "name_en": "Analysis and Design of Algorithms",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "ir",
+          "name_ar": "نظم استرجاع المعلومات",
+          "name_en": "Information Retrieval",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "algorithm_design"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "big_data",
+          "name_ar": "البيانات الضخمة",
+          "name_en": "Big Data",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "data_engineering",
+          "name_ar": "هندسة البيانات وتحليلاتها",
+          "name_en": "Data Engineering and Analytics",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "big_data"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "data_science_fundamentals",
+          "name_ar": "أساسيات علم البيانات",
+          "name_en": "Fundamentals of Data Science",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "data_mining",
+          "name_ar": "تنقيب البيانات",
+          "name_en": "Data Mining",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "cloud_computing",
+          "name_ar": "الحوسبة السحابية",
+          "name_en": "Cloud Computing",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "field_training",
+          "name_ar": "تدريب ميداني",
+          "name_en": "Field Training",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project1",
+          "name_ar": "مشروع تخرج 1",
+          "name_en": "Graduation Project 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project2",
+          "name_ar": "مشروع تخرج 2",
+          "name_en": "Graduation Project 2",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "graduation_project1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "digital_image_processing",
+          "name_ar": "معالجة الصور الرقمية",
+          "name_en": "Digital Image Processing",
+          "type": "major_elective",
+          "prerequisites": [
+            "ds_computing"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "business_data_analysis",
+          "name_ar": "تحليل بيانات الأعمال",
+          "name_en": "Business Data Analysis",
+          "type": "major_elective",
+          "prerequisites": [
+            "statistics"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "time_series",
+          "name_ar": "تحليل السلاسل الزمنية",
+          "name_en": "Time Series Analysis",
+          "type": "major_elective",
+          "prerequisites": [
+            "machine_learning"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "smart_cities",
+          "name_ar": "المدن الذكية",
+          "name_en": "Smart Cities",
+          "type": "major_elective",
+          "prerequisites": [
+            "machine_learning"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "data_science_tools",
+          "name_ar": "أدوات علم البيانات",
+          "name_en": "Data Science Tools",
+          "type": "major_elective",
+          "prerequisites": [
+            "data_engineering"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "data_privacy",
+          "name_ar": "أمن وسرية البيانات",
+          "name_en": "Data Security and Privacy",
+          "type": "major_elective",
+          "prerequisites": [
+            "data_engineering"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity",
+            "ai_data"
+          ]
+        },
+        {
+          "code": "advanced_database",
+          "name_ar": "نظم قواعد بيانات متقدمة",
+          "name_en": "Advanced Database Systems",
+          "type": "major_elective",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "fullstack",
+            "ai_data"
+          ]
+        },
+        {
+          "code": "ds_warehouse",
+          "name_ar": "تكنولوجيا مستودعات البيانات",
+          "name_en": "Data Warehousing Technology",
+          "type": "major_elective",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "research_methods",
+          "name_ar": "منهجية البحث العلمي في تكنولوجيا المعلومات",
+          "name_en": "Research Methodology in Information Technology",
+          "type": "major_elective",
+          "prerequisites": [],
+          "min_credit_hours": 90,
+          "career_paths": [
+            "ai_data",
+            "se_qa"
+          ]
+        },
+        {
+          "code": "special_ds",
+          "name_ar": "موضوعات خاصة في علم البيانات والذكاء الاصطناعي",
+          "name_en": "Special Topics in Data Science and AI",
+          "type": "major_elective",
+          "prerequisites": [],
+          "min_credit_hours": 90,
+          "career_paths": [
+            "ai_data"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIT",
+      "name_ar": "تكنولوجيا معلومات الأعمال",
+      "name_en": "Business Information Technology",
+      "source_chart": "codex-clipboard-df0c4ed7-3ec0-4601-bf1c-81f2a6b90e9d.png",
+      "study_plan_edition": null,
+      "courses": [
+        {
+          "code": "cpp_intro",
+          "name_ar": "مقدمة في البرمجة",
+          "name_en": "Introduction to Programming in C++",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "cpp_lab",
+          "name_ar": "مختبر مقدمة في البرمجة",
+          "name_en": "Introduction to Programming Lab",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "data_structures",
+          "name_ar": "تراكيب البيانات",
+          "name_en": "Data Structures",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "discrete",
+          "name_ar": "رياضيات متقطعة",
+          "name_en": "Discrete Mathematics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "logic",
+          "name_ar": "التصميم المنطقي الرقمي",
+          "name_en": "Digital Logic Design",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "discrete"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "calculus1",
+          "name_ar": "تفاضل وتكامل 1",
+          "name_en": "Calculus 1",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "statistics",
+          "name_ar": "مقدمة في الإحصاء",
+          "name_en": "Introduction to Statistics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "software",
+          "name_ar": "أساسيات هندسة البرمجيات",
+          "name_en": "Fundamentals of Software Engineering",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1",
+          "name_ar": "البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1_lab",
+          "name_ar": "مختبر البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1 Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "web",
+          "name_ar": "برمجة تطبيقات الإنترنت",
+          "name_en": "Web Applications Programming",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "vb",
+          "name_ar": "البرمجة المرئية",
+          "name_en": "Visual Programming",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "spm",
+          "name_ar": "إدارة مشاريع برمجية",
+          "name_en": "Software Project Management",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "software"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database_lab",
+          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
+          "name_en": "Database Fundamentals with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "management1",
+          "name_ar": "مبادئ إدارة 1",
+          "name_en": "Principles of Management 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "business_data_analysis",
+          "name_ar": "تحليل بيانات الأعمال",
+          "name_en": "Business Data Analysis",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "statistics"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "linear",
+          "name_ar": "جبر خطي 1",
+          "name_en": "Linear Algebra 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "e_marketing",
+          "name_ar": "التسويق الإلكتروني",
+          "name_en": "Electronic Marketing",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "web"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "e_services",
+          "name_ar": "الخدمات الإلكترونية",
+          "name_en": "Electronic Services",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "web"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "knowledge_management",
+          "name_ar": "إدارة المعرفة",
+          "name_en": "Knowledge Management",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "decision_support",
+          "name_ar": "نظم دعم القرار",
+          "name_en": "Decision Support Systems",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "information_security",
+          "name_ar": "أمن المعلومات",
+          "name_en": "Information Security",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "business_database_management",
+          "name_ar": "إدارة تطوير قواعد بيانات الأعمال",
+          "name_en": "Business Database Development Management",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "erp",
+          "name_ar": "تخطيط موارد المؤسسات",
+          "name_en": "Enterprise Resource Planning",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "business_database_management"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "sme_support",
+          "name_ar": "نظم دعم المشاريع الصغيرة والمتوسطة",
+          "name_en": "Small and Medium Enterprise Support Systems",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "business_intelligence",
+          "name_ar": "ذكاء الأعمال",
+          "name_en": "Business Intelligence",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "data_mining",
+          "name_ar": "تنقيب البيانات",
+          "name_en": "Data Mining",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "analysis",
+          "name_ar": "تحليل وتصميم النظم",
+          "name_en": "Systems Analysis and Design",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "cloud_computing",
+          "name_ar": "الحوسبة السحابية",
+          "name_en": "Cloud Computing",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "simulation",
+          "name_ar": "أساليب محاكاة",
+          "name_en": "Simulation Methods",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "field_training",
+          "name_ar": "تدريب ميداني",
+          "name_en": "Field Training",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project1",
+          "name_ar": "مشروع تخرج 1",
+          "name_en": "Graduation Project 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project2",
+          "name_ar": "مشروع تخرج 2",
+          "name_en": "Graduation Project 2",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "graduation_project1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "network",
+          "name_ar": "شبكات الحاسوب",
+          "name_en": "Computer Networks",
+          "type": "major_elective",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "network_security",
+          "name_ar": "أمن الشبكات",
+          "name_en": "Network Security",
+          "type": "major_elective",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "wireless",
+          "name_ar": "الشبكات اللاسلكية",
+          "name_en": "Wireless Networks",
+          "type": "major_elective",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "advanced_web",
+          "name_ar": "برمجة تطبيقات الإنترنت المتقدمة",
+          "name_en": "Advanced Web Applications Programming",
+          "type": "major_elective",
+          "prerequisites": [
+            "web"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "fullstack"
+          ]
+        },
+        {
+          "code": "java2",
+          "name_ar": "البرمجة الكينونية 2",
+          "name_en": "Object-Oriented Programming 2",
+          "type": "major_elective",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "fullstack",
+            "mobile"
+          ]
+        },
+        {
+          "code": "advanced_database",
+          "name_ar": "نظم قواعد بيانات متقدمة",
+          "name_en": "Advanced Database Systems",
+          "type": "major_elective",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "fullstack",
+            "ai_data"
+          ]
+        },
+        {
+          "code": "mis",
+          "name_ar": "إدارة نظم المعلومات",
+          "name_en": "Management Information Systems",
+          "type": "major_elective",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "se_qa",
+            "ui_ux_product"
+          ]
+        },
+        {
+          "code": "ai_applications",
+          "name_ar": "تطبيقات الذكاء الاصطناعي",
+          "name_en": "Artificial Intelligence Applications",
+          "type": "major_elective",
+          "prerequisites": [
+            "data_mining"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "finance1",
+          "name_ar": "مبادئ مالية 1",
+          "name_en": "Principles of Finance 1",
+          "type": "major_elective",
+          "prerequisites": [],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ui_ux_product"
+          ]
+        },
+        {
+          "code": "accounting1",
+          "name_ar": "مبادئ محاسبة 1",
+          "name_en": "Principles of Accounting 1",
+          "type": "major_elective",
+          "prerequisites": [],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ui_ux_product"
+          ]
+        },
+        {
+          "code": "research_methods",
+          "name_ar": "منهجية البحث العلمي في تكنولوجيا المعلومات",
+          "name_en": "Research Methodology in Information Technology",
+          "type": "major_elective",
+          "prerequisites": [],
+          "min_credit_hours": 90,
+          "career_paths": [
+            "se_qa"
+          ]
+        },
+        {
+          "code": "special_bit",
+          "name_ar": "موضوعات خاصة في نظم تكنولوجيا المعلومات",
+          "name_en": "Special Topics in Information Technology Systems",
+          "type": "major_elective",
+          "prerequisites": [],
+          "min_credit_hours": 90,
+          "career_paths": [
+            "ui_ux_product",
+            "fullstack"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CIS",
+      "name_ar": "نظم المعلومات الحاسوبية",
+      "name_en": "Computer Information Systems",
+      "source_chart": "codex-clipboard-5f09c383-b5b8-4436-9a26-16a5d1ad616f.png",
+      "study_plan_edition": null,
+      "courses": [
+        {
+          "code": "cpp_intro",
+          "name_ar": "مقدمة في البرمجة",
+          "name_en": "Introduction to Programming in C++",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "cpp_lab",
+          "name_ar": "مختبر مقدمة في البرمجة",
+          "name_en": "Introduction to Programming Lab",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "data_structures",
+          "name_ar": "تراكيب البيانات",
+          "name_en": "Data Structures",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "discrete",
+          "name_ar": "رياضيات متقطعة",
+          "name_en": "Discrete Mathematics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "logic",
+          "name_ar": "التصميم المنطقي الرقمي",
+          "name_en": "Digital Logic Design",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "calculus1",
+          "name_ar": "تفاضل وتكامل 1",
+          "name_en": "Calculus 1",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "statistics",
+          "name_ar": "مقدمة في الإحصاء",
+          "name_en": "Introduction to Statistics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "software",
+          "name_ar": "أساسيات هندسة البرمجيات",
+          "name_en": "Fundamentals of Software Engineering",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1",
+          "name_ar": "البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1_lab",
+          "name_ar": "مختبر البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1 Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "vb_lab",
+          "name_ar": "البرمجة المرئية مع مختبر",
+          "name_en": "Visual Programming with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java2_with_lab",
+          "name_ar": "البرمجة الكينونية 2 مع مختبر",
+          "name_en": "Object-Oriented Programming 2 with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "web_lab",
+          "name_ar": "برمجة تطبيقات الإنترنت مع مختبر",
+          "name_en": "Web Applications Programming with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "network",
+          "name_ar": "شبكات الحاسوب",
+          "name_en": "Computer Networks",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "wireless_mobile",
+          "name_ar": "الشبكات اللاسلكية وتطبيقات المحمول",
+          "name_en": "Wireless Networks and Mobile Applications",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "ecommerce",
+          "name_ar": "تجارة إلكترونية",
+          "name_en": "Electronic Commerce",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "web_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database_lab",
+          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
+          "name_en": "Database Fundamentals with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "algorithms",
+          "name_ar": "خوارزميات",
+          "name_en": "Algorithms",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "data_mining",
+          "name_ar": "تنقيب البيانات",
+          "name_en": "Data Mining",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "security",
+          "name_ar": "أمن نظم المعلومات",
+          "name_en": "Information Systems Security",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "analysis",
+          "name_ar": "تحليل وتصميم النظم",
+          "name_en": "Systems Analysis and Design",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database_advance",
+          "name_ar": "قواعد بيانات متقدمة",
+          "name_en": "Advanced Databases",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "mis",
+          "name_ar": "إدارة نظم المعلومات",
+          "name_en": "Management Information Systems",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "ir",
+          "name_ar": "نظم استرجاع المعلومات",
+          "name_en": "Information Retrieval",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "warehouse",
+          "name_ar": "تكنولوجيا مستودعات البيانات",
+          "name_en": "Data Warehousing Technology",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "management1",
+          "name_ar": "مبادئ إدارة 1",
+          "name_en": "Principles of Management 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "finance1",
+          "name_ar": "مبادئ مالية 1",
+          "name_en": "Principles of Finance 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "accounting1",
+          "name_ar": "مبادئ محاسبة 1",
+          "name_en": "Principles of Accounting 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "microeconomics1",
+          "name_ar": "مبادئ اقتصاد جزئي 1",
+          "name_en": "Principles of Microeconomics 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "field_training",
+          "name_ar": "تدريب ميداني",
+          "name_en": "Field Training",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project1",
+          "name_ar": "مشروع تخرج 1",
+          "name_en": "Graduation Project 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project2",
+          "name_ar": "مشروع تخرج 2",
+          "name_en": "Graduation Project 2",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "graduation_project1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "org",
+          "name_ar": "تصميم وتنظيم الحاسوب",
+          "name_en": "Computer Organization and Design",
+          "type": "major_elective",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "os",
+          "name_ar": "نظم التشغيل",
+          "name_en": "Operating Systems",
+          "type": "major_elective",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "network_security",
+          "name_ar": "أمن الشبكات",
+          "name_en": "Network Security",
+          "type": "major_elective",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "internet_protocols",
+          "name_ar": "بروتوكولات الإنترنت",
+          "name_en": "Internet Protocols",
+          "type": "major_elective",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity",
+            "fullstack"
+          ]
+        },
+        {
+          "code": "uml",
+          "name_ar": "التطوير الكينوني للبرمجيات",
+          "name_en": "Object-Oriented Software Development",
+          "type": "major_elective",
+          "prerequisites": [
+            "software"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "se_qa"
+          ]
+        },
+        {
+          "code": "spm",
+          "name_ar": "إدارة مشاريع برمجية",
+          "name_en": "Software Project Management",
+          "type": "major_elective",
+          "prerequisites": [
+            "software"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "se_qa",
+            "ui_ux_product"
+          ]
+        },
+        {
+          "code": "gui",
+          "name_ar": "تصميم وتنفيذ واجهة المستخدم",
+          "name_en": "User Interface Design and Implementation",
+          "type": "major_elective",
+          "prerequisites": [
+            "vb_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ui_ux_product",
+            "fullstack",
+            "mobile"
+          ]
+        },
+        {
+          "code": "advanced_web",
+          "name_ar": "برمجة تطبيقات الإنترنت المتقدمة",
+          "name_en": "Advanced Web Applications Programming",
+          "type": "major_elective",
+          "prerequisites": [
+            "web_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "fullstack"
+          ]
+        },
+        {
+          "code": "multimedia",
+          "name_ar": "برمجة الوسائط المتعددة",
+          "name_en": "Multimedia Programming",
+          "type": "major_elective",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ui_ux_product",
+            "mobile"
+          ]
+        },
+        {
+          "code": "ai",
+          "name_ar": "الذكاء الاصطناعي",
+          "name_en": "Artificial Intelligence",
+          "type": "major_elective",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "its",
+          "name_ar": "نظم تكنولوجيا المعلومات",
+          "name_en": "Information Technology Systems",
+          "type": "major_elective",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "se_qa"
+          ]
+        },
+        {
+          "code": "special_cis",
+          "name_ar": "موضوعات خاصة بنظم المعلومات الحاسوبية",
+          "name_en": "Special Topics in Computer Information Systems",
+          "type": "major_elective",
+          "prerequisites": [],
+          "min_credit_hours": 90,
+          "career_paths": [
+            "fullstack",
+            "ai_data"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CS",
+      "name_ar": "علم الحاسوب",
+      "name_en": "Computer Science",
+      "source_chart": "codex-clipboard-a309f2fb-d99a-44ae-8ed9-7248f11a5b6c.png",
+      "study_plan_edition": null,
+      "courses": [
+        {
+          "code": "cpp_intro",
+          "name_ar": "مقدمة في البرمجة",
+          "name_en": "Introduction to Programming in C++",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "cpp_lab",
+          "name_ar": "مختبر مقدمة في البرمجة",
+          "name_en": "Introduction to Programming Lab",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "data_structures",
+          "name_ar": "تراكيب البيانات",
+          "name_en": "Data Structures",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "discrete",
+          "name_ar": "رياضيات متقطعة",
+          "name_en": "Discrete Mathematics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "logic",
+          "name_ar": "التصميم المنطقي الرقمي",
+          "name_en": "Digital Logic Design",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "discrete"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "calculus1",
+          "name_ar": "تفاضل وتكامل 1",
+          "name_en": "Calculus 1",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "statistics",
+          "name_ar": "مقدمة في الإحصاء",
+          "name_en": "Introduction to Statistics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "software",
+          "name_ar": "أساسيات هندسة البرمجيات",
+          "name_en": "Fundamentals of Software Engineering",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1",
+          "name_ar": "البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1_lab",
+          "name_ar": "مختبر البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1 Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "calculus2",
+          "name_ar": "تفاضل وتكامل 2",
+          "name_en": "Calculus 2",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "calculus1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "physics1_lab",
+          "name_ar": "فيزياء عامة 1 مع مختبر",
+          "name_en": "Physics 1 with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "physics2",
+          "name_ar": "فيزياء عامة 2",
+          "name_en": "Physics 2",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "physics1_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "linear",
+          "name_ar": "جبر خطي 1",
+          "name_en": "Linear Algebra 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "numerical",
+          "name_ar": "طرق عددية",
+          "name_en": "Numerical Methods",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "linear"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "vb_lab",
+          "name_ar": "البرمجة المرئية مع مختبر",
+          "name_en": "Visual Programming with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java2_with_lab",
+          "name_ar": "البرمجة الكينونية 2 مع مختبر",
+          "name_en": "Object-Oriented Programming 2 with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "web",
+          "name_ar": "برمجة تطبيقات الإنترنت",
+          "name_en": "Web Applications Programming",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "theory",
+          "name_ar": "نظرية الحسابات",
+          "name_en": "Theory of Computation",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "discrete"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "org",
+          "name_ar": "تصميم وتنظيم الحاسوب",
+          "name_en": "Computer Organization and Design",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "architecture",
+          "name_ar": "أساليب معمارية الحاسوب",
+          "name_en": "Computer Architecture",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "org"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "os",
+          "name_ar": "نظم التشغيل",
+          "name_en": "Operating Systems",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "network",
+          "name_ar": "شبكات الحاسوب",
+          "name_en": "Computer Networks",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "parallel",
+          "name_ar": "الحوسبة المتوازية والموزعة",
+          "name_en": "Parallel and Distributed Computing",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "ai",
+          "name_ar": "الذكاء الاصطناعي",
+          "name_en": "Artificial Intelligence",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "algorithms",
+          "name_ar": "خوارزميات",
+          "name_en": "Algorithms",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database_lab",
+          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
+          "name_en": "Database Fundamentals with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "analysis",
+          "name_ar": "تحليل وتصميم النظم",
+          "name_en": "Systems Analysis and Design",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "security",
+          "name_ar": "أمن نظم المعلومات",
+          "name_en": "Information Systems Security",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "field_training",
+          "name_ar": "تدريب ميداني",
+          "name_en": "Field Training",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project1",
+          "name_ar": "مشروع تخرج 1",
+          "name_en": "Graduation Project 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project2",
+          "name_ar": "مشروع تخرج 2",
+          "name_en": "Graduation Project 2",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "graduation_project1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "network_security",
+          "name_ar": "أمن الشبكات",
+          "name_en": "Network Security",
+          "type": "major_elective",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "wireless",
+          "name_ar": "الشبكات اللاسلكية",
+          "name_en": "Wireless Networks",
+          "type": "major_elective",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "internet_protocols",
+          "name_ar": "بروتوكولات الإنترنت",
+          "name_en": "Internet Protocols",
+          "type": "major_elective",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity",
+            "fullstack"
+          ]
+        },
+        {
+          "code": "mobile_development",
+          "name_ar": "تطوير تطبيقات الأجهزة المحمولة",
+          "name_en": "Mobile Application Development",
+          "type": "major_elective",
+          "prerequisites": [
+            "java2_with_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "mobile"
+          ]
+        },
+        {
+          "code": "gui",
+          "name_ar": "تصميم وتنفيذ واجهة المستخدم",
+          "name_en": "User Interface Design and Implementation",
+          "type": "major_elective",
+          "prerequisites": [
+            "vb_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ui_ux_product",
+            "fullstack"
+          ]
+        },
+        {
+          "code": "programming_languages",
+          "name_ar": "تصميم لغات البرمجة",
+          "name_en": "Programming Language Design",
+          "type": "major_elective",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "se_qa"
+          ]
+        },
+        {
+          "code": "data_mining",
+          "name_ar": "تنقيب البيانات",
+          "name_en": "Data Mining",
+          "type": "major_elective",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "multimedia",
+          "name_ar": "برمجة الوسائط المتعددة",
+          "name_en": "Multimedia Programming",
+          "type": "major_elective",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ui_ux_product",
+            "mobile"
+          ]
+        },
+        {
+          "code": "simulation",
+          "name_ar": "أساليب محاكاة",
+          "name_en": "Simulation Methods",
+          "type": "major_elective",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "computer_graphics",
+          "name_ar": "الرسم بالحاسوب",
+          "name_en": "Computer Graphics",
+          "type": "major_elective",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ui_ux_product"
+          ]
+        },
+        {
+          "code": "operations_research",
+          "name_ar": "بحوث العمليات",
+          "name_en": "Operations Research",
+          "type": "major_elective",
+          "prerequisites": [
+            "numerical"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "special_cs",
+          "name_ar": "موضوعات خاصة بعلم الحاسوب",
+          "name_en": "Special Topics in Computer Science",
+          "type": "major_elective",
+          "prerequisites": [],
+          "min_credit_hours": 90,
+          "career_paths": [
+            "fullstack",
+            "ai_data"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CYBER",
+      "name_ar": "الأمن السيبراني",
+      "name_en": "Cyber Security",
+      "source_chart": "codex-clipboard-17d93b3f-b6c9-4fec-8af6-74503057cfaa.png",
+      "study_plan_edition": null,
+      "courses": [
+        {
+          "code": "cpp_intro",
+          "name_ar": "مقدمة في البرمجة",
+          "name_en": "Introduction to Programming in C++",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "cpp_lab",
+          "name_ar": "مختبر مقدمة في البرمجة",
+          "name_en": "Introduction to Programming Lab",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "data_structures",
+          "name_ar": "تراكيب البيانات",
+          "name_en": "Data Structures",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "discrete",
+          "name_ar": "رياضيات متقطعة",
+          "name_en": "Discrete Mathematics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "logic",
+          "name_ar": "التصميم المنطقي الرقمي",
+          "name_en": "Digital Logic Design",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "discrete"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "calculus1",
+          "name_ar": "تفاضل وتكامل 1",
+          "name_en": "Calculus 1",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "statistics",
+          "name_ar": "مقدمة في الإحصاء",
+          "name_en": "Introduction to Statistics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "software",
+          "name_ar": "أساسيات هندسة البرمجيات",
+          "name_en": "Fundamentals of Software Engineering",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1",
+          "name_ar": "البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1_lab",
+          "name_ar": "مختبر البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1 Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "linear",
+          "name_ar": "جبر خطي 1",
+          "name_en": "Linear Algebra 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "web_lab",
+          "name_ar": "برمجة تطبيقات الإنترنت مع مختبر",
+          "name_en": "Web Applications Programming with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "vb_lab",
+          "name_ar": "البرمجة المرئية مع مختبر",
+          "name_en": "Visual Programming with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java2_with_lab",
+          "name_ar": "البرمجة الكينونية 2 مع مختبر",
+          "name_en": "Object-Oriented Programming 2 with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "network",
+          "name_ar": "شبكات الحاسوب",
+          "name_en": "Computer Networks",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "network_threats",
+          "name_ar": "أمن الشبكات وتهديداتها",
+          "name_en": "Network Security and Threats",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "security_protocols",
+          "name_ar": "بروتوكولات أمن المعلومات",
+          "name_en": "Information Security Protocols",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "cyber_principles",
+          "name_ar": "مبادئ الأمن السيبراني",
+          "name_en": "Cybersecurity Principles",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "software"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database_lab",
+          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
+          "name_en": "Database Fundamentals with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "algorithms",
+          "name_ar": "خوارزميات",
+          "name_en": "Algorithms",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "db_security_admin",
+          "name_ar": "إدارة نظم قواعد البيانات وأمنها",
+          "name_en": "Database Systems Administration and Security",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "analysis",
+          "name_ar": "تحليل وتصميم النظم",
+          "name_en": "Systems Analysis and Design",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "cryptography",
+          "name_ar": "مقدمة في علم التشفير",
+          "name_en": "Introduction to Cryptography",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "security_protocols"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "digital_forensics",
+          "name_ar": "تحليل الأدلة الرقمية مع مختبر",
+          "name_en": "Digital Forensics with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "cryptography"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "steganography",
+          "name_ar": "تقنيات إخفاء المعلومات",
+          "name_en": "Information Hiding Techniques",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "cryptography"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "ethical_hacking",
+          "name_ar": "الاختراق الأخلاقي مع مختبر",
+          "name_en": "Ethical Hacking with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "security_protocols"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "ecommerce_security",
+          "name_ar": "أمن التجارة الإلكترونية",
+          "name_en": "E-Commerce Security",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "security_protocols"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "network_monitoring",
+          "name_ar": "مراقبة الشبكات وتوثيقها",
+          "name_en": "Network Monitoring and Documentation",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "field_training",
+          "name_ar": "تدريب ميداني",
+          "name_en": "Field Training",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project1",
+          "name_ar": "مشروع تخرج 1",
+          "name_en": "Graduation Project 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project2",
+          "name_ar": "مشروع تخرج 2",
+          "name_en": "Graduation Project 2",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "graduation_project1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "os",
+          "name_ar": "نظم التشغيل",
+          "name_en": "Operating Systems",
+          "type": "major_elective",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "org",
+          "name_ar": "تصميم وتنظيم الحاسوب",
+          "name_en": "Computer Organization and Design",
+          "type": "major_elective",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "internet_protocols",
+          "name_ar": "بروتوكولات الإنترنت",
+          "name_en": "Internet Protocols",
+          "type": "major_elective",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity",
+            "fullstack"
+          ]
+        },
+        {
+          "code": "cloud_security",
+          "name_ar": "أمن الحوسبة السحابية",
+          "name_en": "Cloud Computing Security",
+          "type": "major_elective",
+          "prerequisites": [
+            "network_threats"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "intrusion_protection",
+          "name_ar": "تقنيات الحماية من الاختراق",
+          "name_en": "Intrusion Protection Techniques",
+          "type": "major_elective",
+          "prerequisites": [
+            "network_threats"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "python",
+          "name_ar": "البرمجة بلغة بايثون",
+          "name_en": "Python Programming",
+          "type": "major_elective",
+          "prerequisites": [
+            "web_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "fullstack",
+            "cybersecurity",
+            "ai_data"
+          ]
+        },
+        {
+          "code": "advanced_web",
+          "name_ar": "برمجة تطبيقات الإنترنت المتقدمة",
+          "name_en": "Advanced Web Applications Programming",
+          "type": "major_elective",
+          "prerequisites": [
+            "web_lab"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "fullstack"
+          ]
+        },
+        {
+          "code": "spm",
+          "name_ar": "إدارة مشاريع برمجية",
+          "name_en": "Software Project Management",
+          "type": "major_elective",
+          "prerequisites": [
+            "software"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "se_qa"
+          ]
+        },
+        {
+          "code": "ai",
+          "name_ar": "الذكاء الاصطناعي",
+          "name_en": "Artificial Intelligence",
+          "type": "major_elective",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "malware",
+          "name_ar": "البرمجيات الخبيثة",
+          "name_en": "Malicious Software",
+          "type": "major_elective",
+          "prerequisites": [
+            "cryptography"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "special_cyber",
+          "name_ar": "موضوعات خاصة في الأمن السيبراني",
+          "name_en": "Special Topics in Cybersecurity",
+          "type": "major_elective",
+          "prerequisites": [],
+          "min_credit_hours": 90,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SE",
+      "name_ar": "هندسة البرمجيات",
+      "name_en": "Software Engineering",
+      "source_chart": "codex-clipboard-5fb9893a-a7c4-449d-961f-48d6f98e7165.png",
+      "study_plan_edition": null,
+      "courses": [
+        {
+          "code": "cpp_intro",
+          "name_ar": "مقدمة في البرمجة",
+          "name_en": "Introduction to Programming in C++",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "cpp_lab",
+          "name_ar": "مختبر مقدمة في البرمجة",
+          "name_en": "Introduction to Programming Lab",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "data_structures",
+          "name_ar": "تراكيب البيانات",
+          "name_en": "Data Structures",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "discrete",
+          "name_ar": "رياضيات متقطعة",
+          "name_en": "Discrete Mathematics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "logic",
+          "name_ar": "التصميم المنطقي الرقمي",
+          "name_en": "Digital Logic Design",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "discrete"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "calculus1",
+          "name_ar": "تفاضل وتكامل 1",
+          "name_en": "Calculus 1",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "statistics",
+          "name_ar": "مقدمة في الإحصاء",
+          "name_en": "Introduction to Statistics",
+          "type": "faculty_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "software",
+          "name_ar": "أساسيات هندسة البرمجيات",
+          "name_en": "Fundamentals of Software Engineering",
+          "type": "faculty_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1",
+          "name_ar": "البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "cpp_intro"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "java1_lab",
+          "name_ar": "مختبر البرمجة الكينونية 1",
+          "name_en": "Object-Oriented Programming 1 Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "linear",
+          "name_ar": "جبر خطي 1",
+          "name_en": "Linear Algebra 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": null
+        },
+        {
+          "code": "se_visual_programming",
+          "name_ar": "البرمجة المرئية لهندسة البرمجيات",
+          "name_en": "Visual Programming for Software Engineering",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "se_advanced_oop",
+          "name_ar": "البرمجة الكينونية المتقدمة",
+          "name_en": "Advanced Object-Oriented Programming",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "java1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "org",
+          "name_ar": "تصميم وتنظيم الحاسوب",
+          "name_en": "Computer Organization and Design",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "network",
+          "name_ar": "شبكات الحاسوب",
+          "name_en": "Computer Networks",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "os",
+          "name_ar": "نظم التشغيل",
+          "name_en": "Operating Systems",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "logic"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "analysis",
+          "name_ar": "تحليل وتصميم النظم",
+          "name_en": "Systems Analysis and Design",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "database_lab"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "database_lab",
+          "name_ar": "مقدمة في قواعد البيانات مع مختبر",
+          "name_en": "Database Fundamentals with Lab",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "algorithms",
+          "name_ar": "خوارزميات",
+          "name_en": "Algorithms",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "data_structures"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "uml",
+          "name_ar": "التطوير الكينوني للبرمجيات",
+          "name_en": "Object-Oriented Software Development",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "software"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "software_ethics_security",
+          "name_ar": "أخلاقيات وأمن البرمجيات",
+          "name_en": "Software Ethics and Security",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "software"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "spm",
+          "name_ar": "إدارة مشاريع برمجية",
+          "name_en": "Software Project Management",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "software"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "se_web",
+          "name_ar": "برمجة وهندسة تطبيقات الإنترنت",
+          "name_en": "Web Application Programming and Engineering",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "software"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "software_testing",
+          "name_ar": "فحص البرمجيات",
+          "name_en": "Software Testing",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "uml"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "software_documentation",
+          "name_ar": "توثيق البرمجيات",
+          "name_en": "Software Documentation",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "uml"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "requirements_engineering",
+          "name_ar": "هندسة المتطلبات",
+          "name_en": "Requirements Engineering",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "uml"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "software_design",
+          "name_ar": "تصميم البرمجيات",
+          "name_en": "Software Design",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "uml"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "software_quality",
+          "name_ar": "ضبط جودة البرمجيات",
+          "name_en": "Software Quality Assurance",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "software_design"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "numerical",
+          "name_ar": "طرق عددية",
+          "name_en": "Numerical Methods",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "linear"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "field_training",
+          "name_ar": "تدريب ميداني",
+          "name_en": "Field Training",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project1",
+          "name_ar": "مشروع تخرج 1",
+          "name_en": "Graduation Project 1",
+          "type": "major_mandatory",
+          "prerequisites": [],
+          "min_credit_hours": 80
+        },
+        {
+          "code": "graduation_project2",
+          "name_ar": "مشروع تخرج 2",
+          "name_en": "Graduation Project 2",
+          "type": "major_mandatory",
+          "prerequisites": [
+            "graduation_project1"
+          ],
+          "min_credit_hours": null
+        },
+        {
+          "code": "iot_security",
+          "name_ar": "إنترنت الأشياء وأمنها",
+          "name_en": "Internet of Things and Its Security",
+          "type": "major_elective",
+          "prerequisites": [
+            "network"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "cloud_applications",
+          "name_ar": "تطبيقات الحوسبة السحابية",
+          "name_en": "Cloud Computing Applications",
+          "type": "major_elective",
+          "prerequisites": [
+            "os"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "fullstack",
+            "cybersecurity"
+          ]
+        },
+        {
+          "code": "data_science_ai",
+          "name_ar": "علم البيانات والذكاء الاصطناعي",
+          "name_en": "Data Science and Artificial Intelligence",
+          "type": "major_elective",
+          "prerequisites": [
+            "os"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ai_data"
+          ]
+        },
+        {
+          "code": "gui",
+          "name_ar": "تصميم وتنفيذ واجهة المستخدم",
+          "name_en": "User Interface Design and Implementation",
+          "type": "major_elective",
+          "prerequisites": [
+            "se_visual_programming"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "ui_ux_product",
+            "fullstack"
+          ]
+        },
+        {
+          "code": "mobile_development",
+          "name_ar": "تطوير تطبيقات الأجهزة المحمولة",
+          "name_en": "Mobile Application Development",
+          "type": "major_elective",
+          "prerequisites": [
+            "se_advanced_oop"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "mobile"
+          ]
+        },
+        {
+          "code": "software_maintenance",
+          "name_ar": "صيانة البرمجيات",
+          "name_en": "Software Maintenance",
+          "type": "major_elective",
+          "prerequisites": [
+            "uml"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "se_qa"
+          ]
+        },
+        {
+          "code": "software_metrics",
+          "name_ar": "قياس البرمجيات",
+          "name_en": "Software Metrics",
+          "type": "major_elective",
+          "prerequisites": [
+            "requirements_engineering"
+          ],
+          "min_credit_hours": null,
+          "career_paths": [
+            "se_qa"
+          ]
+        },
+        {
+          "code": "special_se",
+          "name_ar": "موضوعات خاصة في هندسة البرمجيات",
+          "name_en": "Special Topics in Software Engineering",
+          "type": "major_elective",
+          "prerequisites": [],
+          "min_credit_hours": 90,
+          "career_paths": [
+            "se_qa",
+            "fullstack"
+          ]
+        }
+      ]
+    }
+  ]
+}

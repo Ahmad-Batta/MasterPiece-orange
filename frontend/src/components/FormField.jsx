@@ -1,8 +1,8 @@
 import { useId } from 'react';
 
-export default function FormField({ as: Control = 'input', label, error, className = '', inputClassName = '', ...inputProps }) {
-  const id = useId();
-  const inputId = inputProps.id || id;
+export default function FormField({ as: Control = 'input', label, error, className = '', inputClassName = '', id, name, type, autoComplete, ...inputProps }) {
+  const generatedId = useId();
+  const inputId = id || generatedId;
   const errorId = `${inputId}-error`;
 
   return (
@@ -11,6 +11,9 @@ export default function FormField({ as: Control = 'input', label, error, classNa
       <Control
         {...inputProps}
         id={inputId}
+        name={name}
+        type={type}
+        autoComplete={autoComplete}
         className={`control-input ${error ? 'border-[#B91C1C] focus:border-[#B91C1C]' : ''} ${inputClassName}`}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}

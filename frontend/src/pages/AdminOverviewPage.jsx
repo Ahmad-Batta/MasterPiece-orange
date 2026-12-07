@@ -279,10 +279,6 @@ function OperationalInsights({ stats, t, number, language }) {
   const revenueByCurrency = stats.revenue_breakdown;
   const stages = stats.applications_by_status.other > 0 ? [...hiringStages, 'other'] : hiringStages;
   const hiringRows = stages.map((key) => ({ key, label: t(`admin.insights.stages.${key}`), count: stats.applications_by_status[key] }));
-  const scores = stats.match_score_distribution.map(({ range, count }) => {
-    const [minimum, maximum] = range.split('-').map(Number);
-    return { key: range, label: `${number(minimum)}–${number(maximum)}`, count };
-  });
 
   return (
     <section className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2" aria-label={t('admin.insights.label')}>
@@ -313,7 +309,6 @@ function OperationalInsights({ stats, t, number, language }) {
         ) : <p className="mt-4 text-sm text-[#1C221E]/75">{t('admin.insights.noRevenue')}</p>}
       </article>
       <InsightBars title={t('admin.insights.hiringFunnel')} subtitle={t('admin.insights.hiringSubtitle')} rows={hiringRows} number={number} color="bg-[#2B362E]" />
-      <InsightBars title={t('admin.insights.scoreDistribution')} subtitle={t('admin.insights.scoreSubtitle')} rows={scores} number={number} color="bg-[#A37E5E]" />
     </section>
   );
 }
@@ -470,10 +465,6 @@ export default function AdminOverviewPage() {
             <p className="mb-2 text-xs font-semibold tracking-wide text-[#A37E5E]">{t('admin.summary.eyebrow')}</p>
             <h2 className="text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.summary.title')}</h2>
             <div className="mt-5 space-y-4">
-              <div className="flex items-center justify-between gap-3 border-b border-[#E5E2DC] pb-4">
-                <span className="inline-flex items-center gap-2 text-xs text-[#1C221E]/75"><ChartNoAxesCombined className="h-4 w-4 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />{t('admin.summary.averageMatch')}</span>
-                <span className="tabular-nums text-sm font-semibold text-[#2B362E]">{stats.average_ai_match_score == null ? '—' : `${number(stats.average_ai_match_score)}%`}</span>
-              </div>
               <Link className="button-primary h-10 w-full px-4 text-xs" to="/admin/users">{t('admin.actions.manageUsers')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></Link>
               <Link className="button-secondary h-10 w-full px-4 text-xs" to="/admin/catalog">{t('admin.actions.manageCatalog')}</Link>
             </div>

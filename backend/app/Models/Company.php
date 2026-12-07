@@ -31,7 +31,7 @@ class Company extends Authenticatable
     protected $fillable = [
         'company_name', 'industry', 'description', 'location', 'website', 'logo_url',
         'created_at', 'email', 'password', 'culture', 'verification_status', 'profile_score', 'is_active',
-        'plan', 'plan_expires_at', 'free_ai_uses_remaining',
+        'plan', 'plan_expires_at', 'free_ai_uses_remaining', 'provider_type',
     ];
 
     protected $hidden = ['password', 'verification_document_path'];
@@ -82,8 +82,4 @@ class Company extends Authenticatable
         return $this->morphMany(Payment::class, 'payable');
     }
 
-    public function notifications(): MorphMany
-    {
-        return $this->morphMany(Notification::class, 'notifiable');
-    }
 }

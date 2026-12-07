@@ -120,12 +120,10 @@ class AdminController extends Controller
                 'applications_per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
             ]);
             $profile = (new SeekerResource($user->load('category')))->resolve();
-            unset($profile['cv_path']);
             $details += $profile;
             $details['role'] = 'seeker';
             $details['is_active'] = (bool) $user->is_active;
             $details['joined_at'] = $user->{'created at'};
-            $details['cv'] = ['has_cv' => filled($user->cv_path), 'file_name' => $user->cv_path ? basename($user->cv_path) : null];
             $applications = $user->applications()->with(['jobPost.company', 'job.company'])
                 ->orderByDesc('applied_at')->orderByDesc('application_id')
                 ->paginate($filters['applications_per_page'] ?? 10, ['*'], 'applications_page', $filters['applications_page'] ?? 1);
@@ -169,7 +167,7 @@ class AdminController extends Controller
                 return Seeker::query()->create([
                     'first name' => $names[0], 'last name' => $names[1] ?? '', 'email' => $data['email'],
                     'hashed password' => '', 'password' => Hash::make($data['password']), 'headline' => '', 'biography' => '',
-                    'resume url' => '', 'linkedIn url' => '', 'skills' => '[]', 'location' => $data['location'] ?? '',
+                    'linkedIn url' => '', 'skills' => '[]', 'location' => $data['location'] ?? '',
                     'major' => $data['major'] ?? '', 'category_id' => $data['category_id'] ?? null,
                 ]);
             }
@@ -475,7 +473,7 @@ class AdminController extends Controller
     public function deleteJob(int $id): JsonResponse
     {
         $job = Job::query()->findOrFail($id);
-        if ($job->applications()->exists() || $job->matchingJobs()->exists() || $job->jobPosts()->exists()) {
+        if ($job->applications()->exists() || $job->jobPosts()->exists()) {
             return ApiResponse::error('Job is linked to existing records and cannot be deleted.', ['job' => ['Reassign or remove linked records first.']], 409);
         }
         $job->delete();

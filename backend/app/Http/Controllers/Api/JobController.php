@@ -8,7 +8,6 @@ use App\Http\Resources\JobPostResource;
 use App\Models\Category;
 use App\Models\JobPost;
 use App\Models\Seeker;
-use App\Services\AIInsightsService;
 use App\Services\ApplicationProcessor;
 use App\Services\JobService;
 use App\Support\ApiResponse;
@@ -20,7 +19,6 @@ class JobController extends Controller
     public function __construct(
         private readonly JobService $jobService,
         private readonly ApplicationProcessor $applicationProcessor,
-        private readonly AIInsightsService $insightsService,
     ) {}
 
     public function categories(): JsonResponse
@@ -61,10 +59,4 @@ class JobController extends Controller
         return ApiResponse::success((new ApplicationResource($application->load(['jobPost.company', 'jobPost.job.category'])))->resolve(), 'Application submitted successfully.', 201);
     }
 
-    public function skillGap(Request $request, int $id): JsonResponse
-    {
-        $post = JobPost::query()->findOrFail($id);
-
-        return ApiResponse::success($this->insightsService->skillGap($request->user(), $post, $request->boolean('refresh')));
-    }
 }

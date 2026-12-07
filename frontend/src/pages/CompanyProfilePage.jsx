@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Building2, ShieldCheck } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import ProfileAvatar from '../components/ProfileAvatar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData } from '../utils/apiResponse';
+import FormField from '../components/FormField';
 import { industries } from '../utils/profileOptions';
 
 const uploads = {
@@ -68,9 +69,29 @@ function CompanyFileUpload({ kind, onSaved }) {
 
 export default function CompanyProfilePage() {
   const { t } = useTranslation();
+  const { notify } = useToast();
   const { updateProfileImage } = useAuth();
   const { profile, setProfile, profileLoading, profileError, reloadProfile } = useOutletContext();
   const industryOption = industries.find(([value]) => value === profile?.industry);
+  const [providerType, setProviderType] = useState('');
+  const [providerError, setProviderError] = useState('');
+  const [savingProvider, setSavingProvider] = useState(false);
+
+  useEffect(() => { setProviderType(profile?.provider_type || ''); }, [profile?.provider_type]);
+
+  async function saveProvider(event) {
+    event.preventDefault();
+    if (!providerType || savingProvider) return;
+    setSavingProvider(true);
+    setProviderError('');
+    try {
+      const response = await api.put('/company/profile', { provider_type: providerType });
+      setProfile(getApiData(response));
+      notify(t('provider.profileSaved'));
+    } catch (reason) {
+      setProviderError(t(reason.response?.status === 422 ? 'provider.closeActiveFirst' : 'provider.profileError'));
+    } finally { setSavingProvider(false); }
+  }
 
   return (
     <section className="space-y-8">
@@ -92,6 +113,16 @@ export default function CompanyProfilePage() {
         </div>
       ) : (
         <div className="space-y-6">
+        <form className="surface-card space-y-4" onSubmit={saveProvider}>
+          <h2 className="text-lg font-semibold text-[#2B362E]">{t('provider.profileTitle')}</h2>
+          <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('provider.profileHint')}</p>
+          <FormField as="select" label={t('provider.type')} value={providerType} onChange={(event) => setProviderType(event.target.value)} error={providerError} disabled={savingProvider} required>
+            <option value="">{t('provider.selectType')}</option>
+            <option value="internship_provider">{t('provider.internship')}</option>
+            <option value="course_provider">{t('provider.course')}</option>
+          </FormField>
+          <Button type="submit" loading={savingProvider} disabled={!providerType || providerType === profile.provider_type}>{t('common.save')}</Button>
+        </form>
         <section className="surface-card min-w-0 space-y-4">
           <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">
             <div className="min-w-0"><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOnboarding.title')}</h2><p className="mt-1 text-sm text-[#1C221E]/70">{t('companyOnboarding.profileSummary')}</p></div>

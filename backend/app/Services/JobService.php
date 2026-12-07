@@ -14,11 +14,10 @@ use Illuminate\Validation\ValidationException;
 
 class JobService
 {
-    public function __construct(private readonly NotificationService $notificationService) {}
-
     public function discover(array $filters): LengthAwarePaginator
     {
         $query = JobPost::query()->where('status', 'active')
+            ->where(fn (Builder $posts) => $posts->whereNull('post_type')->orWhereNotIn('post_type', ['internship', 'course']))
             ->whereHas('company', fn (Builder $company) => $company->where('verification_status', 'verified')->where('is_active', true))
             ->with(['company', 'job.category']);
 
@@ -113,7 +112,7 @@ class JobService
     public function deletePost(Company $company, int $postId): array
     {
         $post = JobPost::query()->where('company_id', $company->company_id)->whereKey($postId)->firstOrFail();
-        $hasHistory = $post->applications()->exists() || $post->matchingJobs()->exists();
+        $hasHistory = $post->applications()->exists();
 
         if ($hasHistory) {
             $post->update(['status' => 'closed']);
@@ -123,7 +122,7 @@ class JobService
 
         $job = $post->job;
         $post->delete();
-        if ($job && ! $job->applications()->exists() && ! $job->matchingJobs()->exists() && ! $job->jobPosts()->exists()) {
+        if ($job && ! $job->applications()->exists() && ! $job->jobPosts()->exists()) {
             $job->delete();
         }
 
@@ -145,40 +144,12 @@ class JobService
             : $query->orderByDesc('match_percentage')->orderByDesc('applied_at')->orderByDesc('application_id')->paginate(25);
     }
 
-    public function companyApplication(Company $company, int $applicationId): Application
-    {
-        return Application::query()->whereKey($applicationId)
-            ->whereHas('jobPost', fn (Builder $post) => $post->where('company_id', $company->company_id))
-            ->with(['seeker', 'jobPost.company', 'jobPost.job.category'])->firstOrFail();
-    }
-
     public function updateApplicationStatus(Company $company, int $applicationId, array $data): Application
     {
         $application = Application::query()->whereKey($applicationId)
             ->whereHas('jobPost', fn (Builder $post) => $post->where('company_id', $company->company_id))
             ->firstOrFail();
-        $oldStatus = $application->status;
-        $oldInterviewDate = $application->interview_date?->toDateTimeString();
-        $oldInterviewLink = $application->interview_link;
         $application->update($data);
-        $application->load(['seeker', 'jobPost']);
-
-        if ($oldStatus !== $application->status || $oldInterviewDate !== $application->interview_date?->toDateTimeString()
-            || $oldInterviewLink !== $application->interview_link) {
-            $isInterview = $application->status === 'Interview Scheduled' || $application->interview_date !== null;
-            $date = $application->interview_date?->format('M j, Y g:i A');
-            $message = $isInterview && $date
-                ? 'Your interview is scheduled for '.$date.'.'
-                : 'Your application status is now '.$application->status.'.';
-            $this->notificationService->create($application->seeker, $isInterview ? 'Interview update' : 'Application status updated', $message,
-                $isInterview ? 'interview_scheduled' : 'application_status', [
-                    'application_id' => $application->application_id,
-                    'job_post_id' => $application->job_post_id,
-                    'status' => $application->status,
-                    'interview_date' => $application->interview_date?->toISOString(),
-                    'interview_link' => $application->interview_link,
-                ]);
-        }
 
         return $application->fresh(['seeker', 'jobPost.company', 'jobPost.job.category']);
     }
@@ -213,6 +184,41 @@ class JobService
     {
         if (($input['status'] ?? $post->status ?? 'active') === 'active' && $company->verification_status !== 'verified') {
             throw ValidationException::withMessages(['status' => 'Company verification is required before publishing an active job.']);
+        }
+
+        if ($company->provider_type && (! $post->exists || in_array($post->post_type, ['internship', 'course'], true))) {
+            $type = $company->provider_type === 'course_provider' ? 'course' : 'internship';
+            $majors = $input['target_major_codes'] ?? $post->target_major_codes ?? [];
+            $paths = $input['target_career_path_slugs'] ?? $post->target_career_path_slugs ?? [];
+            if (! $majors || ! $paths) {
+                throw ValidationException::withMessages(['target_major_codes' => 'Target majors and career paths are required.']);
+            }
+            if ($type === 'course') {
+                $fee = $input['course_fee_amount'] ?? $post->course_fee_amount;
+                $currency = $input['course_fee_currency'] ?? $post->course_fee_currency;
+                if ($fee === null || ! $currency) {
+                    throw ValidationException::withMessages(['course_fee_amount' => 'Course fee and currency are required.']);
+                }
+            }
+
+            $post->fill([
+                'company_id' => $company->company_id,
+                'title' => $input['title'] ?? $post->title,
+                'content' => $input['content'] ?? $post->content,
+                'post_type' => $type,
+                'status' => $input['status'] ?? $post->status ?? 'active',
+                'location' => $input['location'] ?? $post->location ?? $company->location,
+                'target_major_codes' => $majors,
+                'target_career_path_slugs' => $paths,
+                'internship_details' => $type === 'internship' ? ($input['internship_details'] ?? $post->internship_details) : null,
+                'internship_duration_weeks' => $type === 'internship' ? ($input['internship_duration_weeks'] ?? $post->internship_duration_weeks) : null,
+                'course_details' => $type === 'course' ? ($input['course_details'] ?? $post->course_details) : null,
+                'course_fee_amount' => $type === 'course' ? ($input['course_fee_amount'] ?? $post->course_fee_amount) : null,
+                'course_fee_currency' => $type === 'course' ? ($input['course_fee_currency'] ?? $post->course_fee_currency) : null,
+            ]);
+            $post->save();
+
+            return;
         }
 
         $existingJob = $post->job;

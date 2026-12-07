@@ -8,7 +8,6 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Job;
 use App\Models\JobPost;
-use App\Models\MatchingJob;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\PlatformSetting;
@@ -47,12 +46,6 @@ class AdminFinalizationTest extends TestCase
             'biography' => 'Interested in structures', 'resume url' => '', 'linkedIn url' => '',
             'skills' => '["AutoCAD"]', 'location' => 'Amman', 'major' => 'Civil Engineering',
             'category_id' => $category->category_id,
-            'education' => [['degree' => 'BSc', 'institution' => 'University', 'graduation_year' => '2026']],
-            'experience' => [['role' => 'Intern', 'company' => 'Builder']],
-            'projects' => [
-                ['title' => 'Bridge Study', 'bullets' => ['Modeled a pedestrian bridge.', 'Presented the findings.']],
-                ['title' => 'Energy Study', 'description' => "Analyzed energy use.\nShared recommendations."],
-            ],
         ]);
         Application::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'status' => 'Applied', 'applied_at' => now()]);
         for ($index = 1; $index <= 11; $index++) {
@@ -62,10 +55,6 @@ class AdminFinalizationTest extends TestCase
         $url = '/api/admin/users/seeker/'.$seeker->seeker_id;
         $this->getJson($url.'?applications_page=1&applications_per_page=5')->assertOk()
             ->assertJsonPath('data.name', 'Maya Saleh')
-            ->assertJsonPath('data.education.0.institution', 'University')
-            ->assertJsonPath('data.experience.0.role', 'Intern')
-            ->assertJsonPath('data.projects.0.description', "Modeled a pedestrian bridge.\nPresented the findings.")
-            ->assertJsonPath('data.projects.1.description', "Analyzed energy use.\nShared recommendations.")
             ->assertJsonPath('data.applications_count', 12)
             ->assertJsonPath('data.applications.pagination.total', 12)
             ->assertJsonPath('data.applications.pagination.last_page', 3)
@@ -158,10 +147,7 @@ class AdminFinalizationTest extends TestCase
         $seeker = Seeker::query()->create(['first name' => 'Test', 'last name' => 'Seeker', 'email' => 'overview@example.com', 'hashed password' => '', 'password' => 'password123', 'headline' => '', 'biography' => '', 'resume url' => '', 'linkedIn url' => '', 'skills' => '[]', 'location' => '', 'major' => 'Engineering']);
         foreach (['Applied', 'Pending', 'Reviewed', 'Shortlisted', 'Interview Scheduled', 'Interview', 'Offered', 'Accepted', 'Rejected', 'Legacy'] as $status) {
             $post = JobPost::query()->create(['company_id' => $company->company_id, 'title' => $status, 'content' => 'Test position', 'status' => 'active']);
-            Application::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'status' => $status, 'applied_at' => now()]);
-            if ($status === 'Applied') {
-                MatchingJob::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'match_score' => 15, 'match_percentage' => 80]);
-            }
+            Application::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'status' => $status, 'applied_at' => now(), 'match_percentage' => $status === 'Applied' ? 80 : null]);
         }
 
         $this->seed(PlansSeeder::class);

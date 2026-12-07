@@ -1,3 +1,33 @@
+# API Contract — HU IT Guidance Target
+
+This section defines the implemented Phase 2 API. The marketplace endpoints documented later describe historical behavior during transition, subject to the Step 1B removals below. Email OTP, unified authentication, Google OAuth, and the shared JSON envelope remain required.
+
+## Product identity and fixed values
+
+An HU IT student uses the existing `seeker` authentication role. Supported major codes are `DS_AI`, `BIT`, `CIS`, `CS`, `CYBER`, and `SE`. Supported career path slugs are `fullstack`, `mobile`, `ai_data`, `cybersecurity`, `se_qa`, and `ui_ux_product`. Provider types are `internship_provider` and `course_provider`.
+
+The course catalog has `faculty_mandatory`, `major_mandatory`, and `major_elective` classifications per major. Each catalog item has a stable course code, Arabic and English names, prerequisite course codes, minimum completed credit hours, and career path tags where relevant. The dataset records a source reference and a nullable study-plan edition. A career path tag is CareerHub guidance, not an official HU course label.
+
+## Phase 2 student and opportunity endpoints
+
+- `GET /api/majors` and `GET /api/career-paths` return `data.items` in the shared success envelope.
+- `GET /api/majors/{code}/courses` returns `data.major`, `data.items`, `data.source`, and nullable `data.study_plan_edition`. Each course has its code, bilingual names, type, prerequisite codes, minimum credit hours, and career path tags. Unknown major codes return `404`.
+- `GET /api/seeker/academic-profile` returns `major_id`, `completed_credit_hours`, `completed_course_codes`, and `target_career_path_id` for the authenticated student.
+- `PUT /api/seeker/academic-profile` validates and stores those fields. Course codes must belong to the selected major. A completed credit-hour count is a nonnegative integer.
+- `GET /api/seeker/elective-recommendations` requires a saved major and path, otherwise returns `422`. `data.electives` groups matching major electives under `eligible_now`, `locked_prerequisite`, and `already_completed`. Each item includes `status`, `missing_prerequisite_codes`, and `missing_credit_hours` (the required threshold, such as `90`, or `null`). Completed courses take precedence. `data.internships` contains up to 10 matching active verified internships; `data.low_cost_courses` contains up to 10 matching active verified courses that are free in any currency or at most 50 JOD. These listings are provider offerings, separate from the HU study plan.
+- `GET /api/opportunities` accepts optional `provider_type=internship_provider|course_provider`, `major=<major code>`, and `career_path=<path slug>`. It lists only active offerings from verified, active providers of the matching type. A course includes `course_details`, `course_fee_amount`, and `course_fee_currency`; an internship includes `internship_details` and `internship_duration_weeks`. Responses use paginated `data.items` and `data.pagination`.
+- `GET|PUT /api/company/profile` includes `provider_type` (`internship_provider` or `course_provider`). A company must close active opportunities before changing its provider type.
+- `GET|POST /api/company/jobs` and `PUT|PATCH /api/company/jobs/{id}` serve company-owned opportunities as well as legacy jobs. A new typed provider post requires `title`, `content`, nonempty `target_major_codes[]` and `target_career_path_slugs[]`; `category_id` is optional. Course providers also require nonnegative `course_fee_amount` and a three-letter uppercase `course_fee_currency`. Internship details and duration, and course details, are optional. Active publishing requires a verified company; unverified companies may save closed drafts. Responses include `provider_type`, targets, practical details, and fee fields. Updates check ownership. Legacy `job` posts retain their existing behavior.
+- Student registration needs no resume. A migration drops the legacy `seeker."resume url"` column only when every value is empty; when saved URLs exist, it preserves them and makes the column nullable for new registrations.
+
+## Phase 1 boundaries
+
+Step 1A adds the study-plan JSON file. Step 1B removes obsolete CV, AI matching, saved-job, and notification endpoints without changing the database. The following historical endpoints are unavailable after Step 1B: `/api/seeker/cv*`, `/api/seeker/recommendations`, `/api/seeker/saved-jobs`, `/api/seeker/jobs/{id}/toggle-save`, `/api/jobs/{id}/skill-gap`, `/api/notifications*`, `/api/company/applications/{id}/cv`, and `/api/company/applications/{id}/ai-review`. Their detailed descriptions below are retained only as migration history. Existing Email OTP endpoints remain in force. Financial records must be retained.
+
+---
+
+## Legacy API contract during transition
+
 # API Contract — Standardized JSON Responses
 
 All API responses use one JSON envelope.

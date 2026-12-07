@@ -26,7 +26,6 @@ class ApplicationResource extends JsonResource
                 'headline' => $this->seeker?->headline,
                 'city' => $this->seeker?->city ?? $this->seeker?->location,
                 'image_url' => $this->seeker?->imageUrl(),
-                'has_cv' => filled($this->seeker?->cv_path),
                 'skills' => json_decode($this->seeker?->skills ?? '[]', true) ?: [],
             ]),
             'match_percentage' => $this->match_percentage,

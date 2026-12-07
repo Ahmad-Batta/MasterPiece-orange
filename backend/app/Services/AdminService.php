@@ -8,7 +8,6 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Job;
 use App\Models\JobPost;
-use App\Models\MatchingJob;
 use App\Models\Payment;
 use App\Models\Seeker;
 use Illuminate\Database\Eloquent\Model;
@@ -24,11 +23,6 @@ class AdminService
 
     public function stats(): array
     {
-        $averageMatch = MatchingJob::query()->whereNotNull('match_percentage')->avg('match_percentage');
-        if ($averageMatch === null) {
-            $averageMatch = MatchingJob::query()->avg('match_score');
-        }
-
         return [
             'total_seekers' => Seeker::query()->count(),
             'total_companies' => Company::query()->count(),
@@ -40,7 +34,7 @@ class AdminService
                 'failed_payments' => Payment::query()->where('status', 'failed')->count(),
             ],
             'revenue_breakdown' => $this->paymentService->paidTotalsByCurrency(),
-            'average_ai_match_score' => round((float) $averageMatch, 2),
+            'average_ai_match_score' => round((float) Application::query()->whereNotNull('match_percentage')->avg('match_percentage'), 2),
             'total_revenue' => number_format((float) Payment::query()->where('status', 'paid')->sum('amount'), 2, '.', ''),
             'recent_activities' => $this->recentActivities(),
             'activity_daily' => $this->dailyActivity(),
@@ -52,8 +46,10 @@ class AdminService
                 ['range' => '0-19', 'min' => 0, 'max' => 19], ['range' => '20-39', 'min' => 20, 'max' => 39],
                 ['range' => '40-59', 'min' => 40, 'max' => 59], ['range' => '60-79', 'min' => 60, 'max' => 79],
                 ['range' => '80-100', 'min' => 80, 'max' => 100],
-            ])->map(fn (array $bucket): array => ['range' => $bucket['range'], 'count' => MatchingJob::query()
-                ->whereRaw('COALESCE(match_percentage, match_score) BETWEEN ? AND ?', [$bucket['min'], $bucket['max']])->count()])->all(),
+            ])->map(fn (array $bucket): array => [
+                'range' => $bucket['range'],
+                'count' => Application::query()->whereBetween('match_percentage', [$bucket['min'], $bucket['max']])->count(),
+            ])->all(),
         ];
     }
 
@@ -262,14 +258,14 @@ class AdminService
         $post = JobPost::query()->with('job')->findOrFail($id);
         $job = $post->job;
 
-        if ($post->applications()->exists() || $post->matchingJobs()->exists()) {
+        if ($post->applications()->exists()) {
             $post->update(['status' => 'closed']);
 
             return ['closed' => true];
         }
 
         $post->delete();
-        if ($job && ! $job->applications()->exists() && ! $job->matchingJobs()->exists() && ! $job->jobPosts()->exists()) {
+        if ($job && ! $job->applications()->exists() && ! $job->jobPosts()->exists()) {
             $job->delete();
         }
 

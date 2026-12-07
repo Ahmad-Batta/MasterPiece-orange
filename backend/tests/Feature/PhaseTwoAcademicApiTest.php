@@ -1,0 +1,163 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CareerPath;
+use App\Models\Company;
+use App\Models\Major;
+use App\Models\MajorCourse;
+use App\Models\Seeker;
+use Database\Seeders\HuItStudyPlanSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class PhaseTwoAcademicApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(HuItStudyPlanSeeder::class);
+    }
+
+    public function test_public_catalog_exposes_six_majors_paths_and_course_source(): void
+    {
+        $this->assertFalse(Schema::hasColumn('seeker', 'resume url'));
+        $this->getJson('/api/majors')->assertOk()->assertJsonCount(6, 'data.items');
+        $this->getJson('/api/career-paths')->assertOk()->assertJsonCount(6, 'data.items');
+        $this->getJson('/api/majors/CS/courses')->assertOk()
+            ->assertJsonPath('data.major.code', 'CS')
+            ->assertJsonStructure(['data' => ['source', 'study_plan_edition', 'items' => [['code', 'type', 'prerequisites', 'career_paths']]]]);
+        $this->getJson('/api/majors/UNKNOWN/courses')->assertNotFound();
+    }
+
+    public function test_academic_profile_validates_major_courses_and_recommends_without_cv(): void
+    {
+        $student = $this->student();
+        Sanctum::actingAs($student, ['role:seeker']);
+        $major = Major::where('code', 'CS')->firstOrFail();
+        $path = CareerPath::where('slug', 'fullstack')->firstOrFail();
+        $elective = MajorCourse::where('major_id', $major->id)->where('type', 'major_elective')
+            ->with('course')->get()->first(fn ($row) => in_array('fullstack', $row->career_paths ?? [], true));
+        $this->assertNotNull($elective);
+
+        $payload = [
+            'major_id' => $major->id,
+            'completed_credit_hours' => 0,
+            'completed_course_codes' => [],
+            'target_career_path_id' => $path->id,
+        ];
+        $this->putJson('/api/seeker/academic-profile', array_replace($payload, ['completed_course_codes' => ['UNKNOWN']]))
+            ->assertUnprocessable();
+        $this->putJson('/api/seeker/academic-profile', $payload)->assertOk()
+            ->assertJsonPath('data.major_id', $major->id);
+        $this->getJson('/api/seeker/academic-profile')->assertOk()
+            ->assertJsonPath('data.completed_credit_hours', 0);
+        $locked = $this->getJson('/api/seeker/elective-recommendations')->assertOk()
+            ->assertJsonStructure(['data' => ['electives' => ['eligible_now', 'locked_prerequisite', 'already_completed'], 'internships', 'low_cost_courses']]);
+        $specialCourse = collect($locked->json('data.electives.locked_prerequisite'))->firstWhere('code', 'special_cs');
+        $this->assertSame(90, $specialCourse['missing_credit_hours']);
+
+        $payload['completed_course_codes'] = [$elective->course->code];
+        $this->putJson('/api/seeker/academic-profile', $payload)->assertOk();
+        $response = $this->getJson('/api/seeker/elective-recommendations')->assertOk();
+        $this->assertContains($elective->course->code, array_column($response->json('data.electives.already_completed'), 'code'));
+    }
+
+    public function test_verified_provider_opportunities_match_student_targets_and_hide_unverified_posts(): void
+    {
+        $major = Major::where('code', 'CS')->firstOrFail();
+        $path = CareerPath::where('slug', 'fullstack')->firstOrFail();
+        $student = $this->student();
+        $student->update(['major_id' => $major->id, 'target_career_path_id' => $path->id]);
+        $company = $this->company('verified');
+        Sanctum::actingAs($company, ['role:company']);
+
+        $this->putJson('/api/company/profile', ['provider_type' => 'course_provider'])->assertOk()
+            ->assertJsonPath('data.provider_type', 'course_provider');
+        $payload = [
+            'title' => 'Web Skills', 'content' => 'Practical web course',
+            'target_major_codes' => ['CS'], 'target_career_path_slugs' => ['fullstack'],
+            'course_fee_amount' => 25, 'course_fee_currency' => 'JOD',
+        ];
+        $this->postJson('/api/company/jobs', array_diff_key($payload, ['course_fee_amount' => true]))
+            ->assertUnprocessable()->assertJsonValidationErrors('course_fee_amount');
+        $post = $this->postJson('/api/company/jobs', $payload)->assertCreated()
+            ->assertJsonPath('data.provider_type', 'course_provider')
+            ->assertJsonPath('data.course_fee_currency', 'JOD');
+        $this->getJson('/api/company/jobs')->assertOk()->assertJsonPath('data.items.0.id', $post->json('data.id'));
+
+        Sanctum::actingAs($this->company('verified'), ['role:company']);
+        $this->patchJson('/api/company/jobs/'.$post->json('data.id'), ['title' => 'Changed'])->assertNotFound();
+
+        Sanctum::actingAs($student, ['role:seeker']);
+        $this->getJson('/api/seeker/elective-recommendations')->assertOk()
+            ->assertJsonPath('data.low_cost_courses.0.title', 'Web Skills');
+        $this->getJson('/api/opportunities?provider_type=course_provider&major=CS&career_path=fullstack')
+            ->assertOk()->assertJsonPath('data.items.0.title', 'Web Skills');
+        $this->getJson('/api/opportunities?major=BIT')->assertOk()->assertJsonPath('data.pagination.total', 0);
+
+        $company->update(['verification_status' => 'unverified']);
+        $this->getJson('/api/opportunities')->assertOk()->assertJsonPath('data.pagination.total', 0);
+    }
+
+    public function test_internship_provider_can_publish_practical_details_and_recommendations_include_it(): void
+    {
+        $major = Major::where('code', 'CS')->firstOrFail();
+        $path = CareerPath::where('slug', 'mobile')->firstOrFail();
+        $student = $this->student();
+        $student->update(['major_id' => $major->id, 'target_career_path_id' => $path->id]);
+        $company = $this->company('verified');
+        Sanctum::actingAs($company, ['role:company']);
+        $this->putJson('/api/company/profile', ['provider_type' => 'internship_provider'])->assertOk();
+        $this->postJson('/api/company/jobs', [
+            'title' => 'Mobile Internship', 'content' => 'Build a mobile app',
+            'target_major_codes' => ['CS'], 'target_career_path_slugs' => ['mobile'],
+            'internship_details' => 'Onsite mentoring', 'internship_duration_weeks' => 8,
+        ])->assertCreated()->assertJsonPath('data.internship_duration_weeks', 8);
+        $this->putJson('/api/company/profile', ['provider_type' => 'course_provider'])
+            ->assertUnprocessable()->assertJsonValidationErrors('provider_type');
+
+        Sanctum::actingAs($student, ['role:seeker']);
+        $this->getJson('/api/seeker/elective-recommendations')->assertOk()
+            ->assertJsonPath('data.internships.0.title', 'Mobile Internship');
+    }
+
+    public function test_legacy_resume_url_migration_preserves_saved_values(): void
+    {
+        $student = $this->student();
+        Schema::table('seeker', function (Blueprint $table): void {
+            $table->string('resume url', 100)->nullable();
+        });
+        DB::table('seeker')->where('seeker_id', $student->seeker_id)->update(['resume url' => 'private/old-resume.pdf']);
+
+        $migration = require database_path('migrations/2026_12_06_000004_remove_empty_legacy_resume_url.php');
+        $migration->up();
+
+        $this->assertSame('private/old-resume.pdf', DB::table('seeker')->where('seeker_id', $student->seeker_id)->value('resume url'));
+        $this->assertTrue(Schema::hasColumn('seeker', 'resume url'));
+        $this->student();
+    }
+
+    private function student(): Seeker
+    {
+        return Seeker::create([
+            'first name' => 'Test', 'last name' => 'Student', 'email' => uniqid().'@example.test',
+            'hashed password' => '', 'password' => 'SecretPassword1!', 'headline' => '',
+            'biography' => '', 'linkedIn url' => '', 'skills' => '[]', 'location' => '', 'major' => '',
+        ]);
+    }
+
+    private function company(string $status): Company
+    {
+        return Company::create([
+            'company_name' => 'Provider', 'industry' => 'IT', 'description' => '', 'location' => 'Amman',
+            'email' => uniqid().'@example.test', 'verification_status' => $status,
+        ]);
+    }
+}

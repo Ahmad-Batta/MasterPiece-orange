@@ -11,8 +11,6 @@ class ApplicationProcessor
 {
     public function __construct(
         private readonly JobService $jobService,
-        private readonly AIAnalysisEngine $analysisEngine,
-        private readonly NotificationService $notificationService,
     ) {}
 
     public function apply(Seeker $seeker, JobPost $post): ?Application
@@ -26,9 +24,7 @@ class ApplicationProcessor
         }
 
         $job = $this->jobService->ensureStandardJob($post);
-        $report = $this->analysisEngine->analyze($seeker, $post, consumeQuota: false);
-
-        return DB::transaction(function () use ($seeker, $post, $job, $report): ?Application {
+        return DB::transaction(function () use ($seeker, $post, $job): ?Application {
             $lockedPost = JobPost::query()->whereKey($post->post_id)->lockForUpdate()->firstOrFail();
             if ($lockedPost->status !== 'active' || $this->alreadyApplied($seeker, $lockedPost)) {
                 return null;
@@ -40,18 +36,7 @@ class ApplicationProcessor
                 'job_post_id' => $lockedPost->post_id,
                 'status' => 'Applied',
                 'applied_at' => now(),
-                'match_percentage' => $report['match_percentage'],
-                'strengths' => $report['strengths'],
-                'weaknesses' => $report['weaknesses'],
-                'interview_questions' => $report['interview_questions'],
             ]);
-
-            if ($report['match_percentage'] >= 80 && $lockedPost->company) {
-                $this->notificationService->create($lockedPost->company, 'Strong candidate match',
-                    'A new application reached '.$report['match_percentage'].'% match for '.$lockedPost->title.'.',
-                    'high_match_application', ['application_id' => $application->application_id,
-                        'job_post_id' => $lockedPost->post_id, 'match_percentage' => $report['match_percentage']]);
-            }
 
             return $application;
         });

@@ -730,7 +730,6 @@ class SeekerCvService
         ];
         if ($path !== null) {
             $updates['cv_path'] = $path;
-            $updates['resume url'] = $path;
         }
 
         $seeker->forceFill($updates);
