@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\EmailOtpController;
 use App\Http\Controllers\Api\CandidateController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\JobController;
+use App\Http\Controllers\Api\InterviewPrepController;
 use App\Http\Controllers\Api\OpportunityController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PlatformSettingsController;
@@ -48,6 +49,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::middleware(['role:seeker', EnsureEmailVerified::class])->group(function (): void {
         Route::post('/jobs/{id}/apply', [JobController::class, 'apply']);
+        Route::post('/jobs/{id}/interview-prep/generate', [InterviewPrepController::class, 'generate']);
+        Route::post('/jobs/{id}/interview-prep/evaluate', [InterviewPrepController::class, 'evaluate']);
 
         Route::prefix('seeker')->group(function (): void {
             Route::get('/profile', [CandidateController::class, 'profile']);

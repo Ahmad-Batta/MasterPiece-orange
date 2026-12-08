@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Seeker;
 use App\Services\PaymentService;
+use App\Services\InterviewAccessService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,12 +18,16 @@ use Throwable;
 
 class PaymentController extends Controller
 {
-    public function __construct(private readonly PaymentService $paymentService) {}
+    public function __construct(
+        private readonly PaymentService $paymentService,
+        private readonly InterviewAccessService $interviewAccess,
+    ) {}
 
     public function plans(Request $request): JsonResponse
     {
         $data = $request->validate(['role' => ['required', Rule::in(['seeker', 'company'])]]);
         $plans = Plan::query()->where('is_active', true)->where('target_role', $data['role'])
+            ->when($data['role'] === 'seeker', fn ($query) => $query->where('slug', 'student-interview-30-day'))
             ->orderBy('price')->get(['id', 'name', 'slug', 'target_role', 'price', 'currency', 'duration_days', 'features']);
 
         return ApiResponse::success(['items' => $plans]);
@@ -35,6 +40,13 @@ class PaymentController extends Controller
         abort_unless($payable instanceof Seeker || $payable instanceof Company, 403);
         $role = $payable instanceof Company ? 'company' : 'seeker';
         $plan = Plan::query()->where('is_active', true)->where('target_role', $role)->findOrFail($data['plan_id']);
+        if ($role === 'seeker' && $plan->slug !== 'student-interview-30-day') {
+            abort(404);
+        }
+
+        if ($plan->slug === 'student-interview-30-day' && $this->interviewAccess->status($payable)['access_active']) {
+            return ApiResponse::error('Your interview pass is already active.', ['plan_id' => ['Renew after the current pass ends.']], 409);
+        }
 
         try {
             $checkout = $this->paymentService->checkout($payable, $plan);
@@ -79,6 +91,14 @@ class PaymentController extends Controller
         abort_unless($payable instanceof Seeker || $payable instanceof Company, 403);
         $payment = $this->paymentService->confirmDemo($payable, $paymentId);
 
+        if ($payment->plan->slug === 'student-interview-30-day') {
+            return ApiResponse::success([
+                'payment_id' => $payment->id,
+                'status' => $payment->status,
+                'interview_prep' => $this->interviewAccess->status($payable),
+            ], 'Interview practice access activated for 30 days.');
+        }
+
         return ApiResponse::success([
             'payment_id' => $payment->id,
             'status' => $payment->status,
@@ -89,8 +109,12 @@ class PaymentController extends Controller
 
     public function history(Request $request): JsonResponse
     {
+        $data = $request->validate(['session_id' => ['sometimes', 'string', 'max:255']]);
         $payable = $request->user();
         abort_unless($payable instanceof Seeker || $payable instanceof Company, 403);
+        if (isset($data['session_id'])) {
+            $this->paymentService->verifyCheckoutSession($payable, $data['session_id']);
+        }
         $payments = $this->paymentService->history($payable);
 
         return ApiResponse::success([

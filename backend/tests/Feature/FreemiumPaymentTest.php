@@ -11,6 +11,9 @@ use App\Models\Seeker;
 use Database\Seeders\PlansSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Stripe\ApiRequestor;
+use Stripe\HttpClient\ClientInterface;
+use Stripe\HttpClient\CurlClient;
 use Tests\TestCase;
 
 class FreemiumPaymentTest extends TestCase
@@ -20,7 +23,8 @@ class FreemiumPaymentTest extends TestCase
     public function test_checkout_reports_missing_stripe_key_without_creating_payment(): void
     {
         $seeker = $this->seeker();
-        $plan = $this->plan();
+        $this->seed(PlansSeeder::class);
+        $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
         config(['services.stripe.secret' => 'sk_test_placeholder', 'services.stripe.key' => '']);
         Sanctum::actingAs($seeker, ['role:seeker']);
 
@@ -33,7 +37,8 @@ class FreemiumPaymentTest extends TestCase
     public function test_checkout_reports_missing_webhook_secret_before_accepting_payment(): void
     {
         $seeker = $this->seeker();
-        $plan = $this->plan();
+        $this->seed(PlansSeeder::class);
+        $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
         config(['services.stripe.secret' => 'sk_test_placeholder', 'services.stripe.key' => 'pk_test_placeholder', 'services.stripe.webhook_secret' => '']);
         Sanctum::actingAs($seeker, ['role:seeker']);
 
@@ -57,28 +62,120 @@ class FreemiumPaymentTest extends TestCase
         $this->assertDatabaseHas('applications', ['job_post_id' => $secondPost->post_id]);
     }
 
-    public function test_demo_checkout_upgrades_seeker_and_preserves_payment_history(): void
+    public function test_only_student_interview_plan_is_sold_to_seekers(): void
     {
         $seeker = $this->seeker();
-        $company = $this->company();
-        $firstPost = $this->jobPost($company, 'First Engineer');
-        $secondPost = $this->jobPost($company, 'Second Engineer');
         $this->seed(PlansSeeder::class);
         Sanctum::actingAs($seeker, ['role:seeker']);
         config(['services.stripe.secret' => '', 'services.stripe.key' => '']);
 
-        $this->postJson('/api/jobs/'.$firstPost->post_id.'/apply')->assertCreated();
-        $plan = Plan::query()->where('slug', 'seeker-pro')->firstOrFail();
+        $legacy = Plan::query()->where('slug', 'seeker-pro')->firstOrFail();
+        $this->assertFalse($legacy->is_active);
+        $this->getJson('/api/plans?role=seeker')->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.slug', 'student-interview-30-day');
+        $this->postJson('/api/payments/checkout', ['plan_id' => $legacy->id])->assertNotFound();
+
+        $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
         $checkout = $this->postJson('/api/payments/checkout', ['plan_id' => $plan->id])
             ->assertCreated()->assertJsonPath('data.gateway', 'demo')->assertJsonPath('data.status', 'pending');
         $paymentId = $checkout->json('data.payment_id');
         $this->getJson($checkout->json('data.checkout_url'))->assertOk()->assertJsonPath('data.payment_id', $paymentId);
 
         $this->postJson('/api/payments/demo-confirm/'.$paymentId)
-            ->assertOk()->assertJsonPath('data.status', 'paid')->assertJsonPath('data.plan', 'pro');
-        $this->assertNotNull($seeker->fresh()->plan_expires_at);
-        $this->postJson('/api/jobs/'.$secondPost->post_id.'/apply')->assertCreated();
+            ->assertOk()->assertJsonPath('data.status', 'paid')
+            ->assertJsonPath('data.interview_prep.access_active', true);
         $this->getJson('/api/payments/history')->assertOk()->assertJsonPath('data.items.0.status', 'paid');
+    }
+
+    public function test_returned_paid_stripe_session_activates_interview_access_without_webhook(): void
+    {
+        $seeker = $this->seeker();
+        $this->seed(PlansSeeder::class);
+        $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
+        $payment = $seeker->payments()->create([
+            'plan_id' => $plan->id, 'amount' => 5, 'currency' => 'USD',
+            'gateway' => 'stripe', 'gateway_session_id' => 'cs_test_returned_1', 'status' => 'pending',
+        ]);
+        config(['services.stripe.secret' => 'sk_test_placeholder']);
+        Sanctum::actingAs($seeker, ['role:seeker']);
+
+        ApiRequestor::setHttpClient($this->fakeStripeSession($payment->id));
+        try {
+            $this->getJson('/api/payments/history?session_id=cs_test_returned_1')
+                ->assertOk()->assertJsonPath('data.items.0.status', 'paid');
+            $this->getJson('/api/me')->assertOk()
+                ->assertJsonPath('data.user.interview_prep.access_active', true);
+            $this->assertNotNull($payment->fresh()->paid_at);
+        } finally {
+            ApiRequestor::setHttpClient(CurlClient::instance());
+        }
+    }
+
+    public function test_stripe_return_cannot_activate_another_students_payment(): void
+    {
+        $owner = $this->seeker();
+        $student = $this->seeker();
+        $this->seed(PlansSeeder::class);
+        $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
+        $payment = $owner->payments()->create([
+            'plan_id' => $plan->id, 'amount' => 5, 'currency' => 'USD',
+            'gateway' => 'stripe', 'gateway_session_id' => 'cs_test_returned_1', 'status' => 'pending',
+        ]);
+        config(['services.stripe.secret' => 'sk_test_placeholder']);
+        Sanctum::actingAs($student, ['role:seeker']);
+
+        ApiRequestor::setHttpClient($this->fakeStripeSession($payment->id));
+        try {
+            $this->getJson('/api/payments/history?session_id=cs_test_returned_1')
+                ->assertOk()->assertJsonCount(0, 'data.items');
+            $this->assertSame('pending', $payment->fresh()->status);
+        } finally {
+            ApiRequestor::setHttpClient(CurlClient::instance());
+        }
+    }
+
+    public function test_stripe_return_does_not_activate_a_payment_with_wrong_amount(): void
+    {
+        $seeker = $this->seeker();
+        $this->seed(PlansSeeder::class);
+        $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
+        $payment = $seeker->payments()->create([
+            'plan_id' => $plan->id, 'amount' => 5, 'currency' => 'USD',
+            'gateway' => 'stripe', 'gateway_session_id' => 'cs_test_returned_1', 'status' => 'pending',
+        ]);
+        config(['services.stripe.secret' => 'sk_test_placeholder']);
+        Sanctum::actingAs($seeker, ['role:seeker']);
+
+        ApiRequestor::setHttpClient($this->fakeStripeSession($payment->id, 999));
+        try {
+            $this->getJson('/api/payments/history?session_id=cs_test_returned_1')
+                ->assertOk()->assertJsonPath('data.items.0.status', 'pending');
+            $this->getJson('/api/me')->assertOk()
+                ->assertJsonPath('data.user.interview_prep.access_active', false);
+        } finally {
+            ApiRequestor::setHttpClient(CurlClient::instance());
+        }
+    }
+
+    private function fakeStripeSession(int $paymentId, int $amount = 500): ClientInterface
+    {
+        return new class($paymentId, $amount) implements ClientInterface {
+            public function __construct(private int $paymentId, private int $amount) {}
+
+            public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
+            {
+                $session = [
+                    'id' => 'cs_test_returned_1', 'object' => 'checkout.session',
+                    'mode' => 'payment', 'status' => 'complete', 'payment_status' => 'paid',
+                    'client_reference_id' => (string) $this->paymentId,
+                    'metadata' => ['payment_id' => (string) $this->paymentId],
+                    'amount_total' => $this->amount, 'currency' => 'usd',
+                ];
+
+                return [json_encode($session, JSON_THROW_ON_ERROR), 200, []];
+            }
+        };
     }
 
     public function test_company_can_select_its_plan_and_confirm_its_own_demo_payment(): void
@@ -147,6 +244,43 @@ class FreemiumPaymentTest extends TestCase
         $this->getJson('/api/admin/payments?status=paid')->assertOk()->assertJsonPath('data.items.0.id', $payment->id)
             ->assertJsonPath('data.items.0.mode', 'test')->assertJsonPath('data.totals.0.currency', 'USD')
             ->assertJsonPath('data.totals.0.transactions', 1);
+    }
+
+    public function test_stripe_webhook_unlocks_interview_pass_without_changing_pro_plan(): void
+    {
+        $seeker = $this->seeker();
+        $this->seed(PlansSeeder::class);
+        $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
+        $payment = $seeker->payments()->create([
+            'plan_id' => $plan->id, 'amount' => 5, 'currency' => 'USD',
+            'gateway' => 'stripe', 'gateway_session_id' => 'cs_test_interview_1', 'status' => 'pending',
+        ]);
+        config(['services.stripe.webhook_secret' => 'whsec_interview_test']);
+
+        $body = json_encode([
+            'id' => 'evt_interview_1', 'object' => 'event', 'created' => time(),
+            'type' => 'checkout.session.completed',
+            'data' => ['object' => [
+                'id' => 'cs_test_interview_1', 'object' => 'checkout.session',
+                'payment_status' => 'paid', 'client_reference_id' => (string) $payment->id,
+                'metadata' => ['payment_id' => (string) $payment->id],
+                'amount_total' => 500, 'currency' => 'usd',
+            ]],
+        ], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = 't='.$timestamp.',v1='.hash_hmac('sha256', $timestamp.'.'.$body, 'whsec_interview_test');
+
+        $send = fn () => $this->call('POST', '/api/payments/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_STRIPE_SIGNATURE' => $signature,
+        ], $body);
+        $send()->assertOk()->assertJsonPath('data.processed', true);
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertSame('free', $seeker->fresh()->plan);
+        $this->assertNull($seeker->fresh()->plan_expires_at);
+        Sanctum::actingAs($seeker, ['role:seeker']);
+        $this->getJson('/api/me')->assertOk()->assertJsonPath('data.user.interview_prep.access_active', true);
+        $send()->assertOk();
+        $this->assertDatabaseCount('payments', 1);
     }
 
     public function test_signed_stripe_failure_event_marks_pending_payment_failed_without_upgrading(): void

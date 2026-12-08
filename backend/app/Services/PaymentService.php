@@ -88,6 +88,44 @@ class PaymentService
         return $this->markPaid($payment);
     }
 
+    public function verifyCheckoutSession(Seeker|Company $payable, string $sessionId): void
+    {
+        $payment = $payable->payments()->where('gateway', 'stripe')
+            ->where('gateway_session_id', $sessionId)->with('plan')->first();
+        if (! $payment || $payment->status !== 'pending') {
+            return;
+        }
+
+        $secret = trim((string) config('services.stripe.secret'));
+        if ($secret === '') {
+            return;
+        }
+
+        try {
+            $session = (new StripeClient($secret))->checkout->sessions->retrieve($sessionId, []);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return;
+        }
+
+        $expectedAmount = (int) round(((float) $payment->amount) * 100);
+        if (
+            $session->id !== $sessionId
+            || $session->mode !== 'payment'
+            || $session->status !== 'complete'
+            || $session->payment_status !== 'paid'
+            || (string) $session->client_reference_id !== (string) $payment->id
+            || (string) ($session->metadata->payment_id ?? '') !== (string) $payment->id
+            || strtolower((string) $session->currency) !== strtolower($payment->currency)
+            || (int) $session->amount_total !== $expectedAmount
+        ) {
+            return;
+        }
+
+        $this->markPaid($payment);
+    }
+
     public function verifyAndProcessWebhook(string $payload, string $signature): bool
     {
         $secret = (string) config('services.stripe.webhook_secret');
@@ -161,15 +199,23 @@ class PaymentService
             if (! $payable instanceof Seeker && ! $payable instanceof Company) {
                 throw new PaymentGatewayException('The payment account could not be resolved.');
             }
+            if ($locked->plan->slug === 'student-interview-30-day') {
+                if (! $payable instanceof Seeker || (float) $locked->amount !== 5.0
+                    || (float) $locked->plan->price !== 5.0 || $locked->currency !== 'USD') {
+                    throw new PaymentGatewayException('The student interview payment does not match its plan.');
+                }
+            }
 
             $now = now();
-            $start = $payable->plan === 'pro' && $payable->plan_expires_at?->isFuture()
-                ? $payable->plan_expires_at->copy()
-                : $now;
-            $payable->forceFill([
-                'plan' => 'pro',
-                'plan_expires_at' => $start->addDays((int) $locked->plan->duration_days),
-            ])->save();
+            if ($locked->plan->slug !== 'student-interview-30-day') {
+                $start = $payable->plan === 'pro' && $payable->plan_expires_at?->isFuture()
+                    ? $payable->plan_expires_at->copy()
+                    : $now;
+                $payable->forceFill([
+                    'plan' => 'pro',
+                    'plan_expires_at' => $start->addDays((int) $locked->plan->duration_days),
+                ])->save();
+            }
 
             $locked->forceFill(['status' => 'paid', 'paid_at' => $now])->save();
 

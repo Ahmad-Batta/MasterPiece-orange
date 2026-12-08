@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Services\EmailOtpService;
+use App\Services\InterviewAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -41,6 +42,7 @@ class SeekerResource extends JsonResource
             'plan' => $this->plan ?? 'free',
             'plan_expires_at' => $this->plan_expires_at,
             'free_ai_uses_remaining' => (int) $this->free_ai_uses_remaining,
+            'interview_prep' => app(InterviewAccessService::class)->status($this->resource),
         ];
     }
 

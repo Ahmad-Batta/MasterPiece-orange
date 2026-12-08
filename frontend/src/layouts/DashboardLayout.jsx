@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BriefcaseBusiness, Building2, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, Tags, UserRound, Users, X } from 'lucide-react';
+import { BookOpen, BriefcaseBusiness, Building2, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, Tags, UserRound, Users, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
@@ -24,6 +24,7 @@ const adminNavigation = [
 const seekerNavigation = [
   { to: '/seeker/dashboard', key: 'overview', Icon: LayoutDashboard, end: true },
   { to: '/seeker/profile', key: 'profile', Icon: UserRound },
+  { to: '/seeker/courses', key: 'courses', Icon: BookOpen },
   { to: '/seeker/jobs', key: 'jobs', Icon: Search },
   { to: '/seeker/applications', key: 'applications', Icon: BriefcaseBusiness },
   { to: '/seeker/settings', key: 'settings', Icon: Settings2 },

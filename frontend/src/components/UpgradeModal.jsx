@@ -25,6 +25,12 @@ function BillingPanel({ request, onClose }) {
   const [busy, setBusy] = useState(null);
   const [feedback, setFeedback] = useState(request.returnStatus || '');
   const [error, setError] = useState('');
+  let visiblePlans = plans;
+  if (role === 'seeker') {
+    visiblePlans = request.quota ? [] : plans.filter((plan) => plan.slug === 'student-interview-30-day');
+  } else if (request.planSlug) {
+    visiblePlans = plans.filter((plan) => plan.slug === request.planSlug);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -43,12 +49,12 @@ function BillingPanel({ request, onClose }) {
     const { signal } = controller;
     setHistoryLoading(true);
     setHistoryError(false);
-    api.get('/payments/history', { params: { page }, signal })
+    api.get('/payments/history', { params: { page, session_id: page === 1 ? request.sessionId : undefined }, signal })
       .then((response) => { if (!signal.aborted) setHistory(getApiData(response)); })
       .catch(() => { if (!signal.aborted) setHistoryError(true); })
       .finally(() => { if (!signal.aborted) setHistoryLoading(false); });
     return () => controller.abort();
-  }, [page, attempt]);
+  }, [page, attempt, request.sessionId]);
 
   useEffect(() => {
     if (request.returnStatus !== 'returned') return undefined;
@@ -57,16 +63,20 @@ function BillingPanel({ request, onClose }) {
     let checks = 0;
     async function checkPayment() {
       try {
-        const data = getApiData(await api.get('/payments/history'));
+        const data = getApiData(await api.get('/payments/history', {
+          params: { session_id: request.sessionId },
+        }));
         if (!active) return;
         setHistory(data);
-        const latest = getApiItems(data)[0];
+        const latest = request.sessionId
+          ? getApiItems(data).find((item) => item.gateway_session_id === request.sessionId)
+          : getApiItems(data)[0];
         if (latest?.status === 'paid') {
           const account = getApiData(await api.get('/me'));
           if (!active) return;
           updateCurrentUser(account.user);
           window.dispatchEvent(new Event('careerhub:billing-updated'));
-          setFeedback('activated');
+          setFeedback(latest.plan?.slug === 'student-interview-30-day' ? 'interviewActivated' : 'activated');
           return;
         }
         if (latest?.status === 'failed') {
@@ -79,7 +89,7 @@ function BillingPanel({ request, onClose }) {
     }
     checkPayment();
     return () => { active = false; window.clearTimeout(timer); };
-  }, [request.returnStatus, updateCurrentUser]);
+  }, [request.returnStatus, request.sessionId, updateCurrentUser]);
 
   function money(amount, currency) {
     return new Intl.NumberFormat(i18n.language, { style: 'currency', currency }).format(Number(amount));
@@ -113,6 +123,17 @@ function BillingPanel({ request, onClose }) {
 
   async function refreshAccount() {
     try {
+      if (request.sessionId) {
+        const paymentResponse = await api.get('/payments/history', {
+          params: { session_id: request.sessionId },
+        });
+        const paymentHistory = getApiData(paymentResponse);
+        setHistory(paymentHistory);
+        const payment = getApiItems(paymentHistory).find((item) => item.gateway_session_id === request.sessionId);
+        if (payment?.status === 'paid') {
+          setFeedback(payment.plan?.slug === 'student-interview-30-day' ? 'interviewActivated' : 'activated');
+        }
+      }
       const response = await api.get('/me');
       updateCurrentUser(getApiData(response).user);
       window.dispatchEvent(new Event('careerhub:billing-updated'));
@@ -131,7 +152,7 @@ function BillingPanel({ request, onClose }) {
     try {
       await api.post(`/payments/demo-confirm/${demo.id}`);
       setDemo(null);
-      setFeedback('confirmed');
+      setFeedback(demo.plan.slug === 'student-interview-30-day' ? 'interviewConfirmed' : 'confirmed');
       await refreshAccount();
     } catch {
       setError('confirmError');
@@ -168,7 +189,7 @@ function BillingPanel({ request, onClose }) {
         {demo ? (
           <div className="rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
             <h3 className="font-semibold text-[#2B362E]">{t('billing.demoTitle')}</h3>
-            <p className="mt-2 text-sm leading-relaxed">{t('billing.demoIntro', { plan: demo.plan.name, price: money(demo.plan.price, demo.plan.currency) })}</p>
+            <p className="mt-2 text-sm leading-relaxed">{t('billing.demoIntro', { plan: demo.plan.slug === 'student-interview-30-day' ? t('interviewPrep.passTitle') : demo.plan.name, price: money(demo.plan.price, demo.plan.currency) })}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button loading={busy === 'demo'} onClick={confirmDemo}>{t('billing.confirmDemo')}</Button>
               <Button variant="secondary" disabled={Boolean(busy)} onClick={() => { setDemo(null); setError(''); }}>{t('common.cancel')}</Button>
@@ -176,13 +197,13 @@ function BillingPanel({ request, onClose }) {
           </div>
         ) : (
           <div className="space-y-4">
-            {plansLoading && !plans.length ? <div className="h-32 animate-pulse rounded-xl bg-[#E5E2D9]/60" aria-busy="true" aria-label={t('common.loading')} />
-              : !plans.length && <p className="text-sm">{t(plansError ? 'billing.plansError' : 'billing.noPlans')}</p>}
-            {plans.map((plan) => (
+            {plansLoading && !visiblePlans.length ? <div className="h-32 animate-pulse rounded-xl bg-[#E5E2D9]/60" aria-busy="true" aria-label={t('common.loading')} />
+              : !visiblePlans.length && <p className="text-sm">{t(plansError ? 'billing.plansError' : 'billing.noPlans')}</p>}
+            {visiblePlans.map((plan) => (
               <article key={plan.id} className="min-w-0 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
                 <div className="flex min-w-0 flex-col items-center gap-4 text-center">
                   <div>
-                    <h3 className="flex items-center gap-2 font-semibold text-[#2B362E]"><Sparkles className="h-4 w-4 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><span dir="auto">{plan.name}</span></h3>
+                    <h3 className="flex items-center gap-2 font-semibold text-[#2B362E]"><Sparkles className="h-4 w-4 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><span dir="auto">{plan.slug === 'student-interview-30-day' ? t('interviewPrep.passTitle') : plan.name}</span></h3>
                     <p className="mt-2 text-xl font-semibold tabular-nums text-[#2B362E]">{t('billing.price', { price: money(plan.price, plan.currency), count: plan.duration_days })}</p>
                   </div>
                   <Button onClick={() => checkout(plan)} loading={busy === plan.id} disabled={Boolean(busy)}>
@@ -227,7 +248,7 @@ export default function UpgradeModal() {
 
   useEffect(() => {
     if (!account) return undefined;
-    const manual = () => setRequest({ account });
+    const manual = (event) => setRequest({ account, planSlug: event.detail?.planSlug });
     const overQuota = (event) => setRequest((current) => current?.account === account
       ? current : { account, quota: true, plans: event.detail?.plans });
     window.addEventListener('careerhub:open-billing', manual);
@@ -240,7 +261,7 @@ export default function UpgradeModal() {
 
   useEffect(() => {
     if (!account || !location.state?.billingReturn) return;
-    setRequest({ account, returnStatus: location.state.billingReturn });
+    setRequest({ account, returnStatus: location.state.billingReturn, sessionId: location.state.billingSessionId });
     navigate(location.pathname + location.search, { replace: true, state: null });
   }, [account, location, navigate]);
 

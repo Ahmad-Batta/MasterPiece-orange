@@ -31,6 +31,7 @@ class AIQuotaService
         if (! $available) {
             $role = $account instanceof Company ? 'company' : 'seeker';
             $plans = Plan::query()->where('target_role', $role)->where('is_active', true)
+                ->where('slug', '!=', 'student-interview-30-day')
                 ->orderBy('price')->get(['id', 'name', 'slug', 'price', 'currency', 'duration_days', 'features'])
                 ->toArray();
 

@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\CareerPath;
 use App\Models\Company;
+use App\Models\JobPost;
 use App\Models\Major;
 use App\Models\MajorCourse;
+use App\Models\Plan;
 use App\Models\Seeker;
 use Database\Seeders\HuItStudyPlanSeeder;
+use Database\Seeders\PlansSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -126,6 +129,87 @@ class PhaseTwoAcademicApiTest extends TestCase
         Sanctum::actingAs($student, ['role:seeker']);
         $this->getJson('/api/seeker/elective-recommendations')->assertOk()
             ->assertJsonPath('data.internships.0.title', 'Mobile Internship');
+    }
+
+    public function test_student_can_practice_six_internship_questions_without_ai_key(): void
+    {
+        config()->set('services.groq.key', '');
+        $this->seed(PlansSeeder::class);
+        $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
+        $student = $this->student();
+        $student->update([
+            'major_id' => Major::where('code', 'CS')->firstOrFail()->id,
+            'completed_credit_hours' => 90,
+            'completed_course_codes' => ['CS101'],
+        ]);
+        $company = $this->company('verified');
+        $company->update(['provider_type' => 'internship_provider', 'is_active' => true]);
+        $post = JobPost::create([
+            'company_id' => $company->company_id,
+            'title' => 'Mobile Internship',
+            'content' => 'Build and test a mobile app',
+            'post_type' => 'internship',
+            'status' => 'active',
+            'is_university_requirement' => true,
+            'target_major_codes' => ['CS'],
+            'target_career_path_slugs' => ['mobile'],
+        ]);
+        $secondPost = JobPost::create([
+            'company_id' => $company->company_id, 'title' => 'Web Internship',
+            'content' => 'Build a website', 'post_type' => 'internship', 'status' => 'active',
+        ]);
+        $thirdPost = JobPost::create([
+            'company_id' => $company->company_id, 'title' => 'Data Internship',
+            'content' => 'Analyze data', 'post_type' => 'internship', 'status' => 'active',
+        ]);
+
+        Sanctum::actingAs($student, ['role:seeker']);
+        $this->getJson('/api/me')->assertOk()->assertJsonPath('data.user.interview_prep.free_uses_remaining', 1);
+        $url = '/api/jobs/'.$post->post_id.'/interview-prep';
+        $generated = $this->postJson($url.'/generate')->assertOk()
+            ->assertJsonPath('data.source', 'fallback')
+            ->assertJsonPath('data.free_uses_remaining', 0)
+            ->assertJsonCount(6, 'data.questions');
+        $this->assertStringContainsString('90', $generated->json('data.questions.4.question.en'));
+        $this->assertNotEmpty($generated->json('data.questions.0.sample_answer.ar'));
+        $this->assertTrue($student->fresh()->free_interview_used);
+        $this->assertSame(1, (int) $student->fresh()->free_ai_uses_remaining);
+        $this->postJson('/api/jobs/'.$secondPost->post_id.'/interview-prep/generate')
+            ->assertStatus(402)->assertJsonPath('code', 'SUBSCRIPTION_REQUIRED')
+            ->assertJsonPath('price_monthly', 5)->assertJsonPath('free_uses_remaining', 0)
+            ->assertJsonPath('plan_id', $plan->id);
+        $this->postJson($url.'/generate')->assertOk()->assertJsonPath('data.free_uses_remaining', 0);
+
+        $answers = [];
+        for ($id = 1; $id <= 6; $id++) {
+            $answers[] = ['id' => $id, 'answer' => 'I worked with my classmates on a practical project and reviewed the result.'];
+        }
+        $this->postJson($url.'/evaluate', ['answers' => $answers])->assertOk()
+            ->assertJsonCount(6, 'data.feedback')
+            ->assertJsonStructure(['data' => ['readiness_score', 'strengths', 'improvement_tips']]);
+        $answers[0]['id'] = 2;
+        $this->postJson($url.'/evaluate', ['answers' => $answers])->assertUnprocessable();
+
+        config(['services.stripe.secret' => '', 'services.stripe.key' => '']);
+        $paymentId = $this->postJson('/api/payments/checkout', ['plan_id' => $plan->id])
+            ->assertCreated()->json('data.payment_id');
+        $this->postJson('/api/payments/demo-confirm/'.$paymentId)->assertOk()
+            ->assertJsonPath('data.interview_prep.access_active', true);
+        $this->assertSame('free', $student->fresh()->plan);
+        $this->postJson('/api/jobs/'.$secondPost->post_id.'/interview-prep/generate')->assertOk()->assertJsonCount(6, 'data.questions');
+        $this->postJson('/api/jobs/'.$thirdPost->post_id.'/interview-prep/generate')->assertOk()->assertJsonPath('data.access_active', true);
+        $this->postJson('/api/payments/checkout', ['plan_id' => $plan->id])->assertStatus(409);
+
+        $student->payments()->whereKey($paymentId)->update(['paid_at' => now()->subDays(31)]);
+        $fourthPost = JobPost::create([
+            'company_id' => $company->company_id, 'title' => 'QA Internship',
+            'content' => 'Test software', 'post_type' => 'internship', 'status' => 'active',
+        ]);
+        $this->postJson('/api/jobs/'.$fourthPost->post_id.'/interview-prep/generate')
+            ->assertStatus(402)->assertJsonPath('code', 'SUBSCRIPTION_REQUIRED');
+
+        $post->update(['status' => 'closed']);
+        $this->postJson($url.'/generate')->assertNotFound();
     }
 
     public function test_legacy_resume_url_migration_preserves_saved_values(): void

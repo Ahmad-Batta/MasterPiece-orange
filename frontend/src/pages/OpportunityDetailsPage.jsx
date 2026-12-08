@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { BriefcaseBusiness } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import Button from '../components/Button';
+import InterviewPrepPanel from '../components/InterviewPrepPanel';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { useAuth } from '../context/AuthContext';
 import OpportunityApplyButton from './OpportunityApplyButton';
@@ -20,6 +22,7 @@ export default function OpportunityDetailsPage() {
   const [loading, setLoading] = useState(!opportunity);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [interviewOpen, setInterviewOpen] = useState(false);
   const backPath = location.pathname.startsWith('/seeker/') ? '/seeker/jobs' : '/opportunities';
 
   useEffect(() => {
@@ -114,7 +117,11 @@ export default function OpportunityDetailsPage() {
               {opportunity.required_skills?.length > 0 && <p><strong>{t('opportunities.skills')}:</strong> {opportunity.required_skills.join('، ')}</p>}
             </section>
             <section><h2 className="text-xl font-semibold">{t('opportunities.outcomes')}</h2><p className="mt-3 max-w-prose whitespace-pre-line text-sm leading-relaxed" dir="auto">{opportunity.internship_details || opportunity.course_details || t('opportunities.notSpecified')}</p></section>
-            <div className="border-t border-[#E5E2D9] pt-6"><OpportunityApplyButton opportunityId={opportunity.id} isUniversityRequirement={opportunity.is_university_requirement} completedCredits={completedCredits} /></div>
+            <div className="flex flex-wrap gap-4 border-t border-[#E5E2D9] pt-6">
+              <OpportunityApplyButton opportunityId={opportunity.id} isUniversityRequirement={opportunity.is_university_requirement} completedCredits={completedCredits} />
+              {opportunity.provider_type === 'internship_provider' && <Button variant="secondary" onClick={() => setInterviewOpen(true)}>{t('interviewPrep.open')}</Button>}
+            </div>
           </article>}
+    <AnimatePresence>{interviewOpen && opportunity && <InterviewPrepPanel key={opportunity.id} opportunityId={opportunity.id} role={role} onClose={() => setInterviewOpen(false)} />}</AnimatePresence>
   </div>;
 }

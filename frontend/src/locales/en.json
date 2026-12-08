@@ -27,6 +27,10 @@
     "profileTitle": "Provider type", "profileHint": "Choose whether you offer practical internships or career-skill courses. Close active opportunities before changing type.", "type": "Provider type", "selectType": "Choose provider type", "internship": "Internship", "course": "Low-cost course", "internship_provider": "Internship provider", "course_provider": "Course provider", "legacy": "Legacy job post", "profileSaved": "Provider type saved.", "profileError": "Could not save provider type.", "closeActiveFirst": "Close active opportunities before changing provider type.",
     "opportunitiesTitle": "Manage opportunities", "opportunitiesIntro": "Create and update internships or career-skill courses for HU IT students.", "currentType": "Your provider type", "changeType": "Change provider type", "draftOnly": "Your provider is awaiting verification. You can save closed drafts; active publishing requires verification.", "create": "Create opportunity", "edit": "Edit opportunity", "title": "Opportunity title", "description": "Description", "location": "Location", "category": "Category", "selectCategory": "Select category (optional for providers)", "majors": "Target HU IT majors", "paths": "Target career paths", "targetRequired": "Select at least one option.", "internshipDetails": "Internship details", "durationWeeks": "Duration in weeks", "courseDetails": "Course details", "feeAmount": "Course fee", "currency": "Currency code", "feeRequired": "Enter a nonnegative fee.", "lowCostHint": "Free courses and courses priced at 50 JOD or less can appear in personalized low-cost recommendations.", "free": "Free", "fee": "{{amount}} {{currency}}", "weeks": "{{count}} weeks", "checkFields": "Check this value.", "saveError": "Could not save this opportunity.", "loadError": "Could not load your opportunities.", "created": "Opportunity created.", "updated": "Opportunity updated.", "deleted": "Opportunity deleted.", "closedInstead": "Opportunity closed to preserve its history.", "deleteConfirm": "Remove {{title}}? Opportunities with applications will be closed instead.", "close": "Close", "publish": "Publish", "emptyTitle": "No opportunities yet", "emptyBody": "Create an internship or course. Unverified providers can save a closed draft."
   },
+  "interviewPrep": {
+    "freeRemaining": "1 free session remaining", "freeUsed": "Your free session has been used", "passActive": "Your interview practice pass is active", "start": "Start practice", "reopen": "Open saved questions for this opportunity", "passTitle": "More interview sessions", "passPrice": "$5 for 30 days", "passDetails": "Unlimited practice sessions for 30 days. One-time payment with manual renewal; no automatic charge.", "passRequired": "A student pass is needed for a new practice session. You can still revisit your earlier session when available.", "upgrade": "View student pass and checkout",
+    "open": "Practice Interview (6 Questions)", "title": "Internship interview practice", "intro": "Practice six questions tailored to this internship and your study plan.", "signIn": "Sign in as a student to practice this interview.", "signInButton": "Sign in", "loadError": "Could not prepare the questions. Please try again.", "evaluateError": "Could not evaluate your answers. Please try again.", "fallbackNote": "These questions were prepared locally because AI is unavailable.", "questionNumber": "Question {{current}} of {{total}}", "hint": "Hint", "yourAnswer": "Your answer", "answerPlaceholder": "Write your answer here", "previous": "Previous", "next": "Next", "evaluate": "Evaluate my answers", "resultTitle": "Your practice results", "score": "Readiness score: {{score}} / 100", "scoreNote": "This is practice feedback based on answer detail, not a hiring decision.", "strengths": "Strengths", "tips": "Ways to improve", "feedback": "Feedback", "questionScore": "Question score: {{score}} / 100", "sampleAnswer": "Sample answer"
+  },
   "opportunities": {
     "price": "Price / Cost", "duration": "Duration", "notSpecified": "Not specified", "viewDetails": "View Details", "apply": "Apply", "applying": "Applying...", "appliedButton": "Applied", "applied": "Your application was submitted.", "alreadyApplied": "You already applied or this opportunity has closed.", "applyError": "Could not submit your application. Try again.", "seekerOnly": "Only students can apply.", "back": "Back to opportunities", "notFound": "This opportunity is not available now.", "providerLogo": "{{name}} logo", "location": "Location or mode", "description": "Full description", "requirements": "Requirements and audience", "outcomes": "Details and outcomes", "targetMajors": "HU IT majors", "targetPaths": "Career paths", "skills": "Required skills",
     "title": "Internships and low-cost courses", "intro": "Explore active opportunities from verified providers for HU IT students. Filter by type, major, and career path.", "type": "Opportunity type", "allTypes": "All types", "major": "HU IT major", "allMajors": "All majors", "path": "Career path", "allPaths": "All career paths", "clear": "Clear filters", "catalogError": "Could not load majors and paths.", "loadError": "Could not load opportunities.", "count": "{{count}} opportunities", "emptyTitle": "No matching opportunities", "emptyBody": "Try another major, career path, or opportunity type.", "universityRequirement": "University Requirement · 90+ Credits", "creditRequirement": "Requires at least 90 completed credit hours"
@@ -171,6 +175,7 @@
     "navigation": {
       "overview": "Overview",
       "profile": "My profile",
+      "courses": "Study courses",
       "jobs": "Explore opportunities",
       "applications": "My applications",
       "settings": "Account settings"
@@ -324,12 +329,14 @@
   },
   "billing": {
     "title": "Plan & billing",
-    "quota": "You’ve used all your free AI requests. You can review available plans below.",
-    "returned": "Checking your payment. If it stays pending, use Refresh billing.",
+    "quota": "You’ve used all free AI requests for this feature. The interview plan covers interview practice only.",
+    "returned": "Verifying your payment now. If it stays pending, use Refresh billing.",
     "activated": "Payment confirmed. Pro is active.",
+    "interviewActivated": "Payment confirmed. Interview practice is active for 30 days.",
     "paymentFailed": "Payment was not completed. Please try checkout again.",
     "cancelled": "Checkout was cancelled.",
     "confirmed": "Demo payment confirmed. Pro is active.",
+    "interviewConfirmed": "Demo payment confirmed. Interview practice is active for 30 days.",
     "checkoutError": "We could not open checkout. Try again.",
     "checkoutConfigError": "Card checkout is not configured. Please contact support.",
     "checkoutWebhookError": "Card checkout is paused because payment confirmation is not configured. Please contact support.",
@@ -357,6 +364,7 @@
     "title": "CareerHub — HU IT study plans and opportunities"
   },
   "common": {
+    "retry": "Try again",
     "pagination": {"label":"Pagination","summary":"Page {{current}} of {{total}}","goTo":"Page {{page}}","previous":"Previous page","next":"Next page","results":"Results pages","options":"Option pages"},
     "skipToContent": "Skip to main content",
     "language": "Language",

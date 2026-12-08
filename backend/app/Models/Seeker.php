@@ -34,6 +34,7 @@ class Seeker extends Authenticatable
         'major', 'major_id', 'completed_credit_hours', 'completed_course_codes',
         'target_career_path_id', 'category_id', 'Phone_number', 'profile_strength', 'is_active',
         'plan', 'plan_expires_at', 'free_ai_uses_remaining',
+        'free_interview_used',
         'phone', 'city', 'linkedin_url', 'github_url', 'image_path', 'portfolio_url', 'university_id',
     ];
 
@@ -55,6 +56,7 @@ class Seeker extends Authenticatable
             'password' => 'hashed',
             'plan_expires_at' => 'datetime',
             'free_ai_uses_remaining' => 'integer',
+            'free_interview_used' => 'boolean',
             'major_id' => 'integer',
             'completed_credit_hours' => 'integer',
             'completed_course_codes' => 'array',

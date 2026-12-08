@@ -22,6 +22,7 @@ const EmailOtpPage = lazy(() => import('./pages/EmailOtpPage'));
 const SeekerOverviewPage = lazy(() => import('./pages/SeekerOverviewPage'));
 const SeekerOnboardingPage = lazy(() => import('./pages/SeekerOnboardingPage'));
 const SeekerProfilePage = lazy(() => import('./pages/SeekerProfilePage'));
+const SeekerCoursesPage = lazy(() => import('./pages/SeekerCoursesPage'));
 const SeekerJobsPage = lazy(() => import('./pages/SeekerJobsPage'));
 const OpportunityDetailsPage = lazy(() => import('./pages/OpportunityDetailsPage'));
 const CompanyInfoPage = lazy(() => import('./pages/CompanyInfoPage'));
@@ -47,7 +48,8 @@ function PaymentReturn({ status }) {
   const { t } = useTranslation();
   if (isLoading) return <p role="status" className="p-6">{t('common.loading')}</p>;
   if (!session) return <Navigate to="/login" state={{ from: pathname + search }} replace />;
-  return <Navigate to={dashboardPath(session.role)} state={{ billingReturn: status }} replace />;
+  const sessionId = new URLSearchParams(search).get('session_id');
+  return <Navigate to={dashboardPath(session.role)} state={{ billingReturn: status, billingSessionId: sessionId }} replace />;
 }
 
 function ApplicationRoutes() {
@@ -79,6 +81,7 @@ function ApplicationRoutes() {
           <Route path="dashboard" element={<SeekerOverviewPage />} />
           <Route path="onboarding" element={<SeekerOnboardingPage />} />
           <Route path="profile" element={<SeekerProfilePage />} />
+          <Route path="courses" element={<SeekerCoursesPage />} />
           <Route path="jobs" element={<SeekerJobsPage />} />
           <Route path="opportunities" element={<SeekerJobsPage />} />
           <Route path="opportunities/:id" element={<OpportunityDetailsPage />} />
