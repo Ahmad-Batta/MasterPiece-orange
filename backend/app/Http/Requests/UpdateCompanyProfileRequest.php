@@ -27,6 +27,7 @@ class UpdateCompanyProfileRequest extends FormRequest
             ],
             'industry' => ['sometimes', 'required', 'string', 'max:100'],
             'provider_type' => ['sometimes', 'required', Rule::in(['internship_provider', 'course_provider'])],
+            'courses_commission_agreed' => ['sometimes', 'accepted'],
             'about' => ['sometimes', 'nullable', 'string'],
             'culture' => ['sometimes', 'nullable', 'string'],
             'location' => ['sometimes', 'required', 'string', 'max:100'],
@@ -57,11 +58,15 @@ class UpdateCompanyProfileRequest extends FormRequest
         return [function (Validator $validator): void {
             $company = $this->user();
             $newType = $this->input('provider_type');
-            if (! $newType || ! $company->provider_type || $newType === $company->provider_type) {
-                return;
-            }
-            if ($company->jobPosts()->where('status', 'active')->whereIn('post_type', ['internship', 'course'])->exists()) {
+            if ($newType && $company->provider_type && $newType !== $company->provider_type
+                && $company->jobPosts()->where('status', 'active')->whereIn('post_type', ['internship', 'course'])->exists()) {
                 $validator->errors()->add('provider_type', 'Close active opportunities before changing provider type.');
+            }
+            if ($this->has('courses_commission_agreed')) {
+                $type = $newType ?: $company->provider_type;
+                if ($type !== 'course_provider') {
+                    $validator->errors()->add('courses_commission_agreed', 'Only course providers can accept the course commission.');
+                }
             }
         }];
     }

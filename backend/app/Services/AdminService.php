@@ -6,6 +6,7 @@ use App\Models\Admin;
 use App\Models\Application;
 use App\Models\Category;
 use App\Models\Company;
+use App\Models\CoursePayment;
 use App\Models\Job;
 use App\Models\JobPost;
 use App\Models\Payment;
@@ -23,6 +24,10 @@ class AdminService
 
     public function stats(): array
     {
+        $platformRevenue = $this->paymentService->platformRevenue();
+        $hasJod = collect($platformRevenue['totals'])->contains('currency', 'JOD');
+        $revenueDecimals = $hasJod ? 3 : 2;
+
         return [
             'total_seekers' => Seeker::query()->count(),
             'total_companies' => Company::query()->count(),
@@ -33,9 +38,12 @@ class AdminService
                 'pending_verifications' => Company::query()->where('verification_status', 'pending')->count(),
                 'failed_payments' => Payment::query()->where('status', 'failed')->count(),
             ],
-            'revenue_breakdown' => $this->paymentService->paidTotalsByCurrency(),
+            'revenue_breakdown' => $platformRevenue['totals'],
+            'revenue_sources' => $platformRevenue['sources'],
+            'featured_promotions' => $platformRevenue['featured_promotions'],
+            'course_revenue' => app(CoursePaymentService::class)->totals(),
             'average_ai_match_score' => round((float) Application::query()->whereNotNull('match_percentage')->avg('match_percentage'), 2),
-            'total_revenue' => number_format((float) Payment::query()->where('status', 'paid')->sum('amount'), 2, '.', ''),
+            'total_revenue' => number_format(array_sum(array_map(fn ($row) => (float) $row['amount'], $platformRevenue['totals'])), $revenueDecimals, '.', ''),
             'recent_activities' => $this->recentActivities(),
             'activity_daily' => $this->dailyActivity(),
             'activity_timezone' => config('app.timezone'),
@@ -76,16 +84,16 @@ class AdminService
     {
         $activities = collect();
         Application::query()->with(['seeker', 'jobPost'])->orderByDesc('applied_at')->limit(10)->get()->each(function (Application $application) use ($activities): void {
-            $activities->push(['type' => 'application', 'occurred_at' => $application->applied_at, 'description' => ($application->seeker?->{'first name'} ?? 'A seeker').' applied for '.($application->jobPost?->title ?? 'a job'), 'entity_id' => $application->application_id]);
+            $activities->push(['type' => 'application', 'occurred_at' => $application->applied_at, 'description' => $application->jobPost?->title ?? '', 'entity_id' => $application->application_id]);
         });
         Seeker::query()->orderByDesc('created at')->limit(10)->get(['seeker_id', 'first name', 'last name', 'created at'])->each(function (Seeker $seeker) use ($activities): void {
-            $activities->push(['type' => 'seeker_registered', 'occurred_at' => $seeker->{'created at'}, 'description' => trim($seeker->{'first name'}.' '.$seeker->{'last name'}).' registered', 'entity_id' => $seeker->seeker_id]);
+            $activities->push(['type' => 'seeker_registered', 'occurred_at' => $seeker->{'created at'}, 'description' => trim($seeker->{'first name'}.' '.$seeker->{'last name'}), 'entity_id' => $seeker->seeker_id]);
         });
         Company::query()->orderByDesc('created_at')->limit(10)->get(['company_id', 'company_name', 'created_at'])->each(function (Company $company) use ($activities): void {
-            $activities->push(['type' => 'company_registered', 'occurred_at' => $company->created_at, 'description' => $company->company_name.' registered', 'entity_id' => $company->company_id]);
+            $activities->push(['type' => 'company_registered', 'occurred_at' => $company->created_at, 'description' => $company->company_name, 'entity_id' => $company->company_id]);
         });
         JobPost::query()->orderByDesc('created_at')->limit(10)->get(['post_id', 'title', 'created_at'])->each(function (JobPost $post) use ($activities): void {
-            $activities->push(['type' => 'job_post_published', 'occurred_at' => $post->created_at, 'description' => $post->title.' was published', 'entity_id' => $post->post_id]);
+            $activities->push(['type' => 'job_post_published', 'occurred_at' => $post->created_at, 'description' => $post->title, 'entity_id' => $post->post_id]);
         });
 
         return $activities->sortByDesc(fn (array $item) => $item['occurred_at']?->timestamp ?? 0)->take(10)->values()->all();
@@ -258,7 +266,7 @@ class AdminService
         $post = JobPost::query()->with('job')->findOrFail($id);
         $job = $post->job;
 
-        if ($post->applications()->exists()) {
+        if ($post->applications()->exists() || CoursePayment::query()->where('job_post_id', $post->post_id)->exists()) {
             $post->update(['status' => 'closed']);
 
             return ['closed' => true];

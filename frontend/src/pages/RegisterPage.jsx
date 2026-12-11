@@ -114,6 +114,8 @@ export default function RegisterPage() {
               </div>
             </fieldset>
 
+            {role === 'company' && <p className="mb-4 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6 text-sm leading-relaxed text-[#2B362E]">{t('provider.trainingFree')}</p>}
+
             <form className="flex flex-col space-y-3.5" onSubmit={submit} noValidate>
               <AnimatePresence initial={false}>{message && <motion.p key="register-alert" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4 text-sm leading-relaxed text-[#1C221E]" role="alert">{message}</motion.p>}</AnimatePresence>
               <FormField id="register-name" label={t(role === 'company' ? 'companyOnboarding.fields.company_name' : 'auth.name')} name="name" type="text" autoComplete={role === 'company' ? 'organization' : 'name'} placeholder={t(role === 'company' ? 'auth.providerNamePlaceholder' : 'auth.namePlaceholder')} value={values.name} onChange={update('name')} error={errors.name} required />

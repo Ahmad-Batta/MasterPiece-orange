@@ -88,6 +88,8 @@ class CompanyService
             ->orderByDesc('applications_count')->orderBy('title')->get(['post_id', 'title']);
 
         return [
+            'course_revenue' => app(CoursePaymentService::class)->totals($company->company_id),
+            'featured_promotion_spend' => app(FeaturedPromotionService::class)->totals($company->company_id),
             'active_jobs' => JobPost::query()->where('company_id', $company->company_id)->where('status', 'active')->count(),
             'total_applicants' => (clone $applications)->count(),
             'shortlisted_count' => (clone $applications)->where('status', 'Shortlisted')->count(),
@@ -113,6 +115,13 @@ class CompanyService
 
     public function updateProfile(Company $company, array $input): Company
     {
+        if (array_key_exists('courses_commission_agreed', $input)) {
+            if (! $company->courses_commission_agreed_at) {
+                $input['courses_commission_agreed_at'] = now();
+            }
+            unset($input['courses_commission_agreed']);
+        }
+
         if (array_key_exists('about', $input)) {
             $input['description'] = $input['about'];
             unset($input['about']);
@@ -174,8 +183,7 @@ class CompanyService
             ]);
         }
 
-        $mode = app(PlatformSettingsService::class)->current()->company_verification_mode;
-        $company->update(['verification_status' => $mode === 'automatic' ? 'verified' : 'pending']);
+        $company->update(['verification_status' => 'pending']);
 
         return $company->fresh();
     }

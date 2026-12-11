@@ -1,6 +1,6 @@
 # CAREERhub UI/UX Design System
 
-These rules are mandatory across every frontend page and component. Keep the public app warm, editorial, accessible, and consistent in both English (LTR) and Arabic (RTL). Do not invent additional palettes, spacing scales, or component styles.
+These rules are mandatory across every frontend page and component. CareerHub serves Jordan's technology learners, job seekers, course providers, and training providers. Arabic (`ar`) is the default language; English (`en`) remains available. Keep the public app warm, editorial, accessible, and consistent in Arabic (RTL) and English (LTR). Do not invent additional palettes, spacing scales, or component styles.
 
 ## 1. Surface and Color Discipline
 
@@ -50,9 +50,13 @@ Use layout-matched skeletons (`animate-pulse bg-[#E5E2D9]/60 rounded-lg`) while 
 
 ## 6. Bilingual RTL/LTR Rules
 
-The active language is `en` or `ar`. Set `<html lang>` and `<html dir>` to match it. All UI copy, labels, placeholders, validation text, role names, accessibility labels, toasts, and empty/loading states must come from the i18next dictionaries; do not hardcode visible UI strings in components.
+The active language is `en` or `ar`, with `ar` selected by default for a new visitor. Set `<html lang>` and `<html dir>` to match it. All UI copy, labels, placeholders, validation text, role names, accessibility labels, toasts, and empty/loading states must come from the i18next dictionaries; do not hardcode visible UI strings in components. Show Arabic labels such as الطالب / الباحث عن فرص, الشركة / مزود الدورات أو التدريب, الأدمن, دورات, and تدريب in the Arabic interface. Translate provider types, majors, career paths, and statuses; never display raw slugs to users.
 
-Use Tailwind logical utilities only: `ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, and `text-start`. Never use `ml-*`, `mr-*`, `pl-*`, `pr-*`, `left-*`, `right-*`, `text-left`, or `text-right`. Flip directional icons in RTL with `rtl:rotate-180`. Use `dir="auto"` for user-entered names, emails, URLs, and other mixed-direction values.
+Use Tailwind logical utilities only: `ms-*`, `me-*`, `ps-*`, `pe-*`, `start-*`, `end-*`, and `text-start`. Never use `ml-*`, `mr-*`, `pl-*`, `pr-*`, `left-*`, `right-*`, `text-left`, or `text-right`. Flip directional icons in RTL with `rtl:rotate-180`. Use `dir="auto"` for user-entered names and other mixed-direction prose. Isolate numbers, phone numbers, course codes, email addresses, and URLs with `dir="ltr"` and appropriate bidi isolation so their order stays readable inside RTL text.
+
+## Dashboard layout standard
+
+Use the five references in [design-refs/dashboard-layout/](design-refs/dashboard-layout/) for the shared Seeker, Company, and Admin dashboard shell, content hierarchy, sidebar, cards, tables, filters, forms, and modal spacing. Adapt their layout to RTL and mobile screens. The references do not change the exact CareerHub palette in Section 1. Provider logos and verified badges must be recognizable on seeker-facing cards and application views; only show a verified badge when the API confirms verification.
 
 ## 7. Responsive Behavior and Icons
 

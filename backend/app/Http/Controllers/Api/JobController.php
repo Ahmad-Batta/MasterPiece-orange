@@ -7,6 +7,7 @@ use App\Http\Resources\ApplicationResource;
 use App\Http\Resources\JobPostResource;
 use App\Models\Category;
 use App\Models\JobPost;
+use App\Models\CoursePayment;
 use App\Models\Seeker;
 use App\Services\ApplicationProcessor;
 use App\Services\JobService;
@@ -50,6 +51,13 @@ class JobController extends Controller
         /** @var Seeker $seeker */
         $seeker = $request->user();
         $post = JobPost::query()->findOrFail($id);
+        if ($post->post_type === 'course' && (float) $post->course_fee_amount > 0) {
+            $paid = CoursePayment::query()->where('seeker_id', $seeker->seeker_id)
+                ->where('job_post_id', $post->post_id)->where('status', 'paid')->exists();
+            if (! $paid) {
+                return ApiResponse::error('Pay for this course before enrolling.', ['course' => ['COURSE_PAYMENT_REQUIRED']], 402);
+            }
+        }
         if ($post->post_type === 'internship' && $post->is_university_requirement && $seeker->completed_credit_hours < 90) {
             $message = 'University-requirement internships require at least 90 completed credit hours.';
 

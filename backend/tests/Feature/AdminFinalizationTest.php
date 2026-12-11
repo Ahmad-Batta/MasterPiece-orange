@@ -77,7 +77,7 @@ class AdminFinalizationTest extends TestCase
         Sanctum::actingAs($admin, ['role:admin']);
         $this->putJson('/api/admin/settings', [
             'support_email' => 'help@example.com', 'default_seeker_ai_uses' => 4,
-            'default_company_ai_uses' => 2, 'company_verification_mode' => 'automatic',
+            'default_company_ai_uses' => 2, 'company_verification_mode' => 'manual',
             'maintenance_enabled' => false, 'maintenance_message_en' => null, 'maintenance_message_ar' => null,
         ])->assertOk()->assertJsonPath('data.support_email', 'help@example.com');
         $this->getJson('/api/platform-config')->assertOk()->assertJsonPath('data.support_email', 'help@example.com')->assertJsonMissingPath('data.default_seeker_ai_uses');
@@ -85,7 +85,16 @@ class AdminFinalizationTest extends TestCase
         $company = $this->company('Example');
         $this->assertSame(2, $company->free_ai_uses_remaining);
         app(CompanyService::class)->requestVerification($company);
-        $this->assertSame('verified', $company->fresh()->verification_status);
+        $this->assertSame('pending', $company->fresh()->verification_status);
+        $this->putJson('/api/admin/settings', [
+            'support_email' => 'help@example.com', 'default_seeker_ai_uses' => 4,
+            'default_company_ai_uses' => 2, 'company_verification_mode' => 'automatic',
+            'maintenance_enabled' => false,
+        ])->assertUnprocessable();
+        PlatformSetting::query()->findOrFail(1)->update(['company_verification_mode' => 'automatic']);
+        $anotherCompany = $this->company('Another');
+        app(CompanyService::class)->requestVerification($anotherCompany);
+        $this->assertSame('pending', $anotherCompany->fresh()->verification_status);
     }
 
     public function test_maintenance_blocks_members_but_allows_admin_and_public_config(): void
@@ -178,12 +187,12 @@ class AdminFinalizationTest extends TestCase
         ], $data['applications_by_status']);
         $this->assertSame(['pending_verifications' => 1, 'failed_payments' => 1], $data['action_required']);
         $this->assertSame([
-            ['currency' => 'JOD', 'amount' => '10.00', 'transactions' => 1],
+            ['currency' => 'JOD', 'amount' => '10.000', 'transactions' => 1],
             ['currency' => 'USD', 'amount' => '155.00', 'transactions' => 5],
         ], $data['revenue_breakdown']);
         $payments = $this->getJson('/api/admin/payments')->assertOk()
             ->assertJsonPath('data.totals.0.currency', 'JOD')
-            ->assertJsonPath('data.totals.0.amount', '10.00')
+            ->assertJsonPath('data.totals.0.amount', '10.000')
             ->assertJsonPath('data.totals.1.currency', 'USD')
             ->assertJsonPath('data.totals.1.amount', '155.00')
             ->assertJsonPath('data.totals.1.transactions', 5)

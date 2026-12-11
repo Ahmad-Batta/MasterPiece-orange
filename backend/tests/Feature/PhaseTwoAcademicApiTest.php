@@ -131,6 +131,62 @@ class PhaseTwoAcademicApiTest extends TestCase
             ->assertJsonPath('data.internships.0.title', 'Mobile Internship');
     }
 
+    public function test_course_agreement_is_recorded_and_public_profile_excludes_private_details(): void
+    {
+        $company = $this->company('verified');
+        Sanctum::actingAs($company, ['role:company']);
+        $this->putJson('/api/company/profile', ['courses_commission_agreed' => true])
+            ->assertUnprocessable()->assertJsonValidationErrors('courses_commission_agreed');
+
+        $this->putJson('/api/company/profile', [
+            'provider_type' => 'course_provider',
+            'industry' => 'Web development',
+            'about' => 'Practical courses for students.',
+            'location' => 'Amman, Jubaiha',
+            'website' => 'https://provider.example.test',
+            'culture' => "Commercial registration number: REG-123\nPrivate contact person",
+            'master_profile' => [
+                'tools' => ['React', 'Laravel'],
+                'headquarters_country' => 'Amman',
+                'headquarters_city' => 'Jubaiha',
+                'work_mode' => 'hybrid',
+                'benefits' => ['Beginner', 'Certificate'],
+                'username' => 'Private contact person',
+            ],
+            'courses_commission_agreed' => true,
+        ])->assertOk()->assertJsonPath('data.provider_type', 'course_provider');
+        $firstAgreement = $company->fresh()->courses_commission_agreed_at;
+        $this->assertNotNull($firstAgreement);
+
+        $this->putJson('/api/company/profile', ['about' => 'Updated overview'])->assertOk();
+        $this->assertEquals($firstAgreement, $company->fresh()->courses_commission_agreed_at);
+
+        $post = JobPost::create([
+            'company_id' => $company->company_id,
+            'title' => 'Web course',
+            'content' => 'Learn web development',
+            'post_type' => 'course',
+            'status' => 'active',
+        ]);
+        $public = $this->getJson('/api/companies/'.$company->company_id)->assertOk()
+            ->assertJsonPath('data.overview', 'Updated overview')
+            ->assertJsonPath('data.domains.0', 'React')
+            ->assertJsonPath('data.governorate', 'Amman')
+            ->assertJsonPath('data.mode', 'hybrid');
+        $this->assertStringNotContainsString('REG-123', $public->getContent());
+        $this->assertStringNotContainsString('Private contact person', $public->getContent());
+        $this->assertArrayNotHasKey('courses_commission_agreed_at', $public->json('data'));
+        $this->getJson('/api/opportunities?company_id='.$company->company_id)->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.id', $post->post_id)
+            ->assertJsonPath('data.items.0.company.specialization', 'Web development');
+
+        $company->update(['verification_status' => 'unverified']);
+        $this->getJson('/api/companies/'.$company->company_id)->assertNotFound();
+        $this->getJson('/api/opportunities?company_id='.$company->company_id)
+            ->assertOk()->assertJsonPath('data.pagination.total', 0);
+    }
+
     public function test_student_can_practice_six_internship_questions_without_ai_key(): void
     {
         config()->set('services.groq.key', '');

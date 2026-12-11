@@ -16,19 +16,19 @@ import { isStrongPassword } from '../utils/passwordValidation';
 import { useAdminPreferences } from '../utils/adminPreferences';
 import { downloadVerificationDocument as downloadDocument } from '../utils/verificationDocument';
 
-const fieldClass = 'h-10 w-full rounded-lg border border-[#E5E2DC] bg-white px-4 text-sm text-[#1C221E] transition-colors duration-150 placeholder:text-[#7A827C] focus:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]';
-const compactButton = 'inline-flex h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#E5E2DC] bg-white px-3 text-xs font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+const fieldClass = 'h-10 w-full rounded-lg border border-[#E5E2D9] bg-white px-4 text-sm text-[#1C221E] transition-colors duration-150 placeholder:text-[#1C221E]/60 focus:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]';
+const compactButton = 'inline-flex h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#E5E2D9] bg-white px-3 text-xs font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 function SkeletonRows() {
   return (
     <div className="space-y-3" aria-hidden="true">
       {[0, 1, 2, 3].map((row) => (
-        <div key={row} className="animate-pulse rounded-xl border border-[#E5E2DC] bg-white p-6">
+        <div key={row} className="animate-pulse rounded-xl border border-[#E5E2D9] bg-white p-6">
           <div className="flex flex-wrap items-center gap-4">
-            <div className="h-10 w-10 rounded-lg bg-[#E5E2DC]/60" />
-            <div className="min-w-48 flex-1 space-y-2"><div className="h-3 w-1/3 rounded-lg bg-[#E5E2DC]/60" /><div className="h-3 w-2/3 rounded-lg bg-[#E5E2DC]/60" /></div>
-            <div className="h-6 w-24 rounded-full bg-[#E5E2DC]/60" />
-            <div className="h-9 w-28 rounded-lg bg-[#E5E2DC]/60" />
+            <div className="h-10 w-10 rounded-lg bg-[#E5E2D9]/60" />
+            <div className="min-w-48 flex-1 space-y-2"><div className="h-3 w-1/3 rounded-lg bg-[#E5E2D9]/60" /><div className="h-3 w-2/3 rounded-lg bg-[#E5E2D9]/60" /></div>
+            <div className="h-6 w-24 rounded-full bg-[#E5E2D9]/60" />
+            <div className="h-9 w-28 rounded-lg bg-[#E5E2D9]/60" />
           </div>
         </div>
       ))}
@@ -91,11 +91,11 @@ function AccountModal({ mode, account, defaultRole, allowedRole, ownAccount, onC
       {options.multiline ? (
         <textarea
           id={`account-${name}`}
-          className="mt-1 block min-h-20 w-full resize-y rounded-lg border border-[#E5E2DC] bg-white px-4 py-2 text-sm text-[#1C221E] transition-colors duration-150 focus:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]"
+          className="mt-1 block min-h-20 w-full resize-y rounded-lg border border-[#E5E2D9] bg-white px-4 py-2 text-sm text-[#1C221E] transition-colors duration-150 focus:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]"
           value={values[name]}
           onChange={updateValue(name)}
           disabled={isSaving}
-          dir="auto"
+          dir={name === 'email' || options.type === 'url' ? 'ltr' : 'auto'}
           aria-invalid={Boolean(errors[name])}
           aria-describedby={errors[name] ? `account-${name}-error` : undefined}
         />
@@ -110,7 +110,7 @@ function AccountModal({ mode, account, defaultRole, allowedRole, ownAccount, onC
           required={options.required}
           autoComplete={options.autoComplete}
           placeholder={options.placeholder}
-          dir="auto"
+          dir={name === 'email' || options.type === 'url' ? 'ltr' : 'auto'}
           aria-invalid={Boolean(errors[name])}
           aria-describedby={errors[name] ? `account-${name}-error` : undefined}
         />
@@ -125,7 +125,7 @@ function AccountModal({ mode, account, defaultRole, allowedRole, ownAccount, onC
         role="dialog"
         aria-modal="true"
         aria-labelledby="account-modal-title"
-        className="my-auto w-full max-w-lg rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm"
+        className="my-auto w-full max-w-2xl rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm"
         initial={{ opacity: 0, y: 8, scale: 0.99 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 5, scale: 0.99 }}
@@ -141,9 +141,9 @@ function AccountModal({ mode, account, defaultRole, allowedRole, ownAccount, onC
           </button>
         </div>
 
-        <form className="mt-5 space-y-3.5" onSubmit={submit} noValidate>
+        <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={submit} noValidate>
           {!isEditing && !allowedRole ? (
-            <label className="block text-xs font-medium text-[#1C221E]" htmlFor="account-role">
+            <label className="block text-xs font-medium text-[#1C221E] sm:col-span-2" htmlFor="account-role">
               {t('admin.usersCompanies.modal.roleLabel')}<span aria-hidden="true"> *</span>
               <select id="account-role" className={`mt-1 ${fieldClass} ${errors.role ? 'border-[#B91C1C]' : ''}`} value={values.role} onChange={updateValue('role')} disabled={isSaving} aria-invalid={Boolean(errors.role)}>
                 <option value="seeker">{t('admin.usersCompanies.roles.seeker')}</option>
@@ -152,7 +152,7 @@ function AccountModal({ mode, account, defaultRole, allowedRole, ownAccount, onC
               {errors.role && <span className="mt-1 block text-xs text-[#B91C1C]">{errors.role}</span>}
             </label>
           ) : (
-            <div className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-2 text-xs text-[#1C221E]">
+            <div className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-2 text-xs text-[#1C221E] sm:col-span-2">
               <span className="font-medium">{t('admin.usersCompanies.modal.roleLabel')}: </span>{t(`admin.usersCompanies.roles.${values.role}`)}
             </div>
           )}
@@ -186,7 +186,7 @@ function AccountModal({ mode, account, defaultRole, allowedRole, ownAccount, onC
             </label>
           )}
 
-          <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-2 sm:col-span-2">
             <button className={compactButton} type="button" onClick={onClose} disabled={isSaving}>{t('common.cancel')}</button>
             <button className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#2B362E] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" type="submit" disabled={isSaving}>
               {isSaving ? <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" /> : <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
@@ -471,11 +471,11 @@ export default function AdminAccountsManagement({ view = 'users' }) {
 
   return (
     <section className="space-y-6" aria-labelledby="admin-users-title">
-      <header className="flex flex-col gap-4 rounded-xl border border-[#E5E2DC] bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-4 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="mb-2 text-xs font-semibold tracking-wide text-[#A37E5E]">{t(isCompanyView ? 'admin.companies.eyebrow' : 'admin.users.eyebrow')}</p>
           <h1 id="admin-users-title" className="text-xl font-semibold text-[#1C221E] sm:text-2xl">{t(isVerificationQueue ? 'admin.companies.requestsTitle' : isCompanyView ? 'admin.companies.title' : 'admin.users.title')}</h1>
-          <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#4A544D]">{t(isVerificationQueue ? 'admin.companies.requestsSubtitle' : isCompanyView ? 'admin.companies.subtitle' : 'admin.users.subtitle')}</p>
+          <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/70">{t(isVerificationQueue ? 'admin.companies.requestsSubtitle' : isCompanyView ? 'admin.companies.subtitle' : 'admin.users.subtitle')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {isCompanyView && <button className={compactButton} type="button" onClick={() => { setAccountStatus('all'); setCompanyStatus(isVerificationQueue ? 'all' : 'pending'); }}>
@@ -496,12 +496,12 @@ export default function AdminAccountsManagement({ view = 'users' }) {
         )}
       </AnimatePresence>
 
-      <div className="rounded-xl border border-[#E5E2DC] bg-white p-6 shadow-sm">
+      <div className="rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-xs font-medium text-[#1C221E]" htmlFor="admin-users-search">
             {t('common.search')}
             <span className="relative mt-1 block">
-              <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-[#7A827C]" strokeWidth={1.75} aria-hidden="true" />
+              <Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-[#1C221E]/60" strokeWidth={1.75} aria-hidden="true" />
               <input id="admin-users-search" className={`${fieldClass} ps-9`} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t(isCompanyView ? 'admin.usersCompanies.companySearchPlaceholder' : 'admin.usersCompanies.userSearchPlaceholder')} />
             </span>
           </label>
@@ -530,30 +530,30 @@ export default function AdminAccountsManagement({ view = 'users' }) {
 
         <div id="admin-users-panel" role="region" aria-label={t(isVerificationQueue ? 'admin.companies.requestsTitle' : isCompanyView ? 'admin.companies.title' : 'admin.users.title')} className="mt-6" aria-busy={isLoading}>
           {isLoading ? <SkeletonRows /> : loadError ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-[#E5E2DC] bg-[#FAF9F5] p-8 text-center" role="alert">
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-8 text-center" role="alert">
               <CircleAlert className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />
-              <p className="text-sm text-[#4A544D]">{t('admin.usersCompanies.loadError')}</p>
+              <p className="text-sm text-[#1C221E]/70">{t('admin.usersCompanies.loadError')}</p>
               <button className={`${compactButton} bg-[#2B362E] text-white hover:bg-[#1F2822]`} type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>{t('admin.usersCompanies.retry')}</button>
             </div>
           ) : activeList.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-[#E5E2DC] bg-[#FAF9F5] p-8 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-8 text-center">
               {isCompanyView ? <Building2 className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /> : <UserRound className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />}
               <h2 className="text-sm font-semibold text-[#2B362E]">{t('admin.usersCompanies.emptyTitle')}</h2>
-              <p className="max-w-prose text-xs leading-relaxed text-[#4A544D]">{t('admin.usersCompanies.emptyBody')}</p>
+              <p className="max-w-prose text-xs leading-relaxed text-[#1C221E]/70">{t('admin.usersCompanies.emptyBody')}</p>
               <button className={`${compactButton} bg-[#2B362E] text-white hover:bg-[#1F2822]`} type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}><RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('admin.usersCompanies.refresh')}</button>
               {(query || companyStatus !== 'all' || role !== 'seeker' || accountStatus !== 'all') && <button className={compactButton} type="button" onClick={() => { setSearch(''); setCompanyStatus('all'); setRole('seeker'); setAccountStatus('all'); }}>{t('admin.usersCompanies.clearFilters')}</button>}
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto rounded-xl border border-[#E5E2DC]">
+              <div className="overflow-x-auto rounded-xl border border-[#E5E2D9]">
                 <table className="w-full min-w-[720px] border-collapse text-start">
-                  <thead className="bg-[#FAF9F5] text-xs text-[#4A544D]"><tr>
+                  <thead className="bg-[#FAF9F5] text-xs text-[#1C221E]/70"><tr>
                     <th className="px-4 py-3 font-semibold text-start">{t('admin.usersCompanies.columns.account')}</th>
                     <th className="px-4 py-3 font-semibold text-start">{isCompanyView ? t('admin.usersCompanies.columns.focus') : t('admin.usersCompanies.columns.role')}</th>
                     <th className="px-4 py-3 font-semibold text-start">{t(isCompanyView ? 'admin.usersCompanies.columns.verification' : 'admin.usersCompanies.columns.status')}</th>
                     <th className="px-4 py-3 font-semibold text-start">{t('common.actions')}</th>
                   </tr></thead>
-                  <tbody className="divide-y divide-[#E5E2DC]">
+                  <tbody className="divide-y divide-[#E5E2D9]">
                     {activeList.map((account) => {
                       const isCompany = isCompanyView;
                       const isPending = account.verification_status === 'pending';
@@ -564,9 +564,9 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                         <tr key={`${account.role || 'company'}-${account.id}`} className="align-middle">
                           <td className={cellPadding}>
                             <p className="text-sm font-semibold text-[#1C221E]" dir="auto">{account.company_name || account.name || t('admin.usersCompanies.unnamed')}</p>
-                            <p className="mt-1 text-xs text-[#4A544D]" dir="auto">{account.email}</p>
+                            <p className="mt-1 text-xs text-[#1C221E]/70" dir="ltr">{account.email}</p>
                           </td>
-                          <td className={`${cellPadding} text-xs text-[#4A544D]`} dir="auto">{isCompany ? (account.industry || t('admin.usersCompanies.focusUnavailable')) : t(`admin.usersCompanies.roles.${account.role}`)}</td>
+                          <td className={`${cellPadding} text-xs text-[#1C221E]/70`} dir="auto">{isCompany ? (account.industry || t('admin.usersCompanies.focusUnavailable')) : t(`admin.usersCompanies.roles.${account.role}`)}</td>
                           <td className={cellPadding}>
                             {isCompany ? <div className="flex flex-wrap gap-2"><StatusPill tone={isPending ? 'warning' : isVerified ? 'success' : 'neutral'}>{t(`admin.usersCompanies.companyStatuses.${account.verification_status}`)}</StatusPill>{!account.is_active && <StatusPill tone="error">{t('admin.usersCompanies.accountStatuses.inactive')}</StatusPill>}</div> : <StatusPill tone={account.is_active ? 'success' : 'error'}>{t(`admin.usersCompanies.accountStatuses.${account.is_active ? 'active' : 'inactive'}`)}</StatusPill>}
                           </td>
@@ -602,7 +602,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                                 {t('admin.usersCompanies.deleteAccount')}
                               </button>}
                             </div>
-                            {ownAccount && <p className="mt-2 text-[10px] text-[#7A827C]">{t('admin.usersCompanies.selfSuspendBlocked')}</p>}
+                            {ownAccount && <p className="mt-2 text-[10px] text-[#1C221E]/60">{t('admin.usersCompanies.selfSuspendBlocked')}</p>}
                           </td>
                         </tr>
                       );

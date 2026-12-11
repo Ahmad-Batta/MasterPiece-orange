@@ -9,6 +9,8 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Seeker;
 use App\Services\PaymentService;
+use App\Services\FeaturedPromotionService;
+use App\Services\CoursePaymentService;
 use App\Services\InterviewAccessService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -126,7 +128,15 @@ class PaymentController extends Controller
     public function webhook(Request $request): JsonResponse
     {
         try {
-            $processed = $this->paymentService->verifyAndProcessWebhook($request->getContent(), (string) $request->header('Stripe-Signature'));
+            $payload = $request->getContent();
+            $signature = (string) $request->header('Stripe-Signature');
+            $processed = app(CoursePaymentService::class)->processWebhook($payload, $signature);
+            if ($processed === null) {
+                $processed = app(FeaturedPromotionService::class)->processWebhook($payload, $signature);
+            }
+            if ($processed === null) {
+                $processed = $this->paymentService->verifyAndProcessWebhook($payload, $signature);
+            }
         } catch (PaymentGatewayException $exception) {
             return ApiResponse::error($exception->getMessage(), ['webhook' => ['Webhook verification or processing failed.']], 400);
         } catch (Throwable $exception) {
@@ -145,9 +155,13 @@ class PaymentController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
         $payments = $this->paymentService->adminPayments($filters);
+        $platformRevenue = $this->paymentService->platformRevenue();
 
         return ApiResponse::success([
-            'totals' => $this->paymentService->paidTotalsByCurrency(),
+            'totals' => $platformRevenue['totals'],
+            'revenue_sources' => $platformRevenue['sources'],
+            'featured_promotions' => $platformRevenue['featured_promotions'],
+            'course_revenue' => app(CoursePaymentService::class)->totals(),
             'items' => $payments->getCollection()->map(fn (Payment $payment) => $this->paymentService->paymentSummary($payment))->all(),
             'pagination' => ['current_page' => $payments->currentPage(), 'last_page' => $payments->lastPage(), 'per_page' => $payments->perPage(), 'total' => $payments->total()],
         ]);

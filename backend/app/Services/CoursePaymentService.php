@@ -1,0 +1,250 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\PaymentGatewayException;
+use App\Models\Application;
+use App\Models\CoursePayment;
+use App\Models\JobPost;
+use App\Models\Seeker;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Stripe\Exception\ApiErrorException;
+use Stripe\StripeClient;
+use Stripe\Webhook;
+use Throwable;
+
+class CoursePaymentService
+{
+    public function checkout(Seeker $student, int $postId): array
+    {
+        $post = JobPost::query()->with('company')->findOrFail($postId);
+        if ($post->post_type !== 'course' || $post->status !== 'active'
+            || $post->company?->provider_type !== 'course_provider'
+            || $post->company?->verification_status !== 'verified'
+            || ! $post->company?->is_active) {
+            throw ValidationException::withMessages(['course' => 'This course is not available for enrollment.']);
+        }
+        if ((float) $post->course_fee_amount <= 0 || $post->course_fee_currency !== 'JOD') {
+            throw ValidationException::withMessages(['course' => 'Paid course checkout requires a JOD course fee.']);
+        }
+        if (Application::query()->where('seeker_id', $student->seeker_id)->where('job_post_id', $postId)->exists()) {
+            throw ValidationException::withMessages(['course' => 'You are already enrolled in this course.']);
+        }
+
+        $secret = trim((string) config('services.stripe.secret'));
+        if (! str_starts_with($secret, 'sk_test_') || blank(config('services.stripe.key'))
+            || blank(config('services.stripe.webhook_secret'))) {
+            throw new PaymentGatewayException('Stripe test-mode JOD checkout is not configured.');
+        }
+
+        $grossMinor = (int) round(((float) $post->course_fee_amount) * 1000);
+        $platformMinor = (int) round($grossMinor * 0.20);
+        $companyMinor = $grossMinor - $platformMinor;
+        $amounts = [
+            'company_id' => $post->company_id,
+            'gross_amount' => number_format($grossMinor / 1000, 3, '.', ''),
+            'platform_share' => number_format($platformMinor / 1000, 3, '.', ''),
+            'company_share' => number_format($companyMinor / 1000, 3, '.', ''),
+            'currency' => 'JOD',
+        ];
+
+        $payment = CoursePayment::query()->firstOrCreate(
+            ['seeker_id' => $student->seeker_id, 'job_post_id' => $postId],
+            $amounts + ['status' => 'pending'],
+        );
+        if ($payment->status === 'paid') {
+            throw ValidationException::withMessages(['course' => 'You have already paid for this course.']);
+        }
+        if ($payment->status === 'pending' && $payment->checkout_url) {
+            return $this->checkoutResponse($payment);
+        }
+        if ($payment->status === 'pending' && $payment->stripe_session_id) {
+            throw new PaymentGatewayException('A course checkout is already in progress.');
+        }
+
+        $payment->update($amounts + [
+            'status' => 'pending',
+            'stripe_session_id' => null,
+            'checkout_url' => null,
+        ]);
+
+        try {
+            $frontend = rtrim((string) config('services.frontend_url'), '/');
+            $session = (new StripeClient($secret))->checkout->sessions->create([
+                'mode' => 'payment',
+                'payment_method_types' => ['card'],
+                'success_url' => $frontend.'/seeker/opportunities/'.$postId.'?course_payment_id='.$payment->id.'&session_id={CHECKOUT_SESSION_ID}',
+                'cancel_url' => $frontend.'/seeker/opportunities/'.$postId.'?course_cancelled=1',
+                'customer_email' => $student->email,
+                'client_reference_id' => (string) $payment->id,
+                'metadata' => ['purpose' => 'course_payment', 'course_payment_id' => (string) $payment->id],
+                'line_items' => [[
+                    'quantity' => 1,
+                    'price_data' => [
+                        'currency' => 'jod',
+                        'unit_amount' => $grossMinor,
+                        'product_data' => ['name' => $post->title],
+                    ],
+                ]],
+            ]);
+            $payment->update(['stripe_session_id' => $session->id, 'checkout_url' => $session->url]);
+
+            return $this->checkoutResponse($payment);
+        } catch (ApiErrorException $exception) {
+            $payment->update(['status' => 'failed']);
+            report($exception);
+            throw new PaymentGatewayException($exception->getMessage());
+        } catch (Throwable $exception) {
+            $payment->update(['status' => 'failed']);
+            report($exception);
+            throw new PaymentGatewayException('Stripe course checkout could not be started.');
+        }
+    }
+
+    public function status(Seeker $student, int $postId, ?string $sessionId): ?CoursePayment
+    {
+        $payment = CoursePayment::query()->where('seeker_id', $student->seeker_id)
+            ->where('job_post_id', $postId)->first();
+        if (! $payment || ! $sessionId || $payment->status !== 'pending') {
+            return $payment;
+        }
+        if ($payment->stripe_session_id !== $sessionId) {
+            throw new PaymentGatewayException('This Stripe session does not belong to the course payment.');
+        }
+
+        try {
+            $session = (new StripeClient((string) config('services.stripe.secret')))->checkout->sessions->retrieve($sessionId, []);
+        } catch (ApiErrorException $exception) {
+            report($exception);
+            throw new PaymentGatewayException($exception->getMessage());
+        } catch (Throwable $exception) {
+            report($exception);
+            throw new PaymentGatewayException('The course payment could not be verified.');
+        }
+
+        if ($this->sessionMatches($payment, $session)) {
+            $this->markPaid($payment);
+        }
+
+        return $payment->fresh();
+    }
+
+    public function processWebhook(string $payload, string $signature): ?bool
+    {
+        try {
+            $event = Webhook::constructEvent($payload, $signature, (string) config('services.stripe.webhook_secret'));
+        } catch (Throwable $exception) {
+            throw new PaymentGatewayException('Invalid Stripe webhook signature or payload.');
+        }
+
+        $session = $event->data->object;
+        if (($session->metadata->purpose ?? null) !== 'course_payment') {
+            return null;
+        }
+
+        $payment = CoursePayment::query()->findOrFail((int) ($session->metadata->course_payment_id ?? 0));
+        if ($payment->stripe_session_id !== $session->id) {
+            throw new PaymentGatewayException('The Stripe session does not match this course payment.');
+        }
+        if (in_array($event->type, ['checkout.session.expired', 'checkout.session.async_payment_failed'], true)) {
+            if ($payment->status === 'pending') {
+                $payment->update(['status' => 'failed']);
+
+                return true;
+            }
+
+            return false;
+        }
+        if (! in_array($event->type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)) {
+            return false;
+        }
+        if (! $this->sessionMatches($payment, $session)) {
+            throw new PaymentGatewayException('The Stripe amount, currency, or payment status does not match this course payment.');
+        }
+
+        $this->markPaid($payment);
+
+        return true;
+    }
+
+    public function totals(?int $companyId = null): array
+    {
+        $payments = CoursePayment::query()->where('status', 'paid');
+        if ($companyId !== null) {
+            $payments->where('company_id', $companyId);
+        }
+
+        return [
+            'gross_amount' => number_format((float) (clone $payments)->sum('gross_amount'), 3, '.', ''),
+            'platform_share' => number_format((float) (clone $payments)->sum('platform_share'), 3, '.', ''),
+            'company_share' => number_format((float) (clone $payments)->sum('company_share'), 3, '.', ''),
+            'paid_enrollments' => (clone $payments)->count(),
+            'currency' => 'JOD',
+        ];
+    }
+
+    private function checkoutResponse(CoursePayment $payment): array
+    {
+        return [
+            'payment_id' => $payment->id,
+            'checkout_url' => $payment->checkout_url,
+            'gross_amount' => $payment->gross_amount,
+            'currency' => $payment->currency,
+            'status' => $payment->status,
+        ];
+    }
+
+    private function sessionMatches(CoursePayment $payment, object $session): bool
+    {
+        $expectedMinor = (int) round(((float) $payment->gross_amount) * 1000);
+
+        return $session->id === $payment->stripe_session_id
+            && str_starts_with((string) $session->id, 'cs_test_')
+            && $session->mode === 'payment'
+            && $session->status === 'complete'
+            && $session->payment_status === 'paid'
+            && (string) $session->client_reference_id === (string) $payment->id
+            && (string) ($session->metadata->course_payment_id ?? '') === (string) $payment->id
+            && ($session->metadata->purpose ?? '') === 'course_payment'
+            && strtolower((string) $session->currency) === 'jod'
+            && (int) $session->amount_total === $expectedMinor
+            && $payment->currency === 'JOD';
+    }
+
+    private function markPaid(CoursePayment $payment): void
+    {
+        DB::transaction(function () use ($payment): void {
+            $locked = CoursePayment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status === 'paid') {
+                return;
+            }
+            if ($locked->status !== 'pending') {
+                throw new PaymentGatewayException('Only a pending course payment can be completed.');
+            }
+
+            $post = JobPost::query()->whereKey($locked->job_post_id)->firstOrFail();
+            if ($post->post_type !== 'course' || $post->company_id !== $locked->company_id) {
+                throw new PaymentGatewayException('The paid course no longer matches this payment.');
+            }
+            $application = Application::query()->where('seeker_id', $locked->seeker_id)
+                ->where('job_post_id', $post->post_id)->first();
+            if (! $application) {
+                $job = app(JobService::class)->ensureStandardJob($post);
+                $application = Application::query()->create([
+                    'seeker_id' => $locked->seeker_id,
+                    'job_id' => $job->job_id,
+                    'job_post_id' => $post->post_id,
+                    'status' => 'Applied',
+                    'applied_at' => now(),
+                ]);
+            }
+
+            $locked->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+                'application_id' => $application->application_id,
+            ]);
+        });
+    }
+}

@@ -4,7 +4,10 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { BriefcaseBusiness } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
+import { displayCompanyHighlight, displayCompanyLocation, displayCourseValue } from '../utils/profileOptions';
 import Button from '../components/Button';
+import CourseCheckoutButton from '../components/CourseCheckoutButton';
+import ProfileAvatar from '../components/ProfileAvatar';
 import InterviewPrepPanel from '../components/InterviewPrepPanel';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { useAuth } from '../context/AuthContext';
@@ -81,13 +84,16 @@ export default function OpportunityDetailsPage() {
   function translatedNames(codes, catalog, key) {
     return (codes || []).map((code) => {
       const item = catalog.find((entry) => entry[key] === code);
-      return item ? (i18n.language === 'ar' ? item.name_ar : item.name_en) : code;
+      return item ? (i18n.language === 'ar' ? item.name_ar : item.name_en)
+        : t(`opportunities.catalogFallback.${code}`, { defaultValue: t('opportunities.notSpecified') });
     }).join('، ');
   }
 
   const price = opportunity?.course_fee_amount == null ? t('opportunities.notSpecified') : Number(opportunity.course_fee_amount) === 0 ? t('provider.free') : t('provider.fee', { amount: opportunity.course_fee_amount, currency: opportunity.course_fee_currency });
   const duration = opportunity?.internship_duration_weeks == null ? t('opportunities.notSpecified') : t('provider.weeks', { count: opportunity.internship_duration_weeks });
   const companyId = opportunity?.company?.id ?? opportunity?.company_id;
+  const companyMode = opportunity?.company?.mode ? t(`companyOnboarding.options.mode.${opportunity.company.mode}`, { defaultValue: '' }) : '';
+  const companyHighlights = (opportunity?.company?.highlights || []).map((value) => displayCompanyHighlight(value, t));
 
   return <div id="main-content" className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
     <Link to={backPath} className="inline-flex h-10 items-center rounded-lg text-sm font-medium text-[#2B362E] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">{t('opportunities.back')}</Link>
@@ -96,21 +102,32 @@ export default function OpportunityDetailsPage() {
         : !opportunity ? <div className="surface-card text-center"><BriefcaseBusiness className="mx-auto h-8 w-8 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><p className="mt-4">{t('opportunities.notFound')}</p></div>
           : <article className="surface-card space-y-8">
             <header className="space-y-4">
-              <div className="flex flex-wrap gap-2"><span className="inline-block rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-xs">{t(opportunity.provider_type === 'course_provider' ? 'provider.course' : 'provider.internship')}</span>{opportunity.is_university_requirement && <span className="rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs text-[#8E6B4D]">{t('opportunities.universityRequirement')}</span>}</div>
+              <div className="flex flex-wrap gap-2"><span className="inline-block rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-xs">{t(opportunity.provider_type === 'course_provider' ? 'provider.course' : 'provider.internship')}</span>{opportunity.is_featured && <span className="rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs font-medium text-[#8E6B4D]">{t('provider.featured')}</span>}{opportunity.is_university_requirement && <span className="rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs text-[#8E6B4D]">{t('opportunities.universityRequirement')}</span>}</div>
               <h1 className="section-title" dir="auto">{opportunity.title}</h1>
               <div className="flex items-center gap-4">
-                {opportunity.company?.image_url ? <img src={opportunity.company.image_url} alt={t('opportunities.providerLogo', { name: opportunity.company.name })} className="h-14 w-14 rounded-xl border border-[#E5E2D9] object-contain" /> : <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#2B362E]/10"><BriefcaseBusiness className="h-6 w-6 text-[#2B362E]" strokeWidth={1.75} aria-hidden="true" /></div>}
+                <ProfileAvatar src={opportunity.company?.image_url} name={opportunity.company?.name} className="h-14 w-14 rounded-xl border border-[#E5E2D9]" />
                 {companyId
                   ? <Link to={`/companies/${companyId}`} state={{ from: location.pathname }} className="font-medium text-[#2B362E] underline underline-offset-4 transition-colors duration-150 hover:text-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" dir="auto">{opportunity.company?.name || opportunity.company_name}</Link>
                   : <p className="font-medium" dir="auto">{opportunity.company?.name}</p>}
+                {opportunity.company?.verification_status === 'verified' && <span className="rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-xs font-medium text-[#15803D]">{t('jobs.verified')}</span>}
               </div>
             </header>
             <dl className="grid gap-4 sm:grid-cols-3">
-              <div><dt className="text-sm text-[#1C221E]/70">{t('opportunities.price')}</dt><dd className="mt-1 font-semibold tabular-nums">{price}</dd></div>
+              <div><dt className="text-sm text-[#1C221E]/70">{t('opportunities.price')}</dt><dd className="mt-1 font-semibold tabular-nums" dir="ltr">{price}</dd></div>
               <div><dt className="text-sm text-[#1C221E]/70">{t('opportunities.duration')}</dt><dd className="mt-1 font-semibold tabular-nums">{duration}</dd></div>
-              <div><dt className="text-sm text-[#1C221E]/70">{t('opportunities.location')}</dt><dd className="mt-1 font-semibold" dir="auto">{opportunity.location || t('opportunities.notSpecified')}</dd></div>
+              <div><dt className="text-sm text-[#1C221E]/70">{t('opportunities.location')}</dt><dd className="mt-1 font-semibold" dir="auto">{displayCompanyLocation(opportunity.location, t) || t('opportunities.notSpecified')}</dd></div>
             </dl>
             <section><h2 className="text-xl font-semibold">{t('opportunities.description')}</h2><p className="mt-3 max-w-prose whitespace-pre-line text-sm leading-relaxed" dir="auto">{opportunity.description || t('opportunities.notSpecified')}</p></section>
+            {(opportunity.company?.overview || opportunity.company?.specialization || opportunity.company?.domains?.length > 0 || companyMode || companyHighlights.length > 0) && <section className="space-y-4 border-t border-[#E5E2D9] pt-6">
+              <h2 className="text-xl font-semibold">{t('opportunities.aboutCompany')}</h2>
+              {opportunity.company?.overview && <p className="max-w-prose whitespace-pre-line text-sm leading-relaxed" dir="auto">{opportunity.company.overview}</p>}
+              <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                {opportunity.company?.specialization && <div><dt className="font-semibold">{t('companyInfo.specialization')}</dt><dd className="mt-1" dir="auto">{displayCourseValue(opportunity.company.specialization, 'domains', t)}</dd></div>}
+                {opportunity.company?.domains?.length > 0 && <div><dt className="font-semibold">{t('companyInfo.domains')}</dt><dd className="mt-1" dir="auto">{opportunity.company.domains.map((domain) => displayCourseValue(domain, 'domains', t)).join(' · ')}</dd></div>}
+                {companyMode && <div><dt className="font-semibold">{t('companyInfo.mode')}</dt><dd className="mt-1">{companyMode}</dd></div>}
+                {companyHighlights.length > 0 && <div><dt className="font-semibold">{t('companyInfo.highlights')}</dt><dd className="mt-1" dir="auto">{companyHighlights.join(' · ')}</dd></div>}
+              </dl>
+            </section>}
             <section className="space-y-4"><h2 className="text-xl font-semibold">{t('opportunities.requirements')}</h2>
               <p><strong>{t('opportunities.targetMajors')}:</strong> {translatedNames(opportunity.target_major_codes, majors, 'code') || t('opportunities.notSpecified')}</p>
               <p><strong>{t('opportunities.targetPaths')}:</strong> {translatedNames(opportunity.target_career_path_slugs, paths, 'slug') || t('opportunities.notSpecified')}</p>
@@ -118,7 +135,9 @@ export default function OpportunityDetailsPage() {
             </section>
             <section><h2 className="text-xl font-semibold">{t('opportunities.outcomes')}</h2><p className="mt-3 max-w-prose whitespace-pre-line text-sm leading-relaxed" dir="auto">{opportunity.internship_details || opportunity.course_details || t('opportunities.notSpecified')}</p></section>
             <div className="flex flex-wrap gap-4 border-t border-[#E5E2D9] pt-6">
-              <OpportunityApplyButton opportunityId={opportunity.id} isUniversityRequirement={opportunity.is_university_requirement} completedCredits={completedCredits} />
+              {opportunity.provider_type === 'course_provider' && Number(opportunity.course_fee_amount) > 0
+                ? <CourseCheckoutButton courseId={opportunity.id} amount={opportunity.course_fee_amount} currency={opportunity.course_fee_currency} />
+                : <OpportunityApplyButton opportunityId={opportunity.id} isUniversityRequirement={opportunity.is_university_requirement} completedCredits={completedCredits} />}
               {opportunity.provider_type === 'internship_provider' && <Button variant="secondary" onClick={() => setInterviewOpen(true)}>{t('interviewPrep.open')}</Button>}
             </div>
           </article>}

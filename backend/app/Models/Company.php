@@ -32,9 +32,26 @@ class Company extends Authenticatable
         'company_name', 'industry', 'description', 'location', 'website', 'logo_url',
         'created_at', 'email', 'password', 'culture', 'verification_status', 'profile_score', 'is_active',
         'plan', 'plan_expires_at', 'free_ai_uses_remaining', 'provider_type',
+        'courses_commission_agreed_at',
     ];
 
     protected $hidden = ['password', 'verification_document_path'];
+
+    public function getLogoUrlAttribute(?string $value): ?string
+    {
+        if (! $value) {
+            return $value;
+        }
+
+        $oldPrefix = 'http://localhost/storage/company-logos/'.$this->getKey().'/';
+        if (! str_starts_with($value, $oldPrefix)) {
+            return $value;
+        }
+
+        $filename = substr($value, strlen($oldPrefix));
+
+        return Storage::disk('public')->url('company-logos/'.$this->getKey().'/'.$filename);
+    }
 
     public function hasVerificationDocument(): bool
     {
@@ -54,6 +71,7 @@ class Company extends Authenticatable
             'is_active' => 'boolean',
             'plan_expires_at' => 'datetime',
             'free_ai_uses_remaining' => 'integer',
+            'courses_commission_agreed_at' => 'datetime',
         ];
     }
 

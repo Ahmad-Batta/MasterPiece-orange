@@ -6,7 +6,7 @@ import FileDropzone from './FileDropzone';
 import ModalShell from './ModalShell';
 import { cropGeometry, cropSource } from '../utils/imageCrop';
 
-export default function CroppedImageDropzone({ file, onSelect, accept, label, hint, error, disabled, invalidMessage }) {
+export default function CroppedImageDropzone({ file, onSelect, accept, label, hint, error, disabled, invalidMessage, actionAbove, hintDir }) {
   const { t } = useTranslation();
   const hintId = useId();
   const [source, setSource] = useState(null);
@@ -93,7 +93,7 @@ export default function CroppedImageDropzone({ file, onSelect, accept, label, hi
   }
 
   return <>
-    <FileDropzone accept={accept} label={label} hint={hint} file={file} onSelect={select} error={error || (!source && cropError)} disabled={disabled} />
+    <FileDropzone accept={accept} label={label} hint={hint} file={file} onSelect={select} error={error || (!source && cropError)} disabled={disabled} actionAbove={actionAbove} hintDir={hintDir} />
     {source && createPortal(<ModalShell className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C221E]/60 p-4" onClose={close} canClose={!working}>
       <section role="dialog" aria-modal="true" aria-labelledby="crop-title" className="max-h-[90vh] w-full max-w-md min-w-0 overflow-y-auto rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm">
         <h2 id="crop-title" className="text-lg font-semibold text-[#2B362E]">{t('uploads.cropTitle')}</h2>

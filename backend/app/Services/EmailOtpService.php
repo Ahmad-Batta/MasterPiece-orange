@@ -55,6 +55,19 @@ class EmailOtpService
         Cache::forever($this->pendingKey($account), true);
     }
 
+    public function invalidate(Model $account): void
+    {
+        $key = $this->key($account);
+        Cache::forget('email-otp:challenge:'.$key);
+        Cache::forget('email-otp:verified:'.$key);
+        RateLimiter::clear('email-otp:verify:'.$key);
+    }
+
+    public function resetSendCooldown(Model $account): void
+    {
+        RateLimiter::clear('email-otp:send:'.$this->key($account));
+    }
+
     public function markVerified(Model $account): void
     {
         Cache::forever('email-otp:verified:'.$this->key($account), true);

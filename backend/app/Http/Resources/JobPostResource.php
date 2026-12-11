@@ -32,6 +32,7 @@ class JobPostResource extends JsonResource
             'salary_min' => $this->salary_min,
             'salary_max' => $this->salary_max,
             'status' => $this->status,
+            'is_featured' => (bool) $this->is_featured,
             'provider_type' => $providerType,
             'target_major_codes' => $this->target_major_codes ?? [],
             'target_career_path_slugs' => $this->target_career_path_slugs ?? [],
@@ -41,13 +42,7 @@ class JobPostResource extends JsonResource
             'course_details' => $this->course_details,
             'course_fee_amount' => $this->course_fee_amount,
             'course_fee_currency' => $this->course_fee_currency,
-            'company' => $this->whenLoaded('company', fn () => [
-                'id' => $this->company?->company_id,
-                'name' => $this->company?->company_name,
-                'image_url' => $this->company?->logo_url,
-                'verification_status' => $this->company?->verification_status,
-                'location' => $this->company?->location,
-            ]),
+            'company' => $this->whenLoaded('company', fn () => new PublicCompanyResource($this->company)),
             'created_at' => $this->created_at,
         ];
     }

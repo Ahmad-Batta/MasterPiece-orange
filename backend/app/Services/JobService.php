@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Application;
 use App\Models\Category;
 use App\Models\Company;
+use App\Models\CoursePayment;
 use App\Models\Job;
 use App\Models\JobPost;
 use Illuminate\Database\Eloquent\Builder;
@@ -80,7 +81,7 @@ class JobService
             $query->where(fn (Builder $query) => $query->whereNull('salary_min')->orWhere('salary_min', '<=', $filters['salary_max']));
         }
 
-        return $query->orderByDesc('created_at')->orderByDesc('post_id')->paginate(15);
+        return $query->orderByDesc('is_featured')->orderByDesc('created_at')->orderByDesc('post_id')->paginate(15);
     }
 
     public function companyJobs(Company $company): LengthAwarePaginator
@@ -112,7 +113,8 @@ class JobService
     public function deletePost(Company $company, int $postId): array
     {
         $post = JobPost::query()->where('company_id', $company->company_id)->whereKey($postId)->firstOrFail();
-        $hasHistory = $post->applications()->exists();
+        $hasHistory = $post->applications()->exists()
+            || CoursePayment::query()->where('job_post_id', $post->post_id)->exists();
 
         if ($hasHistory) {
             $post->update(['status' => 'closed']);

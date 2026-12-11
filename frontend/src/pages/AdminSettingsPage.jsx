@@ -46,7 +46,7 @@ function PasswordField({ name, label, placeholder, value, onChange, error, autoC
 
   return (
     <div>
-      <label className="mb-1 block text-sm font-medium text-[#1E2620]" htmlFor={inputId}>{label}</label>
+      <label className="mb-1 block text-sm font-medium text-[#2B362E]" htmlFor={inputId}>{label}</label>
       <div className="relative">
         <input
           id={inputId}
@@ -64,7 +64,7 @@ function PasswordField({ name, label, placeholder, value, onChange, error, autoC
         />
         <button
           type="button"
-          className="absolute end-0 top-0 flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-[#4A544D] transition-colors duration-150 hover:text-[#2B362E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] disabled:cursor-not-allowed disabled:opacity-50"
+          className="absolute end-0 top-0 flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-[#1C221E]/70 transition-colors duration-150 hover:text-[#2B362E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] disabled:cursor-not-allowed disabled:opacity-50"
           onClick={() => setVisible((current) => !current)}
           disabled={disabled}
           aria-label={t(visible ? 'admin.settings.hidePassword' : 'admin.settings.showPassword', { field: label })}
@@ -228,7 +228,7 @@ export default function AdminSettingsPage() {
         support_email: platform.support_email.trim(),
         default_seeker_ai_uses: Number(platform.default_seeker_ai_uses),
         default_company_ai_uses: Number(platform.default_company_ai_uses),
-        company_verification_mode: platform.company_verification_mode,
+        company_verification_mode: 'manual',
         maintenance_enabled: Boolean(platform.maintenance_enabled),
         maintenance_message_ar: platform.maintenance_message_ar || null,
         maintenance_message_en: platform.maintenance_message_en || null,
@@ -249,7 +249,7 @@ export default function AdminSettingsPage() {
       <header>
         <p className="mb-2 text-xs font-semibold tracking-wide text-[#A37E5E]">{t('admin.settings.eyebrow')}</p>
         <h1 id="admin-settings-title" className="text-xl font-semibold text-[#1C221E] sm:text-2xl">{t('admin.settings.title')}</h1>
-        <p className="mt-2 max-w-prose text-sm leading-7 text-[#4A544D]">{t('admin.settings.subtitle')}</p>
+        <p className="mt-2 max-w-prose text-sm leading-7 text-[#1C221E]/70">{t('admin.settings.subtitle')}</p>
       </header>
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
@@ -282,7 +282,7 @@ export default function AdminSettingsPage() {
                 <span className="ms-auto rounded-full border border-[#E5E2D9] bg-white px-2 py-1 text-xs">{t('admin.shell.roleBadge')}</span>
               </div>
               <form className="space-y-3.5" onSubmit={saveAccount} noValidate>
-                <h3 className="text-sm font-semibold text-[#1E2620]">{t('admin.settings.accountInfoTitle')}</h3>
+                <h3 className="text-sm font-semibold text-[#2B362E]">{t('admin.settings.accountInfoTitle')}</h3>
                 <FormField label={t('admin.settings.accountName')} name="name" type="text" autoComplete="name" maxLength={255} placeholder={t('admin.settings.accountNamePlaceholder')} value={accountValues.name} onChange={updateAccountField('name')} error={accountErrors.name} disabled={savingAccount} required />
                 <FormField label={t('admin.settings.accountEmail')} name="email" type="email" autoComplete="email" maxLength={255} placeholder={t('admin.settings.accountEmailPlaceholder')} value={accountValues.email} onChange={updateAccountField('email')} error={accountErrors.email} disabled={savingAccount} required />
                 {accountFeedback && <p className={`rounded-lg border p-3 text-sm ${accountFeedback.kind === 'success' ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]' : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'}`} role={accountFeedback.kind === 'error' ? 'alert' : 'status'}>{accountFeedback.message}</p>}
@@ -290,7 +290,7 @@ export default function AdminSettingsPage() {
               </form>
               <div className="border-t border-[#E5E2D9] pt-6">
                 <form className="space-y-3.5" onSubmit={savePassword} noValidate>
-                  <h3 className="text-sm font-semibold text-[#1E2620]">{t('admin.settings.passwordTitle')}</h3>
+                  <h3 className="text-sm font-semibold text-[#2B362E]">{t('admin.settings.passwordTitle')}</h3>
                   <PasswordField name="current_password" label={t('admin.settings.currentPassword')} placeholder={t('admin.settings.currentPasswordPlaceholder')} value={passwordValues.current_password} onChange={updatePasswordField('current_password')} error={passwordErrors.current_password} autoComplete="current-password" disabled={savingPassword} />
                   <PasswordField name="password" label={t('admin.settings.newPassword')} placeholder={t('admin.settings.newPasswordPlaceholder')} value={passwordValues.password} onChange={updatePasswordField('password')} error={passwordErrors.password} autoComplete="new-password" disabled={savingPassword} />
                   <PasswordField name="password_confirmation" label={t('admin.settings.confirmNewPassword')} placeholder={t('admin.settings.confirmNewPasswordPlaceholder')} value={passwordValues.password_confirmation} onChange={updatePasswordField('password_confirmation')} error={passwordErrors.password_confirmation} autoComplete="new-password" disabled={savingPassword} />
@@ -306,13 +306,11 @@ export default function AdminSettingsPage() {
           {platformLoading ? <div className="animate-pulse space-y-4" role="status" aria-label={t('common.loading')}><div className="h-10 rounded-lg bg-[#E5E2D9]/60" /><div className="h-10 rounded-lg bg-[#E5E2D9]/60" /><div className="h-10 rounded-lg bg-[#E5E2D9]/60" /></div> : platformError ? <div role="alert" className="space-y-3"><p>{t('admin.settings.platformLoadError')}</p><Button onClick={() => setPlatformAttempt((value) => value + 1)}>{t('admin.overview.retry')}</Button></div> : <form className="space-y-4" onSubmit={savePlatformPreferences} noValidate>
             <FormField label={t('admin.settings.supportEmail')} name="support_email" type="email" value={platform.support_email || ''} onChange={(event) => updatePlatform('support_email', event.target.value)} error={platformErrors.support_email} />
             {['default_seeker_ai_uses', 'default_company_ai_uses'].map((field) => <FormField key={field} label={t(`admin.settings.${field}`)} name={field} type="number" min="0" max="1000" value={platform[field]} onChange={(event) => updatePlatform(field, event.target.value)} error={platformErrors[field]} />)}
-            <label className="block text-sm font-medium text-[#1C221E]" htmlFor="admin-verification-mode">{t('admin.settings.verificationMode')}
-              <select id="admin-verification-mode" className={`${inputClass} mt-1`} value={platform.company_verification_mode} onChange={(event) => updatePlatform('company_verification_mode', event.target.value)}>
-                <option value="manual">{t('admin.settings.manual')}</option>
-                <option value="automatic">{t('admin.settings.automatic')}</option>
-              </select>
-              {platformErrors.company_verification_mode && <span className="mt-1 block text-xs text-[#B91C1C]">{platformErrors.company_verification_mode}</span>}
-            </label>
+            <div className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4 text-sm text-[#1C221E]">
+              <p className="font-medium">{t('admin.settings.verificationMode')}</p>
+              <p className="mt-1 text-[#1C221E]/70">{t('admin.settings.manualReviewHint')}</p>
+              {platformErrors.company_verification_mode && <p className="mt-1 text-xs text-[#B91C1C]">{platformErrors.company_verification_mode}</p>}
+            </div>
             <PreferenceToggle checked={Boolean(platform.maintenance_enabled)} onChange={(value) => updatePlatform('maintenance_enabled', value)} label={t('admin.settings.maintenanceEnabled')} description={t('admin.settings.maintenanceDescription')} />
             {['en', 'ar'].map((language) => <label key={language} className="block text-sm font-medium text-[#1C221E]" htmlFor={`maintenance-${language}`}>{t(`admin.settings.maintenanceMessage${language.toUpperCase()}`)}<textarea id={`maintenance-${language}`} className={`${inputClass} mt-1 h-24 py-2`} value={platform[`maintenance_message_${language}`] || ''} onChange={(event) => updatePlatform(`maintenance_message_${language}`, event.target.value)} />{platformErrors[`maintenance_message_${language}`] && <span className="mt-1 block text-xs text-[#B91C1C]">{platformErrors[`maintenance_message_${language}`]}</span>}</label>)}
             {platformFeedback && <p role="status" className="text-sm text-[#15803D]">{platformFeedback}</p>}

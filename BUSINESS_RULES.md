@@ -1,22 +1,31 @@
-# CareerHub Business Rules — HU IT Guidance
+# CareerHub Business Rules — Jordan Tech Learning and Opportunities
 
-CareerHub serves current students in the Hashemite University Faculty of Information Technology. Its outcomes are student activation, continued academic use, trustworthy opportunities, and eventual paid conversion only when a paid feature is explicitly designed and approved.
+CareerHub serves learners and job seekers in Jordan's technology sector. It connects them with clear opportunities, tech training, and courses from identifiable providers. The HU IT study-plan journey remains a supported academic path, but it is not the limit of the platform's audience or catalog. The outcomes are learner activation, continued use, provider trust, and paid conversion for explicitly approved optional features.
 
 ## Execution order
 
-1. **P0 — Student activation.** A student signs up, verifies email, selects one of the six HU IT majors, records completed credit hours and courses, selects a career path, and receives a useful elective classification. The first recommendation must work without a CV or payment.
-2. **P1 — Retention and trust.** Keep completed courses current, explain prerequisite and credit-hour locks, and show relevant internships and affordable courses from clearly identified providers. Never imply a course is currently offered or officially approved merely because it appears in a study plan.
-3. **P2 — Paid conversion.** Consider optional paid guidance only after the free academic journey and provider opportunities work end to end. Preserve existing payment history during any transition. Do not make an essential study-plan recommendation depend on a payment or AI quota.
+1. **P0 — Learner activation.** A seeker signs up, verifies email, and can browse useful Jordanian tech opportunities and courses without a CV or payment. An HU IT student can also record a major, completed credit hours and courses, and a career path to receive elective guidance.
+2. **P1 — Retention and trust.** Show provider identity, logo, useful public details, and verified status accurately. Let seekers apply and track opportunities. Keep completed courses current, explain prerequisite and credit-hour locks, and show relevant training and affordable courses. Never imply a course is currently offered or officially approved merely because it appears in a study plan.
+3. **P2 — Paid conversion.** Offer the optional USD 5, 30-day AI interview-prep pass with manual renewal only after the free journey works. It uses Stripe one-time Checkout (`mode=payment`) and is separate from general AI analysis quotas and legacy Seeker Pro. Preserve payment history. Do not put essential browsing, applications, or study-plan guidance behind payment.
+
+## Phase 1 provider pricing
+
+- Training providers (`تدريب`, `internship_provider`) publish training opportunities for free: **0 JOD posting fee and 0% commission**. Verification rules still apply. This supports provider activation and learner retention by keeping the training catalog open.
+- A company may optionally promote **up to 5 owned opportunities in one purchase for 10 JOD**. A successful JOD Stripe payment marks those posts featured, displays a localized featured badge, and sorts them ahead of ordinary posts in public listings. Promotion is separate from free publication and supports paid conversion.
+- For paid courses (`دورات`, `course_provider`), students pay CareerHub first through Stripe Checkout in JOD. After a verified payment, record the full fee, a 20% platform share, and an 80% company share, then create the student's course application once. Free courses remain free to apply to. The split is an accounting allocation; provider payouts require a separate settlement workflow.
+- JOD amounts are displayed in JOD and sent to Stripe as `jod` using 1,000 minor units per dinar. A rejected JOD Stripe request must show an error, never a silent USD conversion.
 
 ## Supported students and paths
 
-The six major codes are `DS_AI`, `BIT`, `CIS`, `CS`, `CYBER`, and `SE`. The six career path slugs are `fullstack`, `mobile`, `ai_data`, `cybersecurity`, `se_qa`, and `ui_ux_product`. Student accounts retain the API role `seeker` for compatibility; product copy calls them students.
+The six HU IT major codes are `DS_AI`, `BIT`, `CIS`, `CS`, `CYBER`, and `SE`. The six career path slugs are `fullstack`, `mobile`, `ai_data`, `cybersecurity`, `se_qa`, and `ui_ux_product`. Accounts retain the API role `seeker`; user-facing copy calls them students or opportunity seekers as appropriate. Show localized names, never raw slugs.
 
 Elective classifications are `eligible_now`, `locked_prerequisite`, and `already_completed`. A lock states every missing course code and credit-hour threshold. Only major electives in the student's major and selected career path are recommended. Course tags are guidance, not a claim of an official HU career-path endorsement. The study-plan edition and source must be visible in the dataset so future plan revisions can be distinguished.
 
 ## Provider trust
 
-Companies choose one provider type: `internship_provider` for practical student internships, or `course_provider` for career-skill courses with a clear fee and currency, including free or symbolic-fee offerings. Opportunities state their target majors and career paths. Verification status remains distinct from provider type. Student-facing publishing must honor the existing company verification rule until a replacement trust policy is explicitly approved.
+Companies choose a Courses (`دورات`, `course_provider`) or Training (`تدريب`, currently `internship_provider`) path. Training includes practical opportunities; the existing API value stays for compatibility. The five-step provider onboarding collects contact and company details, a Jordanian phone number of exactly ten digits starting `07` without a country code, governorate plus a manually entered area, operating details, logo, and commercial registration/verification information. Password fields belong to account registration or account settings, not this onboarding flow. Course providers explicitly agree to CareerHub's 20% share of course revenue; record the first acceptance. Course offerings show a clear fee and currency, including free offerings. Opportunities state their target majors and career paths where the API requires them. Verification status remains distinct from provider type. Only active, verified providers are shown publicly under the current trust rule. Public profiles and opportunity cards may show logos and helpful provider details, but commercial registration, contact-person, commission, and private verification records stay private.
+
+Admins review company identity, commercial registration, and other verification items, then approve or reject verification. They also oversee users, opportunities, moderation, and payments. Keep verification decisions separate from the provider's Courses or Training choice.
 
 ## Data and transition rules
 

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\JobPostResource;
+use App\Http\Resources\PublicCompanyResource;
+use App\Models\Company;
 use App\Services\OpportunityService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -18,13 +20,16 @@ class OpportunityController extends Controller
             'provider_type' => ['sometimes', Rule::in(['internship_provider', 'course_provider'])],
             'major' => ['sometimes', Rule::exists('majors', 'code')],
             'career_path' => ['sometimes', Rule::exists('career_paths', 'slug')],
+            'company_id' => ['sometimes', 'integer', 'min:1'],
         ]);
 
         $posts = $opportunities->matching(
             $filters['provider_type'] ?? null,
             $filters['major'] ?? null,
             $filters['career_path'] ?? null,
-        )->orderByDesc('created_at')->orderByDesc('post_id')->paginate(15);
+        )->when(isset($filters['company_id']), function ($query) use ($filters): void {
+            $query->where('company_id', $filters['company_id']);
+        })->orderByDesc('is_featured')->orderByDesc('created_at')->orderByDesc('post_id')->paginate(15);
 
         $items = [];
         foreach ($posts as $post) {
@@ -40,5 +45,15 @@ class OpportunityController extends Controller
                 'total' => $posts->total(),
             ],
         ]);
+    }
+
+    public function company(int $id): JsonResponse
+    {
+        $company = Company::query()
+            ->where('verification_status', 'verified')
+            ->where('is_active', true)
+            ->findOrFail($id);
+
+        return ApiResponse::success((new PublicCompanyResource($company))->resolve());
     }
 }

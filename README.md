@@ -1,6 +1,6 @@
 # CareerHub
 
-CareerHub is a full-stack recruitment, career readiness, and academic progress tracking platform built with a **React** frontend and a **Laravel** backend. It connects students/job seekers, companies, and platform administrators in a structured workflow with bilingual support—defaulting to Arabic (`ar`) alongside English (`en`).
+CareerHub is a full-stack platform for technology learners and job seekers in Jordan. It connects them with courses, training, and practical opportunities from identifiable providers through a **React** frontend and **Laravel** backend. HU IT academic guidance is one supported path. Arabic (`ar`) is the default language alongside English (`en`).
 
 ---
 
@@ -16,9 +16,9 @@ CareerHub is a full-stack recruitment, career readiness, and academic progress t
 ## Core Features
 
 ### 1. Role-Based Dashboards
-* **Seeker Workspace:** Allows students and job seekers to manage their profile, browse and apply for internships or job opportunities, track application statuses, review academic course progress, and practice AI-assisted interviews.
-* **Companies Dashboard:** Enables employers and training providers to publish opportunities, review candidate applications, and manage recruitment pipelines.
-* **Admin Dashboard:** Provides platform oversight, user and company management, plan configuration, and payment monitoring.
+* **Seeker Workspace (الطالب / الباحث عن فرص):** Lets learners browse opportunities and courses, see company logos and safe public details, apply, track applications, review academic progress where relevant, and practice AI-assisted interviews. An unverified seeker can correct their email on the OTP screen and receive a new code.
+* **Company Dashboard (الشركة / مزود الدورات أو التدريب):** Supports separate Courses (`دورات`) and Training (`تدريب`) paths. Five-step onboarding collects a 10-digit `07` phone without country code, governorate and manual area, commercial registration/verification details, and a logo, with no password fields. Course providers explicitly agree to CareerHub's 20% share.
+* **Admin Dashboard (الأدمن):** Reviews company commercial registration and verification items and oversees users, opportunities, moderation, plans, and payments.
 
 ### 2. Academic Courses & Study Plan
 * Direct sidebar navigation (`Courses` / `Study Courses`) to `SeekerCoursesPage.jsx`, allowing students to view completed vs. remaining courses and track academic progress cleanly alongside career opportunities.
@@ -34,7 +34,7 @@ CareerHub is a full-stack recruitment, career readiness, and academic progress t
 * **Instant Activation:** Access is activated immediately once Stripe confirms payment without waiting for manual admin approval.
 
 ### 5. Design References (`design-refs/`)
-* Layout and spacing reference assets are organized under `design-refs/dashboard-layout/` to guide future structural updates for the Admin and Companies dashboards while preserving CareerHub's exact color palette, business rules, and existing logic.
+* Layout and spacing reference assets under `design-refs/dashboard-layout/` guide all role dashboards while preserving CareerHub's exact color palette. Arabic uses RTL layout; numbers, codes, emails, and URLs stay isolated LTR, and user-facing labels replace raw slugs.
 
 ---
 

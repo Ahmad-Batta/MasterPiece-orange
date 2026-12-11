@@ -32,13 +32,13 @@ function CompanyJobCard({ job, t, language, number }) {
           <p className="mt-1 break-words text-xs text-[#1C221E]/70" dir="auto">{job.category || t('admin.companyProfile.notProvided')}</p>
         </div>
         <StatusPill tone={job.status === 'active' ? 'success' : job.status === 'draft' ? 'warning' : 'neutral'}>
-          {t(`admin.companyProfile.jobStatuses.${job.status || 'draft'}`)}
+          {t(`admin.companyProfile.jobStatuses.${job.status}`, { defaultValue: t('admin.catalog.status.unknown') })}
         </StatusPill>
       </div>
       <dl className="mt-4 grid min-w-0 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
         {facts.map(([key, value]) => <div key={key} className="min-w-0">
           <dt className="text-[#1C221E]/65">{t(`admin.companyProfile.${key}`)}</dt>
-          <dd className="mt-1 break-words tabular-nums text-[#1C221E]" dir="auto">{value}</dd>
+          <dd className="mt-1 break-words tabular-nums text-[#1C221E]" dir={['salary', 'applicants', 'postedAt'].includes(key) ? 'ltr' : 'auto'}>{value}</dd>
         </div>)}
       </dl>
     </article>
@@ -91,12 +91,12 @@ export default function CompanyProfileView({ profile, onDownload, isDownloading,
 
       <section className={card} aria-labelledby="company-contact-title">
         <h3 id="company-contact-title" className="mb-4 text-lg font-semibold text-[#1C221E]">{t('admin.companyProfile.contactTitle')}</h3>
-        <dl className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">{fields.map(([key, value]) => <div key={key} className="min-w-0"><dt className="text-xs font-medium text-[#1C221E]/65">{t(`admin.companyProfile.${key}`)}</dt><dd className="mt-1 break-words text-sm text-[#1C221E]" dir="auto">{key === 'website' && website ? <a className="break-all underline underline-offset-2 hover:text-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" href={website} target="_blank" rel="noreferrer">{value}</a> : value || t('admin.companyProfile.notProvided')}</dd></div>)}</dl>
+        <dl className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">{fields.map(([key, value]) => <div key={key} className="min-w-0"><dt className="text-xs font-medium text-[#1C221E]/65">{t(`admin.companyProfile.${key}`)}</dt><dd className="mt-1 break-words text-sm text-[#1C221E]" dir={['email', 'website', 'joined'].includes(key) ? 'ltr' : 'auto'}>{key === 'website' && website ? <a className="break-all underline underline-offset-2 hover:text-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" href={website} target="_blank" rel="noreferrer">{value}</a> : value || t('admin.companyProfile.notProvided')}</dd></div>)}</dl>
       </section>
 
       <section className={card} aria-labelledby="company-jobs-title" aria-busy={isJobsLoading}>
         <div className="mb-6 flex flex-wrap items-center gap-4"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#A37E5E]/12 text-[#A37E5E]"><BriefcaseBusiness className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" /></span><div className="min-w-0 flex-1"><h3 id="company-jobs-title" className="text-lg font-semibold text-[#1C221E]">{t('admin.companyProfile.jobs')}</h3><p className="text-xs text-[#1C221E]/70">{t('admin.companyProfile.jobsSubtitle')}</p></div></div>
-        <div className="mb-6 flex flex-wrap gap-3 text-xs text-[#1C221E]/75"><span>{t('admin.companyProfile.totalJobs')}: <strong className="tabular-nums text-[#1C221E]">{number.format(jobs.total ?? 0)}</strong></span><span>{t('admin.companyProfile.activeJobs')}: <strong className="tabular-nums text-[#1C221E]">{number.format(jobs.active ?? 0)}</strong></span><span>{t('admin.companyProfile.closedJobs')}: <strong className="tabular-nums text-[#1C221E]">{number.format(jobs.closed ?? 0)}</strong></span></div>
+        <div className="mb-6 flex flex-wrap gap-3 text-xs text-[#1C221E]/75"><span>{t('admin.companyProfile.totalJobs')}: <strong className="tabular-nums text-[#1C221E]" dir="ltr">{number.format(jobs.total ?? 0)}</strong></span><span>{t('admin.companyProfile.activeJobs')}: <strong className="tabular-nums text-[#1C221E]" dir="ltr">{number.format(jobs.active ?? 0)}</strong></span><span>{t('admin.companyProfile.closedJobs')}: <strong className="tabular-nums text-[#1C221E]" dir="ltr">{number.format(jobs.closed ?? 0)}</strong></span></div>
         {isJobsLoading ? (
           <div className="space-y-4" role="status" aria-label={t('common.loading')}>
             {[1, 2, 3].map((item) => <div key={item} className="h-28 animate-pulse rounded-lg bg-[#E5E2D9]/60" />)}

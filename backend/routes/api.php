@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EmailOtpController;
 use App\Http\Controllers\Api\CandidateController;
 use App\Http\Controllers\Api\CompanyController;
+use App\Http\Controllers\Api\CoursePaymentController;
+use App\Http\Controllers\Api\FeaturedPromotionController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\InterviewPrepController;
 use App\Http\Controllers\Api\OpportunityController;
@@ -24,6 +26,7 @@ Route::get('/majors', [AcademicCatalogController::class, 'majors']);
 Route::get('/career-paths', [AcademicCatalogController::class, 'careerPaths']);
 Route::get('/majors/{code}/courses', [AcademicCatalogController::class, 'courses']);
 Route::get('/opportunities', [OpportunityController::class, 'index']);
+Route::get('/companies/{id}', [OpportunityController::class, 'company'])->whereNumber('id');
 Route::get('/plans', [PaymentController::class, 'plans'])->name('api.plans.index');
 Route::get('/categories', [JobController::class, 'categories']);
 Route::get('/platform-config', [PlatformSettingsController::class, 'publicConfig']);
@@ -35,6 +38,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::middleware('role:seeker,company')->prefix('auth/email-otp')->group(function (): void {
         Route::post('/send', [EmailOtpController::class, 'send'])->name('api.auth.email-otp.send');
         Route::post('/verify', [EmailOtpController::class, 'verify'])->name('api.auth.email-otp.verify');
+        Route::put('/email', [EmailOtpController::class, 'changeEmail'])->name('api.auth.email-otp.change-email');
     });
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
@@ -53,6 +57,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/jobs/{id}/interview-prep/evaluate', [InterviewPrepController::class, 'evaluate']);
 
         Route::prefix('seeker')->group(function (): void {
+            Route::post('/courses/{id}/checkout', [CoursePaymentController::class, 'checkout'])->whereNumber('id');
+            Route::get('/courses/{id}/payment', [CoursePaymentController::class, 'status'])->whereNumber('id');
             Route::get('/profile', [CandidateController::class, 'profile']);
             Route::get('/academic-profile', [AcademicProfileController::class, 'show']);
             Route::put('/academic-profile', [AcademicProfileController::class, 'update']);
@@ -64,6 +70,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     });
 
     Route::middleware(['role:company', EnsureEmailVerified::class])->prefix('company')->group(function (): void {
+        Route::post('/featured-checkout', [FeaturedPromotionController::class, 'checkout']);
+        Route::get('/featured-promotions/{id}', [FeaturedPromotionController::class, 'show'])->whereNumber('id');
         Route::get('/stats', [CompanyController::class, 'stats'])->name('api.company.stats');
         Route::get('/profile', [CompanyController::class, 'profile']);
         Route::put('/profile', [CompanyController::class, 'updateProfile']);

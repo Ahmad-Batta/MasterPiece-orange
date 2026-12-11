@@ -36,6 +36,25 @@ class CompanyProfileUploadsTest extends TestCase
         $this->getJson('/api/me')->assertJsonPath('data.user.image_url', $url)->assertJsonPath('data.user.logo_url', $url);
     }
 
+    public function test_old_local_logo_urls_use_the_configured_public_disk_url(): void
+    {
+        config()->set('filesystems.disks.public.url', 'http://localhost:8000/storage');
+        $company = $this->company();
+        $company->update([
+            'logo_url' => 'http://localhost/storage/company-logos/'.$company->getKey().'/old-logo.jpg',
+        ]);
+        Sanctum::actingAs($company->fresh(), ['role:company']);
+
+        $expected = 'http://localhost:8000/storage/company-logos/'.$company->getKey().'/old-logo.jpg';
+        $this->getJson('/api/company/profile')
+            ->assertOk()
+            ->assertJsonPath('data.image_url', $expected)
+            ->assertJsonPath('data.logo_url', $expected);
+        $this->getJson('/api/me')
+            ->assertOk()
+            ->assertJsonPath('data.user.image_url', $expected);
+    }
+
     public function test_verification_document_is_private_and_can_be_reviewed_then_replaced_after_rejection(): void
     {
         $disk = Storage::fake('local');

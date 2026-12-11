@@ -58,7 +58,7 @@ class PaymentService
                     'quantity' => 1,
                     'price_data' => [
                         'currency' => strtolower($plan->currency),
-                        'unit_amount' => (int) round(((float) $plan->price) * 100),
+                        'unit_amount' => $this->minorAmount($plan->price, $plan->currency),
                         'product_data' => ['name' => $plan->name],
                     ],
                 ]],
@@ -67,6 +67,10 @@ class PaymentService
             $payment->update(['gateway_session_id' => $session->id]);
 
             return ['payment' => $payment->fresh(), 'checkout_url' => $session->url, 'gateway' => 'stripe'];
+        } catch (\Stripe\Exception\ApiErrorException $exception) {
+            $payment->update(['status' => 'failed']);
+            report($exception);
+            throw new PaymentGatewayException($exception->getMessage());
         } catch (Throwable $exception) {
             $payment->update(['status' => 'failed']);
             report($exception);
@@ -109,7 +113,7 @@ class PaymentService
             return;
         }
 
-        $expectedAmount = (int) round(((float) $payment->amount) * 100);
+        $expectedAmount = $this->minorAmount($payment->amount, $payment->currency);
         if (
             $session->id !== $sessionId
             || $session->mode !== 'payment'
@@ -169,7 +173,7 @@ class PaymentService
             return false;
         }
 
-        $expectedMinorAmount = (int) round(((float) $payment->amount) * 100);
+        $expectedMinorAmount = $this->minorAmount($payment->amount, $payment->currency);
         if (
             $payment->gateway !== 'stripe'
             || $payment->gateway_session_id !== $session->id
@@ -276,5 +280,56 @@ class PaymentService
         return Payment::query()->where('status', 'paid')
             ->selectRaw('currency, SUM(amount) AS amount, COUNT(*) AS transactions')
             ->groupBy('currency')->orderBy('currency')->get()->toArray();
+    }
+
+    public function platformRevenue(): array
+    {
+        $course = app(CoursePaymentService::class)->totals();
+        $promotions = app(FeaturedPromotionService::class)->totals();
+        $totals = $this->paidTotalsByCurrency();
+        $legacyJod = 0;
+        $legacyJodCount = 0;
+        $jodFound = false;
+
+        foreach ($totals as &$total) {
+            if ($total['currency'] !== 'JOD') {
+                continue;
+            }
+
+            $legacyJod = (int) round((float) $total['amount'] * 1000);
+            $legacyJodCount = (int) $total['transactions'];
+            $jodFound = true;
+            $courseMinor = (int) round((float) $course['platform_share'] * 1000);
+            $promotionMinor = (int) round((float) $promotions['amount'] * 1000);
+            $total['amount'] = number_format(($legacyJod + $courseMinor + $promotionMinor) / 1000, 3, '.', '');
+            $total['transactions'] += $course['paid_enrollments'] + $promotions['purchases'];
+        }
+        unset($total);
+
+        if (! $jodFound && ($course['paid_enrollments'] > 0 || $promotions['purchases'] > 0)) {
+            $totals[] = [
+                'currency' => 'JOD',
+                'amount' => number_format((float) $course['platform_share'] + (float) $promotions['amount'], 3, '.', ''),
+                'transactions' => $course['paid_enrollments'] + $promotions['purchases'],
+            ];
+            usort($totals, fn ($first, $second) => strcmp($first['currency'], $second['currency']));
+        }
+
+        return [
+            'totals' => $totals,
+            'sources' => [
+                ['source' => 'course_commission', 'amount' => $course['platform_share'], 'transactions' => $course['paid_enrollments'], 'currency' => 'JOD'],
+                ['source' => 'featured_promotions', 'amount' => $promotions['amount'], 'transactions' => $promotions['purchases'], 'currency' => 'JOD'],
+                ['source' => 'legacy_payments', 'amount' => number_format($legacyJod / 1000, 3, '.', ''), 'transactions' => $legacyJodCount, 'currency' => 'JOD'],
+            ],
+            'featured_promotions' => $promotions,
+        ];
+    }
+
+    private function minorAmount(string|float|int $amount, string $currency): int
+    {
+        $multiplier = strtoupper($currency) === 'JOD' ? 1000 : 100;
+
+        return (int) round(((float) $amount) * $multiplier);
     }
 }

@@ -108,6 +108,57 @@ class EmailOtpTest extends TestCase
         $this->getJson('/api/me')->assertOk()->assertJsonPath('data.user.email_verified', false);
     }
 
+    public function test_unverified_account_can_correct_email_and_verify_with_a_fresh_code(): void
+    {
+        foreach (['seeker', 'company'] as $role) {
+            $account = $this->account($role);
+            Sanctum::actingAs($account, ['role:'.$role]);
+            $this->postJson('/api/auth/email-otp/send')->assertOk();
+
+            $oldCode = null;
+            Mail::assertSent(EmailOtpMail::class, function (EmailOtpMail $mail) use ($account, &$oldCode): bool {
+                if ($mail->hasTo($account->email)) {
+                    $oldCode = $mail->code;
+                }
+                return true;
+            });
+
+            $newEmail = 'corrected-'.$role.'@example.test';
+            $this->putJson('/api/auth/email-otp/email', ['email' => $newEmail, 'locale' => 'ar'])
+                ->assertOk()
+                ->assertJsonPath('data.email', $newEmail)
+                ->assertJsonPath('data.cooldown_seconds', 60);
+            $this->assertSame($newEmail, $account->fresh()->email);
+            $this->postJson('/api/auth/email-otp/verify', ['code' => $oldCode])->assertUnprocessable();
+
+            $newCode = null;
+            Mail::assertSent(EmailOtpMail::class, function (EmailOtpMail $mail) use ($newEmail, &$newCode): bool {
+                if ($mail->hasTo($newEmail)) {
+                    $newCode = $mail->code;
+                }
+                return true;
+            });
+            $this->assertIsString($newCode);
+            $this->postJson('/api/auth/email-otp/verify', ['code' => $newCode])->assertOk();
+            $this->putJson('/api/auth/email-otp/email', ['email' => 'again-'.$role.'@example.test'])
+                ->assertForbidden()->assertJsonPath('code', 'EMAIL_ALREADY_VERIFIED');
+        }
+    }
+
+    public function test_correction_rejects_duplicate_and_unchanged_emails(): void
+    {
+        $company = $this->account('company');
+        $student = $this->account('seeker');
+        Sanctum::actingAs($student, ['role:seeker']);
+
+        $this->putJson('/api/auth/email-otp/email', ['email' => $company->email])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->putJson('/api/auth/email-otp/email', ['email' => $student->email])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertSame('seeker@example.test', $student->fresh()->email);
+        Mail::assertNothingSent();
+    }
+
     private function account(string $role): Seeker|Company
     {
         if ($role === 'company') {

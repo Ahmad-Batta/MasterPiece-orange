@@ -12,7 +12,6 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData } from '../utils/apiResponse';
 import FormField from '../components/FormField';
-import { industries } from '../utils/profileOptions';
 
 const uploads = {
   logo: { endpoint: '/company/logo', field: 'image', accept: '.jpg,.jpeg,.png,.webp', maxMb: 2 },
@@ -47,6 +46,10 @@ function CompanyFileUpload({ kind, onSaved }) {
     setError('');
     try {
       const saved = getApiData(await api.post(endpoint, data));
+      if (kind === 'logo' && (!saved.image_url || !saved.logo_url)) {
+        setError(t('companyProfileUploads.uploadError'));
+        return;
+      }
       onSaved(saved);
       setFile(null);
       notify(t(`${key}.success`));
@@ -60,7 +63,7 @@ function CompanyFileUpload({ kind, onSaved }) {
   return (
     <div className="space-y-4">
       {kind === 'logo'
-        ? <CroppedImageDropzone accept={accept} label={t(`${key}.choose`)} hint={t(`${key}.hint`)} file={file} onSelect={select} error={error} invalidMessage={t(`${key}.invalid`)} disabled={busy} />
+        ? <CroppedImageDropzone accept={accept} label={t(`${key}.choose`)} hint={<>{t('uploads.imageFormatsLabel')} <bdi dir="ltr">JPG · PNG · WEBP</bdi> · {t('uploads.maxImageSizeLabel')} <bdi dir="ltr">2MB</bdi></>} file={file} onSelect={select} error={error} invalidMessage={t(`${key}.invalid`)} disabled={busy} />
         : <FileDropzone accept={accept} label={t(`${key}.choose`)} hint={t(`${key}.hint`)} file={file} onSelect={select} error={error} disabled={busy} />}
       <Button onClick={upload} loading={busy} disabled={!file}>{t(`${key}.submit`)}</Button>
     </div>
@@ -72,10 +75,24 @@ export default function CompanyProfilePage() {
   const { notify } = useToast();
   const { updateProfileImage } = useAuth();
   const { profile, setProfile, profileLoading, profileError, reloadProfile } = useOutletContext();
-  const industryOption = industries.find(([value]) => value === profile?.industry);
   const [providerType, setProviderType] = useState('');
   const [providerError, setProviderError] = useState('');
   const [savingProvider, setSavingProvider] = useState(false);
+
+  const techDomains = [
+    'Web development', 'Mobile development', 'AI and data',
+    'Cybersecurity', 'Software engineering and QA', 'UI/UX and product design',
+  ];
+  function domainLabel(value) {
+    if (value === 'Technology') return t('companyWorkspace.technology');
+    if (!techDomains.includes(value)) return t('companyWorkspace.updateSpecialization');
+    return t(`companyOnboarding.courseOptions.domains.${value}`);
+  }
+
+  function savedDetail(value, group) {
+    if (!value) return '';
+    return t(`companyOnboarding.courseOptions.${group}.${value}`, { defaultValue: t('companyWorkspace.unspecified') });
+  }
 
   useEffect(() => { setProviderType(profile?.provider_type || ''); }, [profile?.provider_type]);
 
@@ -123,28 +140,36 @@ export default function CompanyProfilePage() {
           </FormField>
           <Button type="submit" loading={savingProvider} disabled={!providerType || providerType === profile.provider_type}>{t('common.save')}</Button>
         </form>
-        <section className="surface-card min-w-0 space-y-4">
-          <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">
+        <div className="surface-card space-y-2 text-sm text-[#1C221E]/75">
+          <p>{t('companyWorkspace.profileScore')}: <bdi dir="ltr" className="tabular-nums">{profile.profile_score ?? 0}%</bdi></p>
+          <p>{t('companyWorkspace.verificationStatus', { status: t(`companyWorkspace.status.${profile.verification_status}`, { defaultValue: t('companyWorkspace.status.unverified') }) })}</p>
+          {profile.provider_type === 'course_provider' && <p>{t('companyWorkspace.courseShare')} <bdi dir="ltr">20%</bdi> · {t(profile.courses_commission_agreed_at ? 'companyWorkspace.courseShareAgreed' : 'companyWorkspace.courseSharePending')}</p>}
+        </div>
+        <section className="surface-card min-w-0">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-4 border-b border-[#E5E2D9] pb-6">
             <div className="min-w-0"><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOnboarding.title')}</h2><p className="mt-1 text-sm text-[#1C221E]/70">{t('companyOnboarding.profileSummary')}</p></div>
-            <Link to="/company/onboarding" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#2B362E] px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A37E5E]">{t('companyOnboarding.editProfile')}</Link>
+            <Link to="/company/onboarding" className="button-primary">{t('companyOnboarding.editProfile')}</Link>
           </div>
-          <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2">
+          <dl className="grid min-w-0 gap-4 pt-6 text-sm sm:grid-cols-2">
             {[
-              ['username', profile.master_profile?.username],
-              ['phone_number', [profile.master_profile?.phone_country_code, profile.master_profile?.phone_number].filter(Boolean).join(' ')],
-              ['industry', industryOption ? t(`companyOnboarding.industries.${industryOption[1]}`) : profile.industry],
-              ['headquarters_city', [profile.master_profile?.headquarters_city, profile.master_profile?.headquarters_country ? t(`seeker.manualCv.countries.${profile.master_profile.headquarters_country}`, { defaultValue: profile.master_profile.headquarters_country }) : ''].filter(Boolean).join(', ')],
+              ['phone_number', profile.master_profile?.phone_number],
+              ['specialization', profile.industry ? domainLabel(profile.industry) : ''],
+              ['domains', profile.master_profile?.tools?.map(domainLabel).join(' · ')],
+              ['governorate', profile.master_profile?.headquarters_country ? t(`companyOnboarding.governorates.${profile.master_profile.headquarters_country}`, { defaultValue: t('companyWorkspace.unspecified') }) : ''],
+              ['area', profile.master_profile?.headquarters_city],
               ['website', profile.website],
               ['linkedin_url', profile.master_profile?.linkedin_url],
-              ['founded_date', profile.master_profile?.founded_date || profile.master_profile?.founded_year],
-              ['company_size', profile.master_profile?.company_size ? t(`companyOnboarding.options.company_size.${profile.master_profile.company_size}`) : ''],
-              ['business_model', profile.master_profile?.business_model ? t(`companyOnboarding.options.business_model.${profile.master_profile.business_model}`) : ''],
-              ['workflow', profile.master_profile?.workflow ? t(`companyOnboarding.options.workflow.${profile.master_profile.workflow}`) : ''],
-              ['work_mode', profile.master_profile?.work_mode ? t(`companyOnboarding.options.work_mode.${profile.master_profile.work_mode}`) : ''],
-              ['tools', profile.master_profile?.tools?.join(' · ')],
-              ['benefits', profile.master_profile?.benefits?.join(' · ')],
+              ['mode', profile.master_profile?.work_mode ? t(`companyOnboarding.options.mode.${profile.master_profile.work_mode}`, { defaultValue: t('companyWorkspace.unspecified') }) : ''],
+              [profile.provider_type === 'course_provider' ? 'level' : 'duration', profile.provider_type === 'course_provider' ? savedDetail(profile.master_profile?.benefits?.[0], 'levels') : profile.master_profile?.benefits?.[0]],
+              [profile.provider_type === 'course_provider' ? 'highlight' : 'compensation', profile.provider_type === 'course_provider' ? savedDetail(profile.master_profile?.benefits?.[1], 'outcomes') : profile.master_profile?.benefits?.[1] ? t(`companyOnboarding.options.compensation.${profile.master_profile.benefits[1]}`, { defaultValue: t('companyWorkspace.unspecified') }) : ''],
+              ['contact_name', profile.master_profile?.username],
               ['about', profile.about],
-            ].filter(([, value]) => value).map(([key, value]) => <div key={key} className="min-w-0"><dt className="font-semibold text-[#2B362E]">{t(`companyOnboarding.fields.${key}`)}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]/75" dir="auto">{value}</dd></div>)}
+            ].filter(([, value]) => value).map(([key, value]) => (
+              <div key={key} className={`min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4 ${key === 'about' ? 'sm:col-span-2' : ''}`}>
+                <dt className="font-medium text-[#1C221E]/70">{t(`companyOnboarding.fields.${key}`)}</dt>
+                <dd className="mt-2 whitespace-pre-wrap break-words text-[#1C221E]" dir={['phone_number', 'website', 'linkedin_url', 'duration'].includes(key) ? 'ltr' : 'auto'}>{value}</dd>
+              </div>
+            ))}
           </dl>
         </section>
         <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -154,7 +179,7 @@ export default function CompanyProfilePage() {
               <div className="min-w-0">
                 <h2 className="break-words text-lg font-semibold text-[#2B362E]" dir="auto">{profile.company_name}</h2>
                 <p className="break-words text-sm text-[#1C221E]/75" dir="auto">
-                  {[profile.industry, profile.location].filter(Boolean).join(' · ')}
+                  {[profile.provider_type === 'course_provider' ? t('provider.course') : profile.provider_type === 'internship_provider' ? t('provider.internship') : t('provider.selectType'), profile.location].filter(Boolean).join(' · ')}
                 </p>
               </div>
             </div>

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import Button from '../components/Button';
+import FormField from '../components/FormField';
 import { dashboardPath, useAuth } from '../context/AuthContext';
 
 export default function EmailOtpPage() {
@@ -19,6 +20,10 @@ export default function EmailOtpPage() {
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [editingEmail, setEditingEmail] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [changingEmail, setChangingEmail] = useState(false);
 
   useEffect(() => {
     if (cooldown < 1) return undefined;
@@ -102,12 +107,58 @@ export default function EmailOtpPage() {
     }
   }
 
+  async function changeEmail(event) {
+    event.preventDefault();
+    if (changingEmail) return;
+    const email = newEmail.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setEmailError(t('validation.email'));
+      return;
+    }
+    if (email === session.user.email.toLowerCase()) {
+      setEmailError(t('emailOtp.differentEmail'));
+      return;
+    }
+
+    setChangingEmail(true);
+    setEmailError('');
+    setError('');
+    setNotice('');
+    try {
+      const response = await api.put('/auth/email-otp/email', { email, locale: i18n.language === 'ar' ? 'ar' : 'en' });
+      updateCurrentUser({ ...session.user, email: response.data.data.email, email_verified: false });
+      setDigits(Array(6).fill(''));
+      setCooldown(response.data.data.cooldown_seconds || 0);
+      setEditingEmail(false);
+      setNewEmail('');
+      setNotice(t('emailOtp.emailChanged'));
+    } catch (reason) {
+      if (reason.response?.data?.email) {
+        updateCurrentUser({ ...session.user, email: reason.response.data.email, email_verified: false });
+        setDigits(Array(6).fill(''));
+        setCooldown(reason.response.data.retry_after || 0);
+        setEditingEmail(false);
+        setNotice(t('emailOtp.emailChangedSendFailed'));
+      } else if (reason.response?.status === 422) {
+        setEmailError(t('emailOtp.emailUnavailable'));
+      } else {
+        setEmailError(t('emailOtp.changeEmailError'));
+      }
+    } finally {
+      setChangingEmail(false);
+    }
+  }
+
   if (session?.user?.email_verified !== false) return <Navigate to={dashboardPath(session.role)} replace />;
 
   return <main id="main-content" className="mx-auto w-full max-w-7xl min-w-0 px-4 py-8 sm:px-6 lg:px-8">
     <section className="surface-card mx-auto w-full max-w-md min-w-0 space-y-6">
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2B362E]/10 text-[#2B362E]"><MailCheck className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" /></div>
-      <div className="space-y-2"><h1 className="font-display text-2xl font-semibold text-[#2B362E]">{t('emailOtp.title')}</h1><p className="break-words text-sm leading-relaxed text-[#1C221E]/75">{t('emailOtp.intro')} <span dir="auto" className="font-semibold">{session.user.email}</span></p></div>
+      <div className="space-y-2"><h1 className="font-display text-2xl font-semibold text-[#2B362E]">{t('emailOtp.title')}</h1><p className="break-words text-sm leading-relaxed text-[#1C221E]/75">{t('emailOtp.intro')} <bdi dir="ltr" className="font-semibold">{session.user.email}</bdi></p><button type="button" onClick={() => { setEditingEmail((value) => !value); setNewEmail(''); setEmailError(''); }} className="text-sm font-medium text-[#2B362E] underline underline-offset-4 transition-colors hover:text-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" aria-expanded={editingEmail}>{t('emailOtp.changeEmail')}</button></div>
+      {editingEmail && <form onSubmit={changeEmail} noValidate className="space-y-4 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
+        <FormField type="email" dir="ltr" autoComplete="email" label={t('emailOtp.newEmail')} value={newEmail} onChange={(event) => { setNewEmail(event.target.value); setEmailError(''); }} error={emailError} required />
+        <Button type="submit" loading={changingEmail} disabled={verifying || sending}>{t('emailOtp.saveAndSend')}</Button>
+      </form>}
       <form onSubmit={verify} className="space-y-4" noValidate>
         <div role="group" aria-labelledby="email-otp-label" aria-describedby={error ? 'email-otp-error' : undefined}>
           <p id="email-otp-label" className="mb-2 text-sm font-medium text-[#1C221E]">{t('emailOtp.code')}</p>
@@ -136,7 +187,7 @@ export default function EmailOtpPage() {
         {notice && <p role="status" className="text-sm text-[#15803D]">{notice}</p>}
         <Button type="submit" loading={verifying} className="w-full">{t('emailOtp.verify')}</Button>
       </form>
-      <div className="flex min-w-0 flex-wrap items-center gap-3"><Button variant="secondary" onClick={sendCode} loading={sending} disabled={cooldown > 0}>{t('emailOtp.resend')}</Button>{cooldown > 0 && <span className="text-sm tabular-nums text-[#1C221E]/70" role="status">{t('emailOtp.cooldown', { seconds: cooldown })}</span>}</div>
+      <div className="flex min-w-0 flex-wrap items-center gap-3"><Button variant="secondary" onClick={sendCode} loading={sending} disabled={cooldown > 0}>{t('emailOtp.resend')}</Button>{cooldown > 0 && <span className="text-sm tabular-nums text-[#1C221E]/70" role="status">{t('emailOtp.cooldownBefore')} <bdi dir="ltr">{cooldown}</bdi> {t('emailOtp.cooldownAfter')}</span>}</div>
     </section>
   </main>;
 }

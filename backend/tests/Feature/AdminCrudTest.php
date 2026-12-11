@@ -102,6 +102,8 @@ class AdminCrudTest extends TestCase
         $stats = $this->getJson('/api/admin/stats')->assertOk()->assertJsonPath('data.total_applications', 1);
         $stats->assertJsonStructure(['data' => ['recent_activities' => [['type', 'occurred_at', 'description', 'entity_id']]]]);
         $this->assertSame('application', $stats->json('data.recent_activities.0.type'));
+        $postActivity = collect($stats->json('data.recent_activities'))->firstWhere('type', 'job_post_published');
+        $this->assertSame('Senior Business Analyst', $postActivity['description']);
     }
 
     public function test_admin_can_view_full_job_post_and_paginated_applicants(): void
