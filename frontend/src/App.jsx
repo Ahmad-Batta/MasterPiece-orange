@@ -31,6 +31,7 @@ const SeekerSettingsPage = lazy(() => import('./pages/SeekerSettingsPage'));
 const CompanyJobsPage = lazy(() => import('./pages/CompanyJobsPage'));
 const CompanyProfilePage = lazy(() => import('./pages/CompanyProfilePage'));
 const CompanyApplicantsPage = lazy(() => import('./pages/CompanyApplicantsPage'));
+const CompanyApplicantDetailsPage = lazy(() => import('./pages/CompanyApplicantDetailsPage'));
 const CompanySettingsPage = lazy(() => import('./pages/CompanySettingsPage'));
 const CompanyOverviewPage = lazy(() => import('./pages/CompanyOverviewPage'));
 const CompanyOnboardingPage = lazy(() => import('./pages/CompanyOnboardingPage'));
@@ -95,6 +96,7 @@ function ApplicationRoutes() {
           <Route path="jobs" element={<CompanyJobsPage />} />
           <Route path="profile" element={<CompanyProfilePage />} />
           <Route path="applicants" element={<CompanyApplicantsPage />} />
+          <Route path="applicants/:id" element={<CompanyApplicantDetailsPage />} />
           <Route path="settings" element={<CompanySettingsPage />} />
         </Route>
         <Route path="/payments/success" element={<PaymentReturn status="returned" />} />

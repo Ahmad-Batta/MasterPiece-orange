@@ -31,7 +31,7 @@ export default function JobCard({ job }) {
   return (
     <Link to={destination} state={!session ? { from: '/seeker/jobs' } : undefined} className="group block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2" aria-label={t('jobs.cardSummary', { title: job.title, company, location, category, salary })}>
       <article className="surface-card flex min-h-full flex-col gap-4 transition-colors duration-150 group-hover:border-[#2B362E] group-focus-visible:border-[#A37E5E]">
-        <div className="flex flex-wrap items-center gap-2"><h3 className="text-base font-semibold leading-relaxed text-[#2B362E] sm:text-lg">{job.title}</h3>{job.is_featured && <span className="rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs font-medium text-[#8E6B4D]">{t('provider.featured')}</span>}</div>
+        <div className="flex flex-wrap items-center gap-2">{job.is_featured && <span className="w-full rounded-lg bg-[#2B362E] px-4 py-2 text-sm font-semibold text-white">{t('provider.featured')}</span>}<h3 className="text-base font-semibold leading-relaxed text-[#2B362E] sm:text-lg">{job.title}</h3></div>
         <div className="flex flex-wrap items-center gap-2 text-sm text-[#1C221E]">
           <ProfileAvatar src={job.company?.image_url || job.company?.logo_url} name={company} className="h-10 w-10 rounded-xl text-xs" />
           <span className="font-medium" dir="auto">{company}</span>

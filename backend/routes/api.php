@@ -71,6 +71,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::middleware(['role:company', EnsureEmailVerified::class])->prefix('company')->group(function (): void {
         Route::post('/featured-checkout', [FeaturedPromotionController::class, 'checkout']);
+        Route::get('/featured-credits', [FeaturedPromotionController::class, 'credits']);
+        Route::post('/jobs/{id}/feature', [FeaturedPromotionController::class, 'feature'])->whereNumber('id');
         Route::get('/featured-promotions/{id}', [FeaturedPromotionController::class, 'show'])->whereNumber('id');
         Route::get('/stats', [CompanyController::class, 'stats'])->name('api.company.stats');
         Route::get('/profile', [CompanyController::class, 'profile']);
@@ -85,6 +87,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::patch('/jobs/{id}', [CompanyController::class, 'updateJob']);
         Route::delete('/jobs/{id}', [CompanyController::class, 'deleteJob']);
         Route::get('/jobs/{id}/applicants', [CompanyController::class, 'applicants']);
+        Route::get('/applications/{id}', [CompanyController::class, 'applicantDetails'])->whereNumber('id');
         Route::patch('/applications/{id}/status', [CompanyController::class, 'updateApplicationStatus']);
     });
 

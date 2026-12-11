@@ -130,4 +130,41 @@ class CompanyController extends Controller
 
         return ApiResponse::success((new ApplicationResource($application))->resolve(), 'Application status updated.');
     }
+
+    public function applicantDetails(Request $request, int $id): JsonResponse
+    {
+        $application = $this->jobService->applicantDetails($request->user(), $id);
+        $seeker = $application->seeker;
+        $skills = json_decode($seeker->skills ?? '[]', true);
+        if (! is_array($skills)) {
+            $skills = array_filter(array_map('trim', explode(',', $seeker->skills ?? '')));
+        }
+        $data = (new ApplicationResource($application))->resolve();
+        $data['candidate_profile'] = [
+            'name' => trim($seeker->{'first name'}.' '.$seeker->{'last name'}),
+            'email' => $seeker->email,
+            'headline' => $seeker->headline,
+            'major' => $seeker->major,
+            'academic_major' => $seeker->academicMajor ? [
+                'name_ar' => $seeker->academicMajor->name_ar,
+                'name_en' => $seeker->academicMajor->name_en,
+            ] : null,
+            'career_path' => $seeker->targetCareerPath ? [
+                'name_ar' => $seeker->targetCareerPath->name_ar,
+                'name_en' => $seeker->targetCareerPath->name_en,
+            ] : null,
+            'city' => $seeker->city ?? $seeker->location,
+            'phone' => $seeker->phone ?? $seeker->Phone_number,
+            'university_id' => $seeker->university_id,
+            'skills' => array_values($skills),
+            'bio' => $seeker->biography,
+            'linkedin_url' => $seeker->linkedin_url ?? $seeker->{'linkedIn url'},
+            'github_url' => $seeker->github_url,
+            'portfolio_url' => $seeker->portfolio_url,
+            'image_url' => $seeker->imageUrl(),
+        ];
+        $data['application_responses'] = [];
+
+        return ApiResponse::success($data);
+    }
 }

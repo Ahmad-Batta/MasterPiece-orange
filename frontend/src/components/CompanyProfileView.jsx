@@ -13,6 +13,12 @@ function displayDate(value, language) {
     : null;
 }
 
+function displayJoinedDate(value) {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return null;
+  return date.toISOString().slice(0, 10).replaceAll('-', '/');
+}
+
 function CompanyJobCard({ job, t, language, number }) {
   const salary = [job.salary_min, job.salary_max].filter((value) => value != null)
     .map((value) => number.format(Number(value))).join(' – ');
@@ -57,7 +63,7 @@ export default function CompanyProfileView({ profile, onDownload, isDownloading,
     ['industry', profile.industry],
     ['city', profile.location],
     ['website', profile.website],
-    ['joined', displayDate(profile.joined_at, language)],
+    ['joined', displayJoinedDate(profile.joined_at)],
   ];
   const verificationTone = profile.verification_status === 'verified' ? 'success' : profile.verification_status === 'pending' ? 'warning' : 'neutral';
 
@@ -91,7 +97,7 @@ export default function CompanyProfileView({ profile, onDownload, isDownloading,
 
       <section className={card} aria-labelledby="company-contact-title">
         <h3 id="company-contact-title" className="mb-4 text-lg font-semibold text-[#1C221E]">{t('admin.companyProfile.contactTitle')}</h3>
-        <dl className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">{fields.map(([key, value]) => <div key={key} className="min-w-0"><dt className="text-xs font-medium text-[#1C221E]/65">{t(`admin.companyProfile.${key}`)}</dt><dd className="mt-1 break-words text-sm text-[#1C221E]" dir={['email', 'website', 'joined'].includes(key) ? 'ltr' : 'auto'}>{key === 'website' && website ? <a className="break-all underline underline-offset-2 hover:text-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" href={website} target="_blank" rel="noreferrer">{value}</a> : value || t('admin.companyProfile.notProvided')}</dd></div>)}</dl>
+        <dl className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2">{fields.map(([key, value]) => <div key={key} className="min-w-0 text-start"><dt className="text-xs font-medium text-[#1C221E]/65">{t(`admin.companyProfile.${key}`)}</dt><dd className="mt-1 min-w-0 break-words text-sm text-[#1C221E]" dir={value && (['email', 'website', 'joined'].includes(key) || (key === 'industry' && !/[\u0600-\u06FF]/.test(value))) ? 'ltr' : 'auto'}>{key === 'website' && website ? <a className="break-all underline underline-offset-2 hover:text-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" href={website} target="_blank" rel="noreferrer">{value}</a> : value || t('admin.companyProfile.notProvided')}</dd></div>)}</dl>
       </section>
 
       <section className={card} aria-labelledby="company-jobs-title" aria-busy={isJobsLoading}>

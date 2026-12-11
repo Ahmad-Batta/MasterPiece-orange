@@ -13,6 +13,7 @@ import { useConfirm } from '../components/ConfirmProvider';
 import { useToast } from '../context/ToastContext';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { getValidationErrors } from '../utils/validationErrors';
+import { openBilling } from '../utils/seekerProfile';
 import { courseLevels, courseOutcomes, displayCourseValue } from '../utils/profileOptions';
 
 const deliveryModes = ['Online', 'In person', 'Hybrid'];
@@ -61,8 +62,8 @@ export default function CompanyJobsPage() {
   const [busy, setBusy] = useState(false);
   const [writing, setWriting] = useState(false);
   const [actionId, setActionId] = useState(null);
-  const [selectedPostIds, setSelectedPostIds] = useState([]);
-  const [promotionBusy, setPromotionBusy] = useState(false);
+  const [featuredCredits, setFeaturedCredits] = useState(null);
+  const [creditsLoadError, setCreditsLoadError] = useState(false);
   const [promotionMessage, setPromotionMessage] = useState('');
   const [promotionError, setPromotionError] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -74,13 +75,16 @@ export default function CompanyJobsPage() {
     const controller = new AbortController();
     setLoading(true);
     setLoadError(false);
+    setFeaturedCredits(null);
+    setCreditsLoadError(false);
     Promise.all([
       api.get('/company/profile', { signal: controller.signal }),
       api.get('/company/jobs', { params: { page }, signal: controller.signal }),
       api.get('/majors', { signal: controller.signal }),
       api.get('/career-paths', { signal: controller.signal }),
       api.get('/categories', { signal: controller.signal }),
-    ]).then(([company, jobs, majorResult, pathResult, categoryResult]) => {
+      api.get('/company/featured-credits', { signal: controller.signal }).catch(() => null),
+    ]).then(([company, jobs, majorResult, pathResult, categoryResult, creditsResult]) => {
       if (controller.signal.aborted) return;
       const result = getApiData(jobs);
       setProfile(getApiData(company));
@@ -89,6 +93,8 @@ export default function CompanyJobsPage() {
       setMajors(getApiItems(getApiData(majorResult)));
       setPaths(getApiItems(getApiData(pathResult)));
       setCategories(getApiItems(getApiData(categoryResult)));
+      if (creditsResult) setFeaturedCredits(getApiData(creditsResult).remaining_credits);
+      else setCreditsLoadError(true);
       if (page > (result.pagination?.last_page || 1)) setPage(result.pagination?.last_page || 1);
     }).catch(() => { if (!controller.signal.aborted) setLoadError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -109,44 +115,44 @@ export default function CompanyJobsPage() {
         setPromotionError(false);
         setPromotionMessage(t(promotion.status === 'paid' ? 'provider.featurePaid' : 'provider.featurePending'));
         if (promotion.status === 'paid') {
-          setSelectedPostIds([]);
           setRetry((value) => value + 1);
           setSearchParams({}, { replace: true });
         }
       })
-      .catch((error) => {
+      .catch(() => {
         setPromotionError(true);
-        setPromotionMessage(t('provider.featureError', { message: error.response?.data?.message || error.message }));
+        setPromotionMessage(t('provider.featureError'));
       });
   }, [featureId, featureSession, featureCancelled, setSearchParams, t]);
 
   const verified = profile?.verification_status === 'verified';
   const typed = Boolean(profile?.provider_type);
   const isTypedPost = typed && (!editing || Boolean(editing.provider_type));
-  function togglePromotion(id) {
-    setSelectedPostIds((current) => {
-      if (current.includes(id)) return current.filter((value) => value !== id);
-      if (current.length >= 5) return current;
-      return [...current, id];
-    });
-  }
-
-  async function startPromotion() {
-    if (promotionBusy || !selectedPostIds.length) return;
-    setPromotionBusy(true);
-    setPromotionError(false);
-    setPromotionMessage('');
-    try {
-      const result = getApiData(await api.post('/company/featured-checkout', { post_ids: selectedPostIds }));
-      const url = new URL(result.checkout_url);
-      if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com' || result.currency !== 'JOD') {
-        throw new Error(t('provider.featureInvalidCheckout'));
-      }
-      window.location.assign(url.href);
-    } catch (error) {
+  async function featureOpportunity(item) {
+    if (actionId) return;
+    if (featuredCredits === 0) {
+      setPromotionMessage(t('provider.featureNoCredits'));
       setPromotionError(true);
-      setPromotionMessage(t('provider.featureError', { message: error.response?.data?.message || error.message }));
-      setPromotionBusy(false);
+      openBilling();
+      return;
+    }
+    setActionId(item.id);
+    try {
+      const result = getApiData(await api.post(`/company/jobs/${item.id}/feature`));
+      setFeaturedCredits(result.remaining_credits);
+      setItems((current) => current.map((post) => post.id === item.id ? { ...post, is_featured: true } : post));
+      notify(t('provider.featureApplied'));
+    } catch (error) {
+      if (error.response?.status === 402) {
+        setFeaturedCredits(0);
+        setPromotionMessage(t('provider.featureNoCredits'));
+        setPromotionError(true);
+        openBilling();
+      } else {
+        notify(t('provider.featureActionError'), 'error');
+      }
+    } finally {
+      setActionId(null);
     }
   }
   const name = (item) => (i18n.language === 'ar' ? item.name_ar : item.name_en) || t('provider.unknownTarget');
@@ -301,7 +307,6 @@ export default function CompanyJobsPage() {
     setActionId(item.id);
     try {
       await api.patch(`/company/jobs/${item.id}`, { status: item.status === 'active' ? 'closed' : 'active' });
-      setSelectedPostIds((current) => current.filter((id) => id !== item.id));
       notify(t('provider.updated'));
       refresh();
     } catch { notify(t('provider.saveError'), 'error'); }
@@ -313,7 +318,6 @@ export default function CompanyJobsPage() {
     setActionId(item.id);
     try {
       const response = await api.delete(`/company/jobs/${item.id}`);
-      setSelectedPostIds((current) => current.filter((id) => id !== item.id));
       notify(t(getApiData(response).closed ? 'provider.closedInstead' : 'provider.deleted'));
       refresh();
     } catch { notify(t('provider.saveError'), 'error'); }
@@ -327,10 +331,10 @@ export default function CompanyJobsPage() {
     {profile && <section className="surface-card space-y-4" aria-labelledby="feature-title">
       <h2 id="feature-title" className="text-lg font-semibold text-[#2B362E]">{t('provider.featureTitle')}</h2>
       <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('provider.featureHint')}</p>
-      <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('provider.featureLimit')} <bdi dir="ltr">5</bdi> · {t('provider.featurePrice')} <bdi dir="ltr" className="tabular-nums">10 JOD</bdi></p>
-      <p className="text-sm">{t('provider.featureSelected')}: <bdi dir="ltr" className="tabular-nums">{selectedPostIds.length} / 5</bdi></p>
+      <p className="text-sm">{t('provider.featureCreditsBalance')}: <bdi dir="ltr" className="tabular-nums">{featuredCredits ?? '—'}</bdi></p>
+      {creditsLoadError && <p className="text-sm text-[#B91C1C]" role="alert">{t('provider.featureBalanceError')}</p>}
       {promotionMessage && <p role={promotionError ? 'alert' : 'status'} className={`text-sm leading-relaxed ${promotionError ? 'text-[#B91C1C]' : 'text-[#2B362E]'}`}>{promotionMessage}</p>}
-      <Button onClick={startPromotion} loading={promotionBusy} disabled={!selectedPostIds.length || loading || loadError}>{t('provider.featurePay')} <bdi dir="ltr" className="tabular-nums">10 JOD</bdi></Button>
+      <Button variant="secondary" onClick={openBilling}>{t(featuredCredits !== null && featuredCredits <= 1 ? 'provider.featureRenew' : 'provider.featureBuy')} <bdi dir="ltr">5</bdi> {t('provider.featureCreditsUnit')}: <bdi dir="ltr">10 JOD</bdi></Button>
     </section>}
     {!verified && profile && <p className="surface-card text-sm text-[#8E6B4D]" role="status">{t('provider.draftOnly')}</p>}
     {loading ? <div className="grid gap-6 md:grid-cols-2" aria-busy="true" aria-label={t('common.loading')}><div className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60" /></div>
@@ -341,7 +345,7 @@ export default function CompanyJobsPage() {
               <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E2D9] pb-6">
                 <div className="min-w-0 space-y-1">
                   <h2 className="break-words text-lg font-semibold text-[#2B362E]" dir="auto">{item.title}</h2>
-                  {item.is_featured && <span className="inline-flex rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs font-medium text-[#8E6B4D]">{t('provider.featured')}</span>}
+                  {item.is_featured && <span className="inline-flex w-full rounded-lg bg-[#2B362E] px-4 py-2 text-sm font-semibold text-white">{t('provider.featured')}</span>}
                   <p className="text-sm text-[#1C221E]/70">{providerLabel(item.provider_type)}</p>
                 </div>
                 <StatusPill tone={isDraft(item) ? 'warning' : item.status === 'active' ? 'success' : 'neutral'}>
@@ -357,8 +361,8 @@ export default function CompanyJobsPage() {
                 {item.internship_duration_weeks && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.durationWeeks')}</dt><dd className="mt-1 text-[#1C221E]"><bdi dir="ltr" className="tabular-nums">{item.internship_duration_weeks}</bdi> {t('provider.weeksUnit')}</dd></div>}
               </dl>
               <footer className="border-t border-[#E5E2D9] pt-6">
-                {item.status === 'active' && !item.is_featured && <label className="mb-4 flex items-center gap-3 text-sm"><input type="checkbox" checked={selectedPostIds.includes(item.id)} disabled={promotionBusy || (selectedPostIds.length >= 5 && !selectedPostIds.includes(item.id))} onChange={() => togglePromotion(item.id)} className="h-4 w-4 accent-[#2B362E]" />{t('provider.featureSelect')}</label>}
                 <div className="flex flex-wrap items-center gap-2">
+                  {item.status === 'active' && !item.is_featured && <Button variant="secondary" onClick={() => featureOpportunity(item)} loading={actionId === item.id} disabled={Boolean(actionId) || loading || loadError || !verified}>{t('provider.featureAction')}</Button>}
                   <Button variant="secondary" onClick={() => open(item)}>{t('common.edit')}</Button>
                   <Button variant="secondary" onClick={() => changeStatus(item)} loading={actionId === item.id} disabled={!verified && item.status !== 'active'}>{t(item.status === 'active' ? 'provider.close' : 'provider.publish')}</Button>
                   <Button variant="secondary" onClick={() => remove(item)} disabled={actionId === item.id}>{t('common.delete')}</Button>

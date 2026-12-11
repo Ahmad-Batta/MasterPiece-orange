@@ -25,12 +25,32 @@ function BillingPanel({ request, onClose }) {
   const [busy, setBusy] = useState(null);
   const [feedback, setFeedback] = useState(request.returnStatus || '');
   const [error, setError] = useState('');
+  const [featuredCredits, setFeaturedCredits] = useState(null);
+  const [canBuyFeatured, setCanBuyFeatured] = useState(false);
+  const [featuredCreditsError, setFeaturedCreditsError] = useState(false);
   let visiblePlans = plans;
   if (role === 'seeker') {
     visiblePlans = request.quota ? [] : plans.filter((plan) => plan.slug === 'student-interview-30-day');
+  } else if (role === 'company') {
+    visiblePlans = [];
   } else if (request.planSlug) {
     visiblePlans = plans.filter((plan) => plan.slug === request.planSlug);
   }
+
+  useEffect(() => {
+    if (role !== 'company') return undefined;
+    const controller = new AbortController();
+    api.get('/company/featured-credits', { signal: controller.signal })
+      .then((response) => {
+        if (controller.signal.aborted) return;
+        const credits = getApiData(response);
+        setFeaturedCredits(credits.remaining_credits);
+        setCanBuyFeatured(credits.can_buy);
+        setFeaturedCreditsError(false);
+      })
+      .catch(() => { if (!controller.signal.aborted) setFeaturedCreditsError(true); });
+    return () => controller.abort();
+  }, [role, attempt]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -121,6 +141,23 @@ function BillingPanel({ request, onClose }) {
     }
   }
 
+  async function buyFeaturedPack() {
+    if (busy) return;
+    setBusy('featured');
+    setError('');
+    try {
+      const result = getApiData(await api.post('/company/featured-checkout', {}));
+      const url = new URL(result.checkout_url);
+      if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com' || result.currency !== 'JOD' || result.credits !== 5) {
+        throw new Error('Invalid featured checkout');
+      }
+      window.location.assign(url.href);
+    } catch (failure) {
+      setError(failure.response?.status === 422 ? 'featuredVerificationError' : 'featuredCheckoutError');
+      setBusy(null);
+    }
+  }
+
   async function refreshAccount() {
     try {
       if (request.sessionId) {
@@ -197,8 +234,16 @@ function BillingPanel({ request, onClose }) {
           </div>
         ) : (
           <div className="space-y-4">
-            {plansLoading && !visiblePlans.length ? <div className="h-32 animate-pulse rounded-xl bg-[#E5E2D9]/60" aria-busy="true" aria-label={t('common.loading')} />
-              : !visiblePlans.length && <p className="text-sm">{t(plansError ? 'billing.plansError' : 'billing.noPlans')}</p>}
+            {role === 'company' && <article className="min-w-0 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
+              <h3 className="font-semibold text-[#2B362E]">{t('provider.featureTitle')}</h3>
+              <p className="mt-2 text-sm text-[#1C221E]/75">{t('provider.featurePack')} <bdi dir="ltr">5</bdi> · <bdi dir="ltr" className="font-semibold tabular-nums">10 JOD</bdi></p>
+              <p className="mt-2 text-sm text-[#1C221E]">{t('provider.featureCreditsBalance')}: <bdi dir="ltr" className="font-semibold tabular-nums">{featuredCredits ?? '—'}</bdi></p>
+              {featuredCreditsError && <p className="mt-2 text-sm text-[#B91C1C]" role="alert">{t('provider.featureBalanceError')}</p>}
+              {featuredCredits !== null && !canBuyFeatured && <p className="mt-2 text-sm text-[#8E6B4D]">{t('provider.featureVerificationRequired')}</p>}
+              <Button className="mt-4" loading={busy === 'featured'} disabled={Boolean(busy) || !canBuyFeatured || featuredCreditsError} onClick={buyFeaturedPack}>{t(featuredCredits !== null && featuredCredits <= 1 ? 'provider.featureRenew' : 'provider.featureBuy')} <bdi dir="ltr">5</bdi> {t('provider.featureCreditsUnit')}: <bdi dir="ltr">10 JOD</bdi></Button>
+            </article>}
+            {role !== 'company' && (plansLoading && !visiblePlans.length ? <div className="h-32 animate-pulse rounded-xl bg-[#E5E2D9]/60" aria-busy="true" aria-label={t('common.loading')} />
+              : !visiblePlans.length && <p className="text-sm">{t(plansError ? 'billing.plansError' : 'billing.noPlans')}</p>)}
             {visiblePlans.map((plan) => (
               <article key={plan.id} className="min-w-0 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
                 <div className="flex min-w-0 flex-col items-center gap-4 text-center">

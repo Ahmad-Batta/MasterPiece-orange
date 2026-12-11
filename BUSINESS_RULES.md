@@ -11,9 +11,9 @@ CareerHub serves learners and job seekers in Jordan's technology sector. It conn
 ## Phase 1 provider pricing
 
 - Training providers (`تدريب`, `internship_provider`) publish training opportunities for free: **0 JOD posting fee and 0% commission**. Verification rules still apply. This supports provider activation and learner retention by keeping the training catalog open.
-- A company may optionally promote **up to 5 owned opportunities in one purchase for 10 JOD**. A successful JOD Stripe payment marks those posts featured, displays a localized featured badge, and sorts them ahead of ordinary posts in public listings. Promotion is separate from free publication and supports paid conversion.
+- A company may optionally buy **5 featured credits for 10 JOD**. A verified payment grants five credits; each active, owned opportunity uses one credit when the company chooses to feature it. Featured posts display a localized badge and sort ahead of ordinary posts in public listings. Promotion is separate from free publication and supports paid conversion.
 - For paid courses (`دورات`, `course_provider`), students pay CareerHub first through Stripe Checkout in JOD. After a verified payment, record the full fee, a 20% platform share, and an 80% company share, then create the student's course application once. Free courses remain free to apply to. The split is an accounting allocation; provider payouts require a separate settlement workflow.
-- JOD amounts are displayed in JOD and sent to Stripe as `jod` using 1,000 minor units per dinar. A rejected JOD Stripe request must show an error, never a silent USD conversion.
+- Featured credit packs display and record 10 JOD while Stripe Checkout charges the agreed fixed equivalent of 1410 USD cents; verify both amounts and currencies before granting credits. Paid courses continue using JOD at 1,000 minor units per dinar. A rejected payment must show an error.
 
 ## Supported students and paths
 

@@ -540,7 +540,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
               {isCompanyView ? <Building2 className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /> : <UserRound className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />}
               <h2 className="text-sm font-semibold text-[#2B362E]">{t('admin.usersCompanies.emptyTitle')}</h2>
               <p className="max-w-prose text-xs leading-relaxed text-[#1C221E]/70">{t('admin.usersCompanies.emptyBody')}</p>
-              <button className={`${compactButton} bg-[#2B362E] text-white hover:bg-[#1F2822]`} type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}><RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('admin.usersCompanies.refresh')}</button>
+              <button className={`${compactButton} border-[#2B362E] bg-white text-[#2B362E] hover:bg-[#FAF9F5]`} type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}><RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('admin.usersCompanies.refresh')}</button>
               {(query || companyStatus !== 'all' || role !== 'seeker' || accountStatus !== 'all') && <button className={compactButton} type="button" onClick={() => { setSearch(''); setCompanyStatus('all'); setRole('seeker'); setAccountStatus('all'); }}>{t('admin.usersCompanies.clearFilters')}</button>}
             </div>
           ) : (

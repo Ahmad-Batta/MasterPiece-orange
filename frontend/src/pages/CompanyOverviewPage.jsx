@@ -7,7 +7,16 @@ import Button from '../components/Button';
 import IconBadge from '../components/IconBadge';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { getApiData, getApiItems } from '../utils/apiResponse';
-import { hasActivePro, openBilling } from '../utils/seekerProfile';
+
+function displayDate(value) {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+}
+
+function textDirection(value) {
+  return /[\u0600-\u06FF]/.test(String(value || '')) ? 'auto' : 'ltr';
+}
 
 export default function CompanyOverviewPage() {
   const { t } = useTranslation();
@@ -63,7 +72,11 @@ export default function CompanyOverviewPage() {
         : <>
           <div className={`surface-card flex flex-wrap items-center gap-4 ${verification === 'verified' ? 'border-[#BBF7D0] bg-[#F0FDF4]' : 'border-[#E6D7C8] bg-[#F5EFEA]'}`}><IconBadge icon={ShieldCheck} large tone={verification === 'verified' ? 'olive' : 'bronze'} /><div className="min-w-0 flex-1"><h2 className="font-semibold text-[#2B362E]">{t(`companyOverview.verification.${verification}`, { defaultValue: t('companyOverview.verification.unverified') })}</h2><p className="mt-1 text-sm text-[#1C221E]/75">{t(`companyOverview.verificationHint.${verification}`, { defaultValue: t('companyOverview.verificationHint.unverified') })}</p><p className="mt-2 text-sm text-[#1C221E]/75">{t('companyOverview.providerType')}: {t(providerKey)}</p>{profile?.provider_type === 'course_provider' && <p className="mt-1 text-sm text-[#1C221E]/75">{t('companyOverview.courseShare')} <bdi dir="ltr">20%</bdi></p>}</div><Link className="button-secondary" to="/company/profile">{t('companyOverview.viewProfile')}</Link></div>
           {profile?.provider_type === 'internship_provider' && <p className="surface-card text-sm leading-relaxed text-[#2B362E]">{t('provider.trainingFree')}</p>}
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4"><div className="surface-card flex flex-col gap-4"><IconBadge icon={BriefcaseBusiness} large /><div><p className="text-xs text-[#1C221E]/70">{t('companyOverview.activeJobs')}</p><strong className="text-2xl tabular-nums text-[#2B362E]" dir="ltr">{stats?.active_jobs ?? 0}</strong></div></div><div className="surface-card flex flex-col gap-4"><IconBadge icon={Users} large tone="bronze" /><div><p className="text-xs text-[#1C221E]/70">{t('companyOverview.applicants')}</p><strong className="text-2xl tabular-nums text-[#2B362E]" dir="ltr">{stats?.total_applicants ?? 0}</strong></div></div><div className="surface-card flex flex-col gap-4"><IconBadge icon={ShieldCheck} large /><div><p className="text-xs text-[#1C221E]/70">{t('companyOverview.averageMatch')}</p><strong className="text-2xl tabular-nums text-[#2B362E]" dir="ltr">{stats?.average_match_percentage ?? 0}%</strong></div></div><button type="button" className="surface-card flex cursor-pointer flex-col items-start gap-4 text-start transition-colors hover:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={openBilling}><IconBadge icon={Sparkles} large tone="bronze" /><div><p className="text-xs text-[#1C221E]/70">{t('companyOverview.quota')}</p><strong className="text-2xl tabular-nums text-[#2B362E]" dir="ltr">{hasActivePro(profile) ? t('companyOverview.unlimited') : profile?.free_ai_uses_remaining ?? 0}</strong></div></button></div>
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="surface-card flex flex-col gap-4"><IconBadge icon={BriefcaseBusiness} large /><div><p className="text-xs text-[#1C221E]/70">{t('companyOverview.activeJobs')}</p><strong className="text-2xl tabular-nums text-[#2B362E]" dir="ltr">{stats?.active_jobs ?? 0}</strong></div></div>
+            <div className="surface-card flex flex-col gap-4"><IconBadge icon={Users} large tone="bronze" /><div><p className="text-xs text-[#1C221E]/70">{t('companyOverview.applicants')}</p><strong className="text-2xl tabular-nums text-[#2B362E]" dir="ltr">{stats?.total_applicants ?? 0}</strong></div></div>
+            <div className="surface-card flex flex-col gap-4"><IconBadge icon={ShieldCheck} large /><div><p className="text-xs text-[#1C221E]/70">{t('companyOverview.averageMatch')}</p><strong className="text-2xl tabular-nums text-[#2B362E]" dir="ltr">{stats?.average_match_percentage ?? 0}%</strong><p className="mt-1 text-xs text-[#1C221E]/70">{t('companyOverview.averageMatchHint')}</p></div></div>
+          </div>
           <section className="space-y-6">
             <div>
               <h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOverview.businessTitle')}</h2>
@@ -89,7 +102,17 @@ export default function CompanyOverviewPage() {
             </div>}
             <div className="surface-card"><p className="text-sm text-[#1C221E]/70">{t('companyOverview.promotionSpend')}</p><strong className="mt-4 block text-2xl tabular-nums text-[#2B362E]" dir="ltr">{formatJod(promotionSpend?.amount)}</strong></div>
           </section>
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]"><section className="surface-card space-y-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOverview.recent')}</h2><Link className="button-secondary" to="/company/applicants">{t('companyOverview.reviewApplicants')}</Link></div>{recent.length ? <div className="divide-y divide-[#E5E2D9]">{recent.map((item) => <div key={item.id} className="flex items-center gap-3 py-4"><ProfileAvatar src={item.candidate?.image_url} name={item.candidate?.name} className="h-12 w-12" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#2B362E]" dir="auto">{item.candidate?.name}</p><p className="truncate text-xs text-[#1C221E]/70" dir="auto">{item.job?.title}</p></div></div>)}</div> : <p className="text-sm text-[#1C221E]/70">{t((stats?.total_applicants ?? 0) > 0 ? 'companyOverview.recentUnavailable' : 'companyOverview.noApplicants')}</p>}</section><aside className="surface-card flex flex-col gap-4"><IconBadge icon={Sparkles} large tone="bronze" /><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOverview.quickActions')}</h2><Link className="button-primary" to="/company/jobs">{t('companyOverview.postJob')}</Link><Link className="button-secondary" to="/company/applicants">{t('companyOverview.reviewApplicants')}</Link></aside></div>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+            <section className="surface-card space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOverview.recent')}</h2><Link className="button-secondary" to="/company/applicants">{t('companyOverview.reviewApplicants')}</Link></div>
+              {recent.length ? <div className="divide-y divide-[#E5E2D9]">{recent.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-3 py-4">
+                <ProfileAvatar src={item.candidate?.image_url} name={item.candidate?.name} className="h-12 w-12" />
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#2B362E]" dir={textDirection(item.candidate?.name)}>{item.candidate?.name}</p><p className="truncate text-xs text-[#1C221E]/70" dir={textDirection(item.job?.title)}>{item.job?.title}</p><p className="mt-1 text-xs text-[#1C221E]/70">{t(`companyApplicants.status.${item.status}`, { defaultValue: t('companyApplicants.statusOther') })} · {t('applicantDetails.submittedAt')} <span dir={item.applied_at ? 'ltr' : 'auto'}>{displayDate(item.applied_at) || t('applicantDetails.notProvided')}</span></p></div>
+                <Link className="button-secondary" to={`/company/applicants/${item.id}`} state={{ from: '/company/dashboard' }}>{t('applicantDetails.view')}</Link>
+              </div>)}</div> : <p className="text-sm text-[#1C221E]/70">{t((stats?.total_applicants ?? 0) > 0 ? 'companyOverview.recentUnavailable' : 'companyOverview.noApplicants')}</p>}
+            </section>
+            <aside className="surface-card flex flex-col gap-4"><IconBadge icon={Sparkles} large tone="bronze" /><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOverview.quickActions')}</h2><Link className="button-primary" to="/company/jobs">{t('companyOverview.postJob')}</Link><Link className="button-secondary" to="/company/applicants">{t('companyOverview.reviewApplicants')}</Link></aside>
+          </div>
           <section className="surface-card space-y-6"><div><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOverview.byOpportunity')}</h2><p className="mt-1 text-sm text-[#1C221E]/70">{t('companyOverview.chartHint')}</p></div>
             {hasApplications && chartPosts.length ? <div className="grid gap-8 lg:grid-cols-2">
               <div className="space-y-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('companyOverview.applicantChart')}</h3>{chartPosts.map((post) => <div key={post.job_post_id} className="space-y-2"><div className="flex items-center justify-between gap-4 text-sm"><span className="min-w-0 truncate text-[#2B362E]" dir="auto" title={post.title}>{post.title}</span><span className="shrink-0 tabular-nums" dir="ltr">{post.applicants_count}</span></div><div className="h-3 overflow-hidden rounded-full bg-[#E5E2D9]" role="img" aria-label={t('companyOverview.applicantBarLabel', { title: post.title, count: post.applicants_count })}><div className="h-full rounded-full bg-[#2B362E]" style={{ width: `${Math.max(0, Math.min(100, Number(post.applicants_count) / highestCount * 100))}%` }} /></div></div>)}</div>

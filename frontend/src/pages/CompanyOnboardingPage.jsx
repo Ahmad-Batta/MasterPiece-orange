@@ -26,7 +26,7 @@ function startingForm(profile) {
     company_name: profile.company_name || '',
     email: profile.email || '',
     phone_number: details.phone_number || '',
-    specialization: profile.industry === 'Technology' ? '' : profile.industry || '',
+    specialization: profile.industry && profile.industry !== 'Technology' && profile.industry !== 'Not specified' ? profile.industry : 'Web development',
     domains: Array.isArray(details.tools) ? details.tools.join(', ') : '',
     governorate: details.headquarters_country || location[0]?.trim() || '',
     area: details.headquarters_city || location.slice(1).join(',').trim() || '',
@@ -291,7 +291,7 @@ export default function CompanyOnboardingPage() {
           </div>
         </>}
         {step === 2 && <div className="space-y-6">
-          {field('specialization', { as: 'select', required: true, children: <><option value="">{t('companyOnboarding.selectOption')}</option>{form.specialization && !courseDomains.includes(form.specialization) && <option value={form.specialization}>{form.specialization}</option>}{courseDomains.map((domain) => <option key={domain} value={domain}>{displayCourseValue(domain, 'domains', t)}</option>)}</> })}
+          {field('specialization', { as: 'select', required: true, children: <>{form.specialization && !courseDomains.includes(form.specialization) && <option value={form.specialization}>{form.specialization}</option>}{courseDomains.map((domain) => <option key={domain} value={domain}>{displayCourseValue(domain, 'domains', t)}</option>)}</> })}
           <div><p className="mb-2 text-sm font-semibold text-[#2B362E]">{t('companyOnboarding.fields.domains')}</p><div className="flex flex-wrap gap-2" role="group" aria-label={t('companyOnboarding.fields.domains')}>
             {[...new Set([...courseDomains, ...selectedDomains])].map((domain) => <button key={domain} type="button" aria-pressed={selectedDomains.includes(domain)} onClick={() => toggleDomain(domain)} className={`min-h-10 rounded-full border px-4 py-2 text-sm transition-colors duration-150 hover:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] disabled:cursor-not-allowed disabled:opacity-50 ${selectedDomains.includes(domain) ? 'border-[#2B362E] bg-[#2B362E] text-white' : 'border-[#E5E2D9] bg-white text-[#2B362E]'}`}>{displayCourseValue(domain, 'domains', t)}</button>)}
           </div>{errors.domains && <p role="alert" className="mt-2 text-xs text-[#B91C1C]">{errors.domains}</p>}<p className="mt-2 text-sm text-[#1C221E]/70">{t('companyOnboarding.domainsHint')}</p></div>

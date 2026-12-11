@@ -146,6 +146,14 @@ class JobService
             : $query->orderByDesc('match_percentage')->orderByDesc('applied_at')->orderByDesc('application_id')->paginate(25);
     }
 
+    public function applicantDetails(Company $company, int $applicationId): Application
+    {
+        return Application::query()->whereKey($applicationId)
+            ->whereHas('jobPost', fn (Builder $post) => $post->where('company_id', $company->company_id))
+            ->with(['seeker.academicMajor', 'seeker.targetCareerPath', 'jobPost.company', 'jobPost.job.category'])
+            ->firstOrFail();
+    }
+
     public function updateApplicationStatus(Company $company, int $applicationId, array $data): Application
     {
         $application = Application::query()->whereKey($applicationId)
