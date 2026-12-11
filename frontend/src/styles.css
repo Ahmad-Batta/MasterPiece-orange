@@ -10,6 +10,35 @@
   color: #1C221E;
 }
 
+@keyframes careerhub-marquee {
+  to { transform: translateX(-50%); }
+}
+
+.marquee-track {
+  animation: careerhub-marquee 30s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .marquee-track > [aria-hidden='true'] {
+    display: none;
+  }
+
+  .marquee-track > div {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+}
+
 html,
 body,
 #root {
@@ -46,16 +75,21 @@ html[lang='ar'] body {
 }
 
 .photo-hero {
-  background: #161D19;
+  background: #2B362E;
 }
 
 .photo-hero__image {
-  transform: scale(1.04);
   transform-origin: center;
 }
 
 .photo-overlay {
-  background: linear-gradient(135deg, rgba(22, 29, 25, 0.68) 0%, rgba(43, 54, 46, 0.52) 55%, rgba(22, 29, 25, 0.66) 100%);
+  background: linear-gradient(90deg, rgba(22, 29, 25, 0.50) 0%, rgba(22, 29, 25, 0.72) 50%, rgba(22, 29, 25, 0.50) 100%);
+}
+
+@media (max-width: 639px) {
+  .photo-overlay {
+    background: linear-gradient(180deg, rgba(22, 29, 25, 0.72) 0%, rgba(22, 29, 25, 0.64) 55%, rgba(22, 29, 25, 0.38) 100%);
+  }
 }
 
 .hero-title-highlight {
@@ -68,20 +102,6 @@ html[lang='ar'] body {
   color: #A37E5E;
   background-color: transparent;
   background-image: linear-gradient(to bottom, transparent 30%, #FAF9F5 30%);
-}
-
-.auth-photo {
-  background-color: #161D19;
-  background-image: linear-gradient(135deg, rgba(22, 29, 25, 0.90) 0%, rgba(43, 54, 46, 0.76) 55%, rgba(22, 29, 25, 0.88) 100%), url('https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1600&q=85');
-  background-position: center;
-  background-size: cover;
-}
-
-.photo-cta {
-  background-color: #161D19;
-  background-image: url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=2000&q=85');
-  background-position: center;
-  background-size: cover;
 }
 
 html[lang='ar'] .font-display {

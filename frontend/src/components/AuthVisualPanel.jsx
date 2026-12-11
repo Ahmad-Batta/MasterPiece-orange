@@ -1,13 +1,18 @@
 import { motion } from 'motion/react';
 import { BookOpen, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import laptopLearningWorkspace from '../assets/laptop-learning-workspace.jpg';
 
 export default function AuthVisualPanel() {
   const { t } = useTranslation();
 
   return (
-    <aside className="auth-photo relative flex min-h-[20rem] items-center justify-center overflow-hidden rounded-xl text-[#FAF9F5] lg:min-h-0 lg:self-stretch">
-      <div className="relative z-10 w-full p-8 xl:p-12">
+    <aside className="flex min-h-[20rem] flex-col overflow-hidden rounded-xl bg-[#2B362E] text-[#FAF9F5] lg:self-stretch">
+      <div className="relative h-56 w-full shrink-0 overflow-hidden sm:h-64 lg:h-80">
+        <img className="h-full w-full object-cover object-center" src={laptopLearningWorkspace} alt="" aria-hidden="true" loading="lazy" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+        <div className="pointer-events-none absolute inset-0 bg-[#2B362E]/10" aria-hidden="true" />
+      </div>
+      <div className="flex w-full flex-1 flex-col justify-center p-8 xl:p-12">
         <div className="mb-8 max-w-lg">
           <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wide text-[#FAF9F5] backdrop-blur-md">
             <Sparkles className="h-4 w-4 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />{t('auth.visualEyebrow')}
