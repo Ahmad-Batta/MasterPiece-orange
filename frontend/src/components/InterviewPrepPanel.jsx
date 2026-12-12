@@ -116,7 +116,7 @@ export default function InterviewPrepPanel({ opportunityId, role, onClose }) {
         </p>
         {!access.access_active && access.free_uses_remaining === 0 && <div className="rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
           <h3 className="font-semibold text-[#2B362E]">{t('interviewPrep.passTitle')}</h3>
-          <p className="mt-2 text-xl font-semibold tabular-nums text-[#2B362E]">{t('interviewPrep.passPrice')}</p>
+            <p className="mt-2 text-xl font-semibold tabular-nums text-[#2B362E]"><bdi dir="ltr">5.00 JOD</bdi> {t('interviewPrep.passPeriod')} <bdi dir="ltr">30</bdi> {t('interviewPrep.days')}</p>
           <p className="mt-2 text-sm leading-relaxed text-[#1C221E]/75">{t('interviewPrep.passDetails')}</p>
           <Button className="mt-4" onClick={openBilling}>{t('interviewPrep.upgrade')}</Button>
         </div>}

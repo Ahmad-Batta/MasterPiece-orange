@@ -112,6 +112,7 @@ function BillingPanel({ request, onClose }) {
   }, [request.returnStatus, request.sessionId, updateCurrentUser]);
 
   function money(amount, currency) {
+    if (currency === 'JOD') return `${Number(amount).toFixed(2)} JOD`;
     return new Intl.NumberFormat(i18n.language, { style: 'currency', currency }).format(Number(amount));
   }
 
@@ -226,7 +227,7 @@ function BillingPanel({ request, onClose }) {
         {demo ? (
           <div className="rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
             <h3 className="font-semibold text-[#2B362E]">{t('billing.demoTitle')}</h3>
-            <p className="mt-2 text-sm leading-relaxed">{t('billing.demoIntro', { plan: demo.plan.slug === 'student-interview-30-day' ? t('interviewPrep.passTitle') : demo.plan.name, price: money(demo.plan.price, demo.plan.currency) })}</p>
+            <p className="mt-2 text-sm leading-relaxed">{t('billing.demoIntro', { plan: demo.plan.slug === 'student-interview-30-day' ? t('interviewPrep.passTitle') : demo.plan.name })} <bdi dir="ltr" className="tabular-nums">{money(demo.plan.price, demo.plan.currency)}</bdi></p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button loading={busy === 'demo'} onClick={confirmDemo}>{t('billing.confirmDemo')}</Button>
               <Button variant="secondary" disabled={Boolean(busy)} onClick={() => { setDemo(null); setError(''); }}>{t('common.cancel')}</Button>
@@ -249,7 +250,7 @@ function BillingPanel({ request, onClose }) {
                 <div className="flex min-w-0 flex-col items-center gap-4 text-center">
                   <div>
                     <h3 className="flex items-center gap-2 font-semibold text-[#2B362E]"><Sparkles className="h-4 w-4 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><span dir="auto">{plan.slug === 'student-interview-30-day' ? t('interviewPrep.passTitle') : plan.name}</span></h3>
-                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#2B362E]">{t('billing.price', { price: money(plan.price, plan.currency), count: plan.duration_days })}</p>
+                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#2B362E]"><bdi dir="ltr">{money(plan.price, plan.currency)}</bdi> {t('billing.durationPrefix')} <bdi dir="ltr">{plan.duration_days}</bdi> {t('billing.durationDays')}</p>
                   </div>
                   <Button onClick={() => checkout(plan)} loading={busy === plan.id} disabled={Boolean(busy)}>
                     <CreditCard className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('billing.checkout')}
@@ -269,7 +270,7 @@ function BillingPanel({ request, onClose }) {
               : payments.length ? <ul className="divide-y divide-[#E5E2D9]">
                 {payments.map((item) => <li key={item.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
                   <span className="break-words" dir="auto">{item.plan?.name || t('billing.title')}</span>
-                  <span className="tabular-nums">{money(item.amount, item.currency)} · {t(`billing.status.${item.status}`)}</span>
+                  <span className="tabular-nums"><bdi dir="ltr">{money(item.amount, item.currency)}</bdi> · {t(`billing.status.${item.status}`)}</span>
                 </li>)}
               </ul> : <p className="text-sm">{t('billing.noHistory')}</p>}
           <PaginationBar page={page} lastPage={history?.pagination?.last_page ?? 1} onChange={setPage}

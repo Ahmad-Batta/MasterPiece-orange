@@ -10,12 +10,12 @@ import { getApiData, getApiItems } from '../utils/apiResponse';
 import { useAuth } from '../context/AuthContext';
 import OpportunityApplyButton from './OpportunityApplyButton';
 
-export default function SeekerJobsPage() {
+export default function SeekerJobsPage({ providerType = '' }) {
   const { t, i18n } = useTranslation();
   const location = useLocation();
   const { role } = useAuth();
   const queryType = new URLSearchParams(location.search).get('type');
-  const initialType = queryType === 'internship' ? 'internship_provider' : queryType === 'course' ? 'course_provider' : '';
+  const initialType = providerType || (queryType === 'internship' ? 'internship_provider' : queryType === 'course' ? 'course_provider' : '');
   const [majors, setMajors] = useState([]);
   const [paths, setPaths] = useState([]);
   const [catalogError, setCatalogError] = useState(false);
@@ -32,7 +32,7 @@ export default function SeekerJobsPage() {
   useEffect(() => {
     setType(initialType);
     setPage(1);
-  }, [location.search]);
+  }, [initialType]);
 
   useEffect(() => {
     if (role !== 'seeker') return undefined;
@@ -60,7 +60,7 @@ export default function SeekerJobsPage() {
     setLoading(true);
     setError(false);
     api.get('/opportunities', { signal: controller.signal, params: {
-      provider_type: type || undefined, major: major || undefined, career_path: path || undefined, page,
+      provider_type: providerType || type || undefined, major: major || undefined, career_path: path || undefined, page,
     } }).then((response) => {
       if (controller.signal.aborted) return;
       const data = getApiData(response);
@@ -69,29 +69,45 @@ export default function SeekerJobsPage() {
     }).catch(() => { if (!controller.signal.aborted) setError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [type, major, path, page, attempt]);
+  }, [providerType, type, major, path, page, attempt]);
 
   const name = (item) => i18n.language === 'ar' ? item.name_ar : item.name_en;
   const items = getApiItems(result);
   const detailsBase = location.pathname.startsWith('/seeker/') ? '/seeker/opportunities' : '/opportunities';
+  const hasFilters = Boolean(major || path || (!providerType && type));
+  let titleKey = 'opportunities.title';
+  let introKey = 'opportunities.intro';
+  let countKey = 'opportunities.countLabel';
+  let emptyKey = 'opportunities.emptyTitle';
+  if (providerType === 'internship_provider') {
+    titleKey = 'opportunities.trainingsTitle';
+    introKey = 'opportunities.trainingsIntro';
+    countKey = 'opportunities.trainingsCountLabel';
+    emptyKey = 'opportunities.trainingsEmpty';
+  } else if (providerType === 'course_provider') {
+    titleKey = 'opportunities.coursesTitle';
+    introKey = 'opportunities.coursesIntro';
+    countKey = 'opportunities.coursesCountLabel';
+    emptyKey = 'opportunities.coursesEmpty';
+  }
 
   function clearFilters() {
-    setType(''); setMajor(''); setPath(''); setPage(1);
+    setType(providerType); setMajor(''); setPath(''); setPage(1);
   }
 
   return <div id="main-content" className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-    <header><h1 className="section-title">{t('opportunities.title')}</h1><p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t('opportunities.intro')}</p></header>
-    <div className="surface-card grid gap-4 md:grid-cols-3">
-      <FormField as="select" label={t('opportunities.type')} value={type} onChange={(event) => { setType(event.target.value); setPage(1); }}><option value="">{t('opportunities.allTypes')}</option><option value="internship_provider">{t('provider.internship')}</option><option value="course_provider">{t('provider.course')}</option></FormField>
+    <header><h1 className="section-title">{t(titleKey)}</h1><p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t(introKey)}</p></header>
+    <div className="surface-card grid gap-4 md:grid-cols-2">
+      {!providerType && <FormField as="select" label={t('opportunities.type')} value={type} onChange={(event) => { setType(event.target.value); setPage(1); }}><option value="">{t('opportunities.allTypes')}</option><option value="internship_provider">{t('provider.internship')}</option><option value="course_provider">{t('provider.course')}</option></FormField>}
       <FormField as="select" label={t('opportunities.major')} value={major} onChange={(event) => { setMajor(event.target.value); setPage(1); }} disabled={catalogError}><option value="">{t('opportunities.allMajors')}</option>{majors.map((item) => <option key={item.code} value={item.code}>{name(item)}</option>)}</FormField>
       <FormField as="select" label={t('opportunities.path')} value={path} onChange={(event) => { setPath(event.target.value); setPage(1); }} disabled={catalogError}><option value="">{t('opportunities.allPaths')}</option>{paths.map((item) => <option key={item.slug} value={item.slug}>{name(item)}</option>)}</FormField>
-      <div className="md:col-span-3"><Button variant="secondary" onClick={clearFilters} disabled={!type && !major && !path}>{t('opportunities.clear')}</Button></div>
-      {catalogError && <p className="text-sm text-[#B91C1C] md:col-span-3" role="alert">{t('opportunities.catalogError')} <button type="button" className="underline focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</button></p>}
+      <div className="md:col-span-2"><Button variant="secondary" onClick={clearFilters} disabled={!hasFilters}>{t('opportunities.clear')}</Button></div>
+      {catalogError && <p className="text-sm text-[#B91C1C] md:col-span-2" role="alert">{t('opportunities.catalogError')} <button type="button" className="underline focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</button></p>}
     </div>
     {loading ? <div className="grid gap-6 md:grid-cols-2" aria-busy="true" aria-label={t('common.loading')}><div className="surface-card h-48 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-48 animate-pulse bg-[#E5E2D9]/60" /></div>
       : error ? <div className="surface-card space-y-4"><p role="alert">{t('opportunities.loadError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></div>
         : items.length ? <>
-          <p className="text-sm tabular-nums">{t('opportunities.count', { count: result.pagination?.total ?? items.length })}</p>
+          <p className="text-sm tabular-nums"><bdi dir="ltr">{new Intl.NumberFormat(i18n.language).format(result.pagination?.total ?? items.length)}</bdi> {t(countKey)}</p>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => {
               const price = item.course_fee_amount == null ? t('opportunities.notSpecified') : Number(item.course_fee_amount) === 0 ? t('provider.free') : t('provider.fee', { amount: item.course_fee_amount, currency: item.course_fee_currency });
@@ -114,6 +130,6 @@ export default function SeekerJobsPage() {
           </div>
           <PaginationBar page={page} lastPage={result.pagination?.last_page || 1} onChange={setPage} />
         </>
-          : <div className="surface-card flex flex-col items-center gap-4 text-center"><BriefcaseBusiness className="h-8 w-8 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><h2 className="text-lg font-semibold">{t('opportunities.emptyTitle')}</h2><p className="text-sm">{t('opportunities.emptyBody')}</p>{(type || major || path) && <Button onClick={clearFilters}>{t('opportunities.clear')}</Button>}</div>}
+          : <div className="surface-card flex flex-col items-center gap-4 text-center"><BriefcaseBusiness className="h-8 w-8 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><h2 className="text-lg font-semibold">{t(emptyKey)}</h2><p className="text-sm">{t('opportunities.emptyBody')}</p>{hasFilters && <Button onClick={clearFilters}>{t('opportunities.clear')}</Button>}</div>}
   </div>;
 }

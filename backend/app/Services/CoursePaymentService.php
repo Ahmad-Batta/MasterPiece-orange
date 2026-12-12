@@ -16,6 +16,8 @@ use Throwable;
 
 class CoursePaymentService
 {
+    private const USD_CENTS_PER_JOD = 141;
+
     public function checkout(Seeker $student, int $postId): array
     {
         $post = JobPost::query()->with('company')->findOrFail($postId);
@@ -35,12 +37,13 @@ class CoursePaymentService
         $secret = trim((string) config('services.stripe.secret'));
         if (! str_starts_with($secret, 'sk_test_') || blank(config('services.stripe.key'))
             || blank(config('services.stripe.webhook_secret'))) {
-            throw new PaymentGatewayException('Stripe test-mode JOD checkout is not configured.');
+            throw new PaymentGatewayException('Course card payment is not configured.');
         }
 
         $grossMinor = (int) round(((float) $post->course_fee_amount) * 1000);
         $platformMinor = (int) round($grossMinor * 0.20);
         $companyMinor = $grossMinor - $platformMinor;
+        $usdCents = $this->usdCents($grossMinor);
         $amounts = [
             'company_id' => $post->company_id,
             'gross_amount' => number_format($grossMinor / 1000, 3, '.', ''),
@@ -71,19 +74,28 @@ class CoursePaymentService
 
         try {
             $frontend = rtrim((string) config('services.frontend_url'), '/');
+            $metadata = [
+                'purpose' => 'course_payment',
+                'course_payment_id' => (string) $payment->id,
+                'display_amount' => $amounts['gross_amount'],
+                'display_currency' => 'JOD',
+                'charged_amount_cents' => (string) $usdCents,
+                'charged_currency' => 'USD',
+            ];
             $session = (new StripeClient($secret))->checkout->sessions->create([
                 'mode' => 'payment',
-                'payment_method_types' => ['card'],
+                'allowed_payment_method_types' => ['card'],
                 'success_url' => $frontend.'/seeker/opportunities/'.$postId.'?course_payment_id='.$payment->id.'&session_id={CHECKOUT_SESSION_ID}',
                 'cancel_url' => $frontend.'/seeker/opportunities/'.$postId.'?course_cancelled=1',
                 'customer_email' => $student->email,
                 'client_reference_id' => (string) $payment->id,
-                'metadata' => ['purpose' => 'course_payment', 'course_payment_id' => (string) $payment->id],
+                'metadata' => $metadata,
+                'payment_intent_data' => ['metadata' => $metadata],
                 'line_items' => [[
                     'quantity' => 1,
                     'price_data' => [
-                        'currency' => 'jod',
-                        'unit_amount' => $grossMinor,
+                        'currency' => 'usd',
+                        'unit_amount' => $usdCents,
                         'product_data' => ['name' => $post->title],
                     ],
                 ]],
@@ -94,7 +106,7 @@ class CoursePaymentService
         } catch (ApiErrorException $exception) {
             $payment->update(['status' => 'failed']);
             report($exception);
-            throw new PaymentGatewayException($exception->getMessage());
+            throw new PaymentGatewayException('Course card payment could not be started.');
         } catch (Throwable $exception) {
             $payment->update(['status' => 'failed']);
             report($exception);
@@ -117,7 +129,7 @@ class CoursePaymentService
             $session = (new StripeClient((string) config('services.stripe.secret')))->checkout->sessions->retrieve($sessionId, []);
         } catch (ApiErrorException $exception) {
             report($exception);
-            throw new PaymentGatewayException($exception->getMessage());
+            throw new PaymentGatewayException('The course payment could not be verified.');
         } catch (Throwable $exception) {
             report($exception);
             throw new PaymentGatewayException('The course payment could not be verified.');
@@ -197,7 +209,8 @@ class CoursePaymentService
 
     private function sessionMatches(CoursePayment $payment, object $session): bool
     {
-        $expectedMinor = (int) round(((float) $payment->gross_amount) * 1000);
+        $grossMinor = (int) round(((float) $payment->gross_amount) * 1000);
+        $expectedUsdCents = $this->usdCents($grossMinor);
 
         return $session->id === $payment->stripe_session_id
             && str_starts_with((string) $session->id, 'cs_test_')
@@ -207,9 +220,18 @@ class CoursePaymentService
             && (string) $session->client_reference_id === (string) $payment->id
             && (string) ($session->metadata->course_payment_id ?? '') === (string) $payment->id
             && ($session->metadata->purpose ?? '') === 'course_payment'
-            && strtolower((string) $session->currency) === 'jod'
-            && (int) $session->amount_total === $expectedMinor
+            && strtolower((string) $session->currency) === 'usd'
+            && (int) $session->amount_total === $expectedUsdCents
+            && (string) ($session->metadata->display_amount ?? '') === $payment->gross_amount
+            && ($session->metadata->display_currency ?? '') === 'JOD'
+            && (string) ($session->metadata->charged_amount_cents ?? '') === (string) $expectedUsdCents
+            && ($session->metadata->charged_currency ?? '') === 'USD'
             && $payment->currency === 'JOD';
+    }
+
+    private function usdCents(int $jodMinor): int
+    {
+        return (int) round($jodMinor * self::USD_CENTS_PER_JOD / 1000);
     }
 
     private function markPaid(CoursePayment $payment): void

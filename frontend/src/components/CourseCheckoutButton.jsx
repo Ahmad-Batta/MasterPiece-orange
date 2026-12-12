@@ -41,10 +41,10 @@ export default function CourseCheckoutButton({ courseId, amount, currency }) {
           setMessage(t('courseCheckout.cancelled'));
         }
       })
-      .catch((reason) => {
+      .catch(() => {
         if (!active) return;
         setError(true);
-        setMessage(t('courseCheckout.error', { message: reason.response?.data?.message || reason.message }));
+        setMessage(t('courseCheckout.error'));
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -70,9 +70,9 @@ export default function CourseCheckoutButton({ courseId, amount, currency }) {
         throw new Error(t('courseCheckout.invalidCheckout'));
       }
       window.location.assign(url.href);
-    } catch (reason) {
+    } catch {
       setError(true);
-      setMessage(t('courseCheckout.error', { message: reason.response?.data?.message || reason.message }));
+      setMessage(t('courseCheckout.error'));
       setBusy(false);
     }
   }

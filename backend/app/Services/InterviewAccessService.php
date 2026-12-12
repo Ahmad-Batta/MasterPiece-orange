@@ -48,7 +48,7 @@ class InterviewAccessService
     private function latestPaidPayment(Seeker $student): ?Payment
     {
         return $student->payments()->where('status', 'paid')
-            ->where('amount', '5.00')->where('currency', 'USD')
+            ->where('amount', '5.00')->whereIn('currency', ['JOD', 'USD'])
             ->where('paid_at', '>=', now()->subDays(30))
             ->whereHas('plan', function ($query): void {
                 $query->where('slug', 'student-interview-30-day')->where('price', '5.00');

@@ -37,7 +37,7 @@ class CoursePaymentTest extends TestCase
         $this->postJson('/api/jobs/'.$free->post_id.'/apply')->assertCreated();
     }
 
-    public function test_signed_jod_payment_creates_one_enrollment_and_real_revenue_totals(): void
+    public function test_signed_usd_course_payment_keeps_jod_revenue_and_creates_one_enrollment(): void
     {
         $company = $this->company();
         $course = $this->course($company, '12.50');
@@ -55,11 +55,12 @@ class CoursePaymentTest extends TestCase
         ]);
         config(['services.stripe.webhook_secret' => 'whsec_course_test']);
 
+        $this->sendEvent($this->event($payment, 'jod', 1763))->assertBadRequest();
         $this->sendEvent($this->event($payment, 'usd', 12500))->assertBadRequest();
-        $this->sendEvent($this->event($payment, 'jod', 1250))->assertBadRequest();
+        $this->sendEvent($this->event($payment, 'usd', 1763, 'wrong'))->assertBadRequest();
         $this->assertDatabaseCount('applications', 0);
 
-        $valid = $this->event($payment, 'jod', 12500);
+        $valid = $this->event($payment, 'usd', 1763);
         $this->sendEvent($valid)->assertOk()->assertJsonPath('data.processed', true);
         $this->sendEvent($valid)->assertOk();
         $this->assertDatabaseCount('applications', 1);
@@ -108,9 +109,9 @@ class CoursePaymentTest extends TestCase
             ->assertJsonPath('data.totals.0.transactions', 2);
     }
 
-    public function test_checkout_sends_jod_and_three_decimal_minor_amount_to_stripe(): void
+    public function test_checkout_sends_usd_equivalent_and_keeps_jod_in_the_payment_record(): void
     {
-        $course = $this->course($this->company(), '12.50');
+        $course = $this->course($this->company(), '30.00');
         Sanctum::actingAs($this->student(), ['role:seeker']);
         config([
             'services.stripe.secret' => 'sk_test_example',
@@ -135,10 +136,70 @@ class CoursePaymentTest extends TestCase
         try {
             $this->postJson('/api/seeker/courses/'.$course->post_id.'/checkout')
                 ->assertCreated()->assertJsonPath('data.currency', 'JOD')
-                ->assertJsonPath('data.gross_amount', '12.500');
-            $this->assertSame('jod', $stripe->params['line_items'][0]['price_data']['currency']);
-            $this->assertSame(12500, $stripe->params['line_items'][0]['price_data']['unit_amount']);
+                ->assertJsonPath('data.gross_amount', '30.000');
+            $this->assertSame('usd', $stripe->params['line_items'][0]['price_data']['currency']);
+            $this->assertSame(['card'], $stripe->params['allowed_payment_method_types']);
+            $this->assertArrayNotHasKey('payment_method_types', $stripe->params);
+            $this->assertSame(4230, $stripe->params['line_items'][0]['price_data']['unit_amount']);
+            $this->assertSame('30.000', $stripe->params['metadata']['display_amount']);
+            $this->assertSame('JOD', $stripe->params['metadata']['display_currency']);
+            $this->assertSame('4230', $stripe->params['payment_intent_data']['metadata']['charged_amount_cents']);
             $this->assertSame('payment', $stripe->params['mode']);
+            $this->assertDatabaseHas('course_payments', ['gross_amount' => '30.000', 'currency' => 'JOD', 'platform_share' => '6.000', 'company_share' => '24.000']);
+        } finally {
+            ApiRequestor::setHttpClient(CurlClient::instance());
+        }
+    }
+
+    public function test_return_verifies_usd_and_jod_metadata_before_enrollment(): void
+    {
+        $course = $this->course($this->company(), '30.00');
+        $student = $this->student();
+        $payment = CoursePayment::create([
+            'seeker_id' => $student->seeker_id,
+            'job_post_id' => $course->post_id,
+            'company_id' => $course->company_id,
+            'gross_amount' => '30.000',
+            'platform_share' => '6.000',
+            'company_share' => '24.000',
+            'currency' => 'JOD',
+            'stripe_session_id' => 'cs_test_course_return',
+            'status' => 'pending',
+        ]);
+        Sanctum::actingAs($student, ['role:seeker']);
+        config(['services.stripe.secret' => 'sk_test_example']);
+
+        $stripe = new class($payment) implements ClientInterface {
+            public string $currency = 'jod';
+
+            public function __construct(private CoursePayment $payment) {}
+
+            public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
+            {
+                return [json_encode([
+                    'id' => $this->payment->stripe_session_id,
+                    'object' => 'checkout.session',
+                    'mode' => 'payment', 'status' => 'complete', 'payment_status' => 'paid',
+                    'currency' => $this->currency, 'amount_total' => 4230,
+                    'client_reference_id' => (string) $this->payment->id,
+                    'metadata' => [
+                        'purpose' => 'course_payment',
+                        'course_payment_id' => (string) $this->payment->id,
+                        'display_amount' => '30.000', 'display_currency' => 'JOD',
+                        'charged_amount_cents' => '4230', 'charged_currency' => 'USD',
+                    ],
+                ]), 200, []];
+            }
+        };
+        ApiRequestor::setHttpClient($stripe);
+        try {
+            $url = '/api/seeker/courses/'.$course->post_id.'/payment?session_id=cs_test_course_return';
+            $this->getJson($url)->assertOk()->assertJsonPath('data.status', 'pending');
+            $this->assertDatabaseCount('applications', 0);
+
+            $stripe->currency = 'usd';
+            $this->getJson($url)->assertOk()->assertJsonPath('data.status', 'paid');
+            $this->assertDatabaseCount('applications', 1);
         } finally {
             ApiRequestor::setHttpClient(CurlClient::instance());
         }
@@ -174,7 +235,7 @@ class CoursePaymentTest extends TestCase
         ]);
     }
 
-    private function event(CoursePayment $payment, string $currency, int $amount): array
+    private function event(CoursePayment $payment, string $currency, int $amount, ?string $displayCurrency = null): array
     {
         $payload = json_encode([
             'id' => 'evt_course_test', 'type' => 'checkout.session.completed',
@@ -183,7 +244,12 @@ class CoursePaymentTest extends TestCase
                 'mode' => 'payment', 'status' => 'complete', 'payment_status' => 'paid',
                 'currency' => $currency, 'amount_total' => $amount,
                 'client_reference_id' => (string) $payment->id,
-                'metadata' => ['purpose' => 'course_payment', 'course_payment_id' => (string) $payment->id],
+                'metadata' => [
+                    'purpose' => 'course_payment', 'course_payment_id' => (string) $payment->id,
+                    'display_amount' => $payment->gross_amount,
+                    'display_currency' => $displayCurrency ?? 'JOD',
+                    'charged_amount_cents' => '1763', 'charged_currency' => 'USD',
+                ],
             ]],
         ]);
         $time = time();

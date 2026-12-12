@@ -73,13 +73,16 @@ class FreemiumPaymentTest extends TestCase
         $this->assertFalse($legacy->is_active);
         $this->getJson('/api/plans?role=seeker')->assertOk()
             ->assertJsonCount(1, 'data.items')
-            ->assertJsonPath('data.items.0.slug', 'student-interview-30-day');
+            ->assertJsonPath('data.items.0.slug', 'student-interview-30-day')
+            ->assertJsonPath('data.items.0.price', '5.00')
+            ->assertJsonPath('data.items.0.currency', 'JOD');
         $this->postJson('/api/payments/checkout', ['plan_id' => $legacy->id])->assertNotFound();
 
         $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
         $checkout = $this->postJson('/api/payments/checkout', ['plan_id' => $plan->id])
             ->assertCreated()->assertJsonPath('data.gateway', 'demo')->assertJsonPath('data.status', 'pending');
         $paymentId = $checkout->json('data.payment_id');
+        $this->assertDatabaseHas('payments', ['id' => $paymentId, 'amount' => '5.00', 'currency' => 'JOD']);
         $this->getJson($checkout->json('data.checkout_url'))->assertOk()->assertJsonPath('data.payment_id', $paymentId);
 
         $this->postJson('/api/payments/demo-confirm/'.$paymentId)
@@ -107,6 +110,95 @@ class FreemiumPaymentTest extends TestCase
             $this->getJson('/api/me')->assertOk()
                 ->assertJsonPath('data.user.interview_prep.access_active', true);
             $this->assertNotNull($payment->fresh()->paid_at);
+        } finally {
+            ApiRequestor::setHttpClient(CurlClient::instance());
+        }
+    }
+
+    public function test_new_interview_checkout_records_jod_and_charges_usd_equivalent(): void
+    {
+        $seeker = $this->seeker();
+        $this->seed(PlansSeeder::class);
+        $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
+        config([
+            'services.stripe.secret' => 'sk_test_placeholder',
+            'services.stripe.key' => 'pk_test_placeholder',
+            'services.stripe.webhook_secret' => 'whsec_test_value',
+        ]);
+        Sanctum::actingAs($seeker, ['role:seeker']);
+
+        $stripe = new class implements ClientInterface {
+            public array $params = [];
+
+            public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
+            {
+                $this->params = $params;
+
+                return [json_encode([
+                    'id' => 'cs_test_interview_jod', 'object' => 'checkout.session',
+                    'url' => 'https://checkout.stripe.com/test-interview',
+                ]), 200, []];
+            }
+        };
+        ApiRequestor::setHttpClient($stripe);
+        try {
+            $response = $this->postJson('/api/payments/checkout', ['plan_id' => $plan->id])->assertCreated();
+            $this->assertDatabaseHas('payments', [
+                'id' => $response->json('data.payment_id'), 'amount' => '5.00', 'currency' => 'JOD',
+            ]);
+            $this->assertSame('usd', $stripe->params['line_items'][0]['price_data']['currency']);
+            $this->assertSame(705, $stripe->params['line_items'][0]['price_data']['unit_amount']);
+            $this->assertSame('5.00', $stripe->params['metadata']['display_amount']);
+            $this->assertSame('JOD', $stripe->params['metadata']['display_currency']);
+            $this->assertSame('705', $stripe->params['payment_intent_data']['metadata']['charged_amount_cents']);
+            $this->assertSame('USD', $stripe->params['payment_intent_data']['metadata']['charged_currency']);
+        } finally {
+            ApiRequestor::setHttpClient(CurlClient::instance());
+        }
+    }
+
+    public function test_jod_interview_return_rejects_wrong_charge_and_accepts_verified_charge(): void
+    {
+        $seeker = $this->seeker();
+        $this->seed(PlansSeeder::class);
+        $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
+        $payment = $seeker->payments()->create([
+            'plan_id' => $plan->id, 'amount' => 5, 'currency' => 'JOD',
+            'gateway' => 'stripe', 'gateway_session_id' => 'cs_test_returned_1', 'status' => 'pending',
+        ]);
+        config(['services.stripe.secret' => 'sk_test_placeholder']);
+        Sanctum::actingAs($seeker, ['role:seeker']);
+
+        ApiRequestor::setHttpClient($this->fakeStripeSession($payment->id, 500, 'JOD'));
+        try {
+            $this->getJson('/api/payments/history?session_id=cs_test_returned_1')
+                ->assertOk()->assertJsonPath('data.items.0.status', 'pending');
+            $this->getJson('/api/me')->assertOk()->assertJsonPath('data.user.interview_prep.access_active', false);
+        } finally {
+            ApiRequestor::setHttpClient(CurlClient::instance());
+        }
+
+        ApiRequestor::setHttpClient($this->fakeStripeSession($payment->id, 705, 'JOD', 'jod'));
+        try {
+            $this->getJson('/api/payments/history?session_id=cs_test_returned_1')
+                ->assertOk()->assertJsonPath('data.items.0.status', 'pending');
+        } finally {
+            ApiRequestor::setHttpClient(CurlClient::instance());
+        }
+
+        ApiRequestor::setHttpClient($this->fakeStripeSession($payment->id, 705, 'JOD', 'usd', 'USD'));
+        try {
+            $this->getJson('/api/payments/history?session_id=cs_test_returned_1')
+                ->assertOk()->assertJsonPath('data.items.0.status', 'pending');
+        } finally {
+            ApiRequestor::setHttpClient(CurlClient::instance());
+        }
+
+        ApiRequestor::setHttpClient($this->fakeStripeSession($payment->id, 705, 'JOD'));
+        try {
+            $this->getJson('/api/payments/history?session_id=cs_test_returned_1')
+                ->assertOk()->assertJsonPath('data.items.0.status', 'paid');
+            $this->getJson('/api/me')->assertOk()->assertJsonPath('data.user.interview_prep.access_active', true);
         } finally {
             ApiRequestor::setHttpClient(CurlClient::instance());
         }
@@ -158,19 +250,26 @@ class FreemiumPaymentTest extends TestCase
         }
     }
 
-    private function fakeStripeSession(int $paymentId, int $amount = 500): ClientInterface
+    private function fakeStripeSession(int $paymentId, int $amount = 500, string $recordedCurrency = 'USD', string $stripeCurrency = 'usd', string $displayCurrency = 'JOD'): ClientInterface
     {
-        return new class($paymentId, $amount) implements ClientInterface {
-            public function __construct(private int $paymentId, private int $amount) {}
+        return new class($paymentId, $amount, $recordedCurrency, $stripeCurrency, $displayCurrency) implements ClientInterface {
+            public function __construct(private int $paymentId, private int $amount, private string $recordedCurrency, private string $stripeCurrency, private string $displayCurrency) {}
 
             public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
             {
+                $metadata = ['payment_id' => (string) $this->paymentId];
+                if ($this->recordedCurrency === 'JOD') {
+                    $metadata['display_amount'] = '5.00';
+                    $metadata['display_currency'] = $this->displayCurrency;
+                    $metadata['charged_amount_cents'] = '705';
+                    $metadata['charged_currency'] = 'USD';
+                }
                 $session = [
                     'id' => 'cs_test_returned_1', 'object' => 'checkout.session',
                     'mode' => 'payment', 'status' => 'complete', 'payment_status' => 'paid',
                     'client_reference_id' => (string) $this->paymentId,
-                    'metadata' => ['payment_id' => (string) $this->paymentId],
-                    'amount_total' => $this->amount, 'currency' => 'usd',
+                    'metadata' => $metadata,
+                    'amount_total' => $this->amount, 'currency' => $this->stripeCurrency,
                 ];
 
                 return [json_encode($session, JSON_THROW_ON_ERROR), 200, []];
@@ -252,7 +351,7 @@ class FreemiumPaymentTest extends TestCase
         $this->seed(PlansSeeder::class);
         $plan = Plan::query()->where('slug', 'student-interview-30-day')->firstOrFail();
         $payment = $seeker->payments()->create([
-            'plan_id' => $plan->id, 'amount' => 5, 'currency' => 'USD',
+            'plan_id' => $plan->id, 'amount' => 5, 'currency' => 'JOD',
             'gateway' => 'stripe', 'gateway_session_id' => 'cs_test_interview_1', 'status' => 'pending',
         ]);
         config(['services.stripe.webhook_secret' => 'whsec_interview_test']);
@@ -262,13 +361,25 @@ class FreemiumPaymentTest extends TestCase
             'type' => 'checkout.session.completed',
             'data' => ['object' => [
                 'id' => 'cs_test_interview_1', 'object' => 'checkout.session',
+                'mode' => 'payment', 'status' => 'complete',
                 'payment_status' => 'paid', 'client_reference_id' => (string) $payment->id,
-                'metadata' => ['payment_id' => (string) $payment->id],
-                'amount_total' => 500, 'currency' => 'usd',
+                'metadata' => [
+                    'payment_id' => (string) $payment->id,
+                    'display_amount' => '5.00', 'display_currency' => 'JOD',
+                    'charged_amount_cents' => '705', 'charged_currency' => 'USD',
+                ],
+                'amount_total' => 705, 'currency' => 'usd',
             ]],
         ], JSON_THROW_ON_ERROR);
         $timestamp = time();
         $signature = 't='.$timestamp.',v1='.hash_hmac('sha256', $timestamp.'.'.$body, 'whsec_interview_test');
+
+        $badBody = str_replace('"charged_amount_cents":"705"', '"charged_amount_cents":"500"', $body);
+        $badSignature = 't='.$timestamp.',v1='.hash_hmac('sha256', $timestamp.'.'.$badBody, 'whsec_interview_test');
+        $this->call('POST', '/api/payments/webhook', [], [], [], [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_STRIPE_SIGNATURE' => $badSignature,
+        ], $badBody)->assertBadRequest();
+        $this->assertSame('pending', $payment->fresh()->status);
 
         $send = fn () => $this->call('POST', '/api/payments/webhook', [], [], [], [
             'CONTENT_TYPE' => 'application/json', 'HTTP_STRIPE_SIGNATURE' => $signature,

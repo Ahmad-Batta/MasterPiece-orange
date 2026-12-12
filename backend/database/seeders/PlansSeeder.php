@@ -30,7 +30,7 @@ class PlansSeeder extends Seeder
             ['slug' => 'student-interview-30-day'],
             [
                 'name' => 'Student Interview Prep (30 days)', 'target_role' => 'seeker',
-                'price' => 5, 'currency' => 'USD', 'duration_days' => 30,
+                'price' => 5, 'currency' => 'JOD', 'duration_days' => 30,
                 'features' => ['Unlimited interview practice for 30 days', 'Manual renewal'],
                 'is_active' => true,
             ],

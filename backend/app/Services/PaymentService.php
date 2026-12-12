@@ -16,8 +16,15 @@ use Throwable;
 
 class PaymentService
 {
+    private const USD_CENTS_PER_JOD = 141;
+
     public function checkout(Seeker|Company $payable, Plan $plan): array
     {
+        $isInterviewPass = $plan->slug === 'student-interview-30-day';
+        if ($isInterviewPass && ((float) $plan->price !== 5.0 || $plan->currency !== 'JOD')) {
+            throw new PaymentGatewayException('The student interview pass price is not configured.');
+        }
+
         $secret = trim((string) config('services.stripe.secret'));
         if ($secret === '' && ! app()->environment(['local', 'testing'])) {
             throw new PaymentGatewayException('Stripe secret key is missing.');
@@ -46,6 +53,18 @@ class PaymentService
         }
 
         try {
+            $stripeCurrency = strtolower($plan->currency);
+            $stripeAmount = $this->minorAmount($plan->price, $plan->currency);
+            $metadata = ['payment_id' => (string) $payment->id];
+            if ($isInterviewPass) {
+                $stripeCurrency = 'usd';
+                $stripeAmount = $this->jodToUsdCents($stripeAmount);
+                $metadata['display_amount'] = number_format((float) $plan->price, 2, '.', '');
+                $metadata['display_currency'] = 'JOD';
+                $metadata['charged_amount_cents'] = (string) $stripeAmount;
+                $metadata['charged_currency'] = 'USD';
+            }
+
             $session = (new StripeClient($secret))->checkout->sessions->create([
                 'mode' => 'payment',
                 'allowed_payment_method_types' => ['card'],
@@ -53,12 +72,13 @@ class PaymentService
                 'cancel_url' => rtrim((string) config('services.frontend_url'), '/').'/payments/cancelled?payment_id='.$payment->id,
                 'customer_email' => $payable->email,
                 'client_reference_id' => (string) $payment->id,
-                'metadata' => ['payment_id' => (string) $payment->id],
+                'metadata' => $metadata,
+                'payment_intent_data' => ['metadata' => $metadata],
                 'line_items' => [[
                     'quantity' => 1,
                     'price_data' => [
-                        'currency' => strtolower($plan->currency),
-                        'unit_amount' => $this->minorAmount($plan->price, $plan->currency),
+                        'currency' => $stripeCurrency,
+                        'unit_amount' => $stripeAmount,
                         'product_data' => ['name' => $plan->name],
                     ],
                 ]],
@@ -70,7 +90,7 @@ class PaymentService
         } catch (\Stripe\Exception\ApiErrorException $exception) {
             $payment->update(['status' => 'failed']);
             report($exception);
-            throw new PaymentGatewayException($exception->getMessage());
+            throw new PaymentGatewayException('The payment checkout could not be started.');
         } catch (Throwable $exception) {
             $payment->update(['status' => 'failed']);
             report($exception);
@@ -113,7 +133,8 @@ class PaymentService
             return;
         }
 
-        $expectedAmount = $this->minorAmount($payment->amount, $payment->currency);
+        $expectedAmount = $this->stripeAmount($payment);
+        $expectedCurrency = $this->stripeCurrency($payment);
         if (
             $session->id !== $sessionId
             || $session->mode !== 'payment'
@@ -121,8 +142,9 @@ class PaymentService
             || $session->payment_status !== 'paid'
             || (string) $session->client_reference_id !== (string) $payment->id
             || (string) ($session->metadata->payment_id ?? '') !== (string) $payment->id
-            || strtolower((string) $session->currency) !== strtolower($payment->currency)
+            || strtolower((string) $session->currency) !== $expectedCurrency
             || (int) $session->amount_total !== $expectedAmount
+            || ! $this->interviewMetadataMatches($payment, $session, $expectedAmount)
         ) {
             return;
         }
@@ -173,12 +195,14 @@ class PaymentService
             return false;
         }
 
-        $expectedMinorAmount = $this->minorAmount($payment->amount, $payment->currency);
+        $expectedMinorAmount = $this->stripeAmount($payment);
+        $expectedCurrency = $this->stripeCurrency($payment);
         if (
             $payment->gateway !== 'stripe'
             || $payment->gateway_session_id !== $session->id
-            || strtolower($payment->currency) !== strtolower((string) ($session->currency ?? ''))
+            || $expectedCurrency !== strtolower((string) ($session->currency ?? ''))
             || $expectedMinorAmount !== (int) ($session->amount_total ?? -1)
+            || ! $this->interviewMetadataMatches($payment, $session, $expectedMinorAmount)
         ) {
             throw new PaymentGatewayException('The Stripe session does not match the pending payment.');
         }
@@ -205,7 +229,8 @@ class PaymentService
             }
             if ($locked->plan->slug === 'student-interview-30-day') {
                 if (! $payable instanceof Seeker || (float) $locked->amount !== 5.0
-                    || (float) $locked->plan->price !== 5.0 || $locked->currency !== 'USD') {
+                    || (float) $locked->plan->price !== 5.0
+                    || ! in_array($locked->currency, ['JOD', 'USD'], true)) {
                     throw new PaymentGatewayException('The student interview payment does not match its plan.');
                 }
             }
@@ -331,5 +356,45 @@ class PaymentService
         $multiplier = strtoupper($currency) === 'JOD' ? 1000 : 100;
 
         return (int) round(((float) $amount) * $multiplier);
+    }
+
+    private function jodToUsdCents(int $jodMinor): int
+    {
+        return (int) round($jodMinor * self::USD_CENTS_PER_JOD / 1000);
+    }
+
+    private function stripeAmount(Payment $payment): int
+    {
+        $minor = $this->minorAmount($payment->amount, $payment->currency);
+        if ($payment->plan->slug === 'student-interview-30-day' && $payment->currency === 'JOD') {
+            return $this->jodToUsdCents($minor);
+        }
+
+        return $minor;
+    }
+
+    private function stripeCurrency(Payment $payment): string
+    {
+        if ($payment->plan->slug === 'student-interview-30-day' && $payment->currency === 'JOD') {
+            return 'usd';
+        }
+
+        return strtolower($payment->currency);
+    }
+
+    private function interviewMetadataMatches(Payment $payment, object $session, int $usdCents): bool
+    {
+        if ($payment->plan->slug !== 'student-interview-30-day' || $payment->currency !== 'JOD') {
+            return true;
+        }
+
+        return (string) ($session->metadata->display_amount ?? '') === number_format((float) $payment->amount, 2, '.', '')
+            && ($session->metadata->display_currency ?? '') === 'JOD'
+            && (string) ($session->metadata->charged_amount_cents ?? '') === (string) $usdCents
+            && ($session->metadata->charged_currency ?? '') === 'USD'
+            && (string) ($session->metadata->payment_id ?? '') === (string) $payment->id
+            && (string) ($session->client_reference_id ?? '') === (string) $payment->id
+            && ($session->mode ?? '') === 'payment'
+            && ($session->status ?? '') === 'complete';
     }
 }

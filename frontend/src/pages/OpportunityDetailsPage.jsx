@@ -13,6 +13,41 @@ import { getApiData, getApiItems } from '../utils/apiResponse';
 import { useAuth } from '../context/AuthContext';
 import OpportunityApplyButton from './OpportunityApplyButton';
 
+function courseDetailRows(details, t) {
+  if (!details?.startsWith('Course / دورة:')) return null;
+
+  const labels = {
+    'Domain / المجال': ['courseDomain', 'domains'],
+    'Hours / الساعات': ['courseHours', null],
+    'Delivery / التقديم': ['courseDelivery', 'deliveryModes'],
+    'Level / المستوى': ['courseLevel', 'levels'],
+    'Outcomes / المخرجات': ['courseOutcomes', 'outcomes'],
+  };
+  const rows = [];
+  for (const line of details.split('\n')) {
+    const separator = line.indexOf(': ');
+    if (separator < 0) continue;
+    const label = line.slice(0, separator);
+    const value = line.slice(separator + 2);
+    if (label === 'Schedule / المواعيد') {
+      const schedule = value.match(/^([A-Za-z]+) \/ .*? (\d{2}:\d{2})-(\d{2}:\d{2})$/);
+      if (schedule) rows.push({ label: 'courseSchedule', value: t(`provider.weekdays.${schedule[1]}`), time: `${schedule[2]}–${schedule[3]}` });
+      continue;
+    }
+    if (!labels[label]) continue;
+    const [key, group] = labels[label];
+    const original = value.split(' / ')[0];
+    let translated = original;
+    if (group === 'deliveryModes') {
+      translated = t(`provider.deliveryModes.${original}`, { defaultValue: original });
+    } else if (group) {
+      translated = displayCourseValue(original, group, t);
+    }
+    rows.push({ label: key, value: translated, number: key === 'courseHours' });
+  }
+  return rows;
+}
+
 export default function OpportunityDetailsPage() {
   const { id } = useParams();
   const location = useLocation();
@@ -26,7 +61,10 @@ export default function OpportunityDetailsPage() {
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [interviewOpen, setInterviewOpen] = useState(false);
-  const backPath = location.pathname.startsWith('/seeker/') ? '/seeker/jobs' : '/opportunities';
+  let backPath = '/opportunities';
+  if (location.pathname.startsWith('/seeker/')) {
+    backPath = opportunity?.provider_type === 'course_provider' ? '/seeker/course-offerings' : '/seeker/trainings';
+  }
 
   useEffect(() => {
     if (role !== 'seeker') return undefined;
@@ -94,6 +132,7 @@ export default function OpportunityDetailsPage() {
   const companyId = opportunity?.company?.id ?? opportunity?.company_id;
   const companyMode = opportunity?.company?.mode ? t(`companyOnboarding.options.mode.${opportunity.company.mode}`, { defaultValue: '' }) : '';
   const companyHighlights = (opportunity?.company?.highlights || []).map((value) => displayCompanyHighlight(value, t));
+  const courseRows = courseDetailRows(opportunity?.course_details, t);
 
   return <div id="main-content" className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
     <Link to={backPath} className="inline-flex h-10 items-center rounded-lg text-sm font-medium text-[#2B362E] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">{t('opportunities.back')}</Link>
@@ -133,7 +172,15 @@ export default function OpportunityDetailsPage() {
               <p><strong>{t('opportunities.targetPaths')}:</strong> {translatedNames(opportunity.target_career_path_slugs, paths, 'slug') || t('opportunities.notSpecified')}</p>
               {opportunity.required_skills?.length > 0 && <p><strong>{t('opportunities.skills')}:</strong> {opportunity.required_skills.join('، ')}</p>}
             </section>
-            <section><h2 className="text-xl font-semibold">{t('opportunities.outcomes')}</h2><p className="mt-3 max-w-prose whitespace-pre-line text-sm leading-relaxed" dir="auto">{opportunity.internship_details || opportunity.course_details || t('opportunities.notSpecified')}</p></section>
+            <section className="space-y-4"><h2 className="text-xl font-semibold">{t('opportunities.outcomes')}</h2>
+              {courseRows ? courseRows.length ? <dl className="grid gap-6 sm:grid-cols-2">
+                {courseRows.map((row, index) => <div key={`${row.label}-${index}`} className="rounded-xl border border-[#E5E2D9] bg-white p-6">
+                  <dt className="text-sm text-[#1C221E]/70">{t(`opportunities.${row.label}`)}</dt>
+                  <dd className="mt-2 text-sm font-semibold leading-relaxed text-[#2B362E]" dir="auto">{row.number ? <bdi dir="ltr" className="tabular-nums">{row.value}</bdi> : row.value}{row.time && <> <bdi dir="ltr" className="tabular-nums">{row.time}</bdi></>}</dd>
+                </div>)}
+              </dl> : <p className="text-sm">{t('opportunities.notSpecified')}</p>
+                : <p className="max-w-prose whitespace-pre-line text-sm leading-relaxed" dir="auto">{opportunity.internship_details || opportunity.course_details || t('opportunities.notSpecified')}</p>}
+            </section>
             <div className="flex flex-wrap gap-4 border-t border-[#E5E2D9] pt-6">
               {opportunity.provider_type === 'course_provider' && Number(opportunity.course_fee_amount) > 0
                 ? <CourseCheckoutButton courseId={opportunity.id} amount={opportunity.course_fee_amount} currency={opportunity.course_fee_currency} />

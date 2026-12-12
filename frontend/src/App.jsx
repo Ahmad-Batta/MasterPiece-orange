@@ -83,8 +83,10 @@ function ApplicationRoutes() {
           <Route path="onboarding" element={<SeekerOnboardingPage />} />
           <Route path="profile" element={<SeekerProfilePage />} />
           <Route path="courses" element={<SeekerCoursesPage />} />
-          <Route path="jobs" element={<SeekerJobsPage />} />
-          <Route path="opportunities" element={<SeekerJobsPage />} />
+          <Route path="jobs" element={<Navigate to="../trainings" replace />} />
+          <Route path="opportunities" element={<Navigate to="../trainings" replace />} />
+          <Route path="trainings" element={<SeekerJobsPage providerType="internship_provider" />} />
+          <Route path="course-offerings" element={<SeekerJobsPage providerType="course_provider" />} />
           <Route path="opportunities/:id" element={<OpportunityDetailsPage />} />
           <Route path="applications" element={<SeekerApplicationsPage />} />
           <Route path="settings" element={<SeekerSettingsPage />} />

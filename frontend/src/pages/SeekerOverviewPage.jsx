@@ -52,11 +52,11 @@ export default function SeekerOverviewPage() {
         {profile?.name && <p className="mt-2 text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.overview.welcome', { name: profile.name })}</p>}
       </header>
       <section className="space-y-4" aria-labelledby="internships-title">
-        <div className="flex flex-wrap items-center justify-between gap-4"><h2 id="internships-title" className="text-xl font-semibold text-[#2B362E]">{t('seeker.overview.internships')}</h2><Link className="button-secondary" to="/seeker/jobs?type=internship">{t('seeker.overview.viewAllInternships')}</Link></div>
+        <div className="flex flex-wrap items-center justify-between gap-4"><h2 id="internships-title" className="text-xl font-semibold text-[#2B362E]">{t('seeker.overview.internships')}</h2><Link className="button-secondary" to="/seeker/trainings">{t('seeker.overview.viewAllInternships')}</Link></div>
         <OpportunityPreview items={internships} loading={opportunitiesLoading} error={opportunitiesError} onRetry={() => setOpportunitiesAttempt((value) => value + 1)} t={t} />
       </section>
       <section className="space-y-4" aria-labelledby="courses-title">
-        <div className="flex flex-wrap items-center justify-between gap-4"><h2 id="courses-title" className="text-xl font-semibold text-[#2B362E]">{t('seeker.overview.courses')}</h2><Link className="button-secondary" to="/seeker/jobs?type=course">{t('seeker.overview.viewAllCourses')}</Link></div>
+        <div className="flex flex-wrap items-center justify-between gap-4"><h2 id="courses-title" className="text-xl font-semibold text-[#2B362E]">{t('seeker.overview.courses')}</h2><Link className="button-secondary" to="/seeker/course-offerings">{t('seeker.overview.viewAllCourses')}</Link></div>
         <OpportunityPreview items={courses} loading={opportunitiesLoading} error={opportunitiesError} onRetry={() => setOpportunitiesAttempt((value) => value + 1)} t={t} />
       </section>
       {profileLoading && !profile ? (

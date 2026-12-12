@@ -19,7 +19,7 @@ class InterviewSubscriptionRequiredException extends RuntimeException
             'code' => 'SUBSCRIPTION_REQUIRED',
             'message' => $this->getMessage(),
             'price_monthly' => 5,
-            'currency' => 'USD',
+            'currency' => 'JOD',
             'free_uses_remaining' => 0,
             'auto_renew' => false,
             'billing_period_days' => 30,

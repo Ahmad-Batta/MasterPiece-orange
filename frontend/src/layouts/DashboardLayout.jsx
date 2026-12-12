@@ -25,7 +25,8 @@ const seekerNavigation = [
   { to: '/seeker/dashboard', key: 'overview', Icon: LayoutDashboard, end: true },
   { to: '/seeker/profile', key: 'profile', Icon: UserRound },
   { to: '/seeker/courses', key: 'courses', Icon: BookOpen },
-  { to: '/seeker/jobs', key: 'jobs', Icon: Search },
+  { to: '/seeker/trainings', key: 'trainings', Icon: Search },
+  { to: '/seeker/course-offerings', key: 'courseOfferings', Icon: BookOpen },
   { to: '/seeker/applications', key: 'applications', Icon: BriefcaseBusiness },
   { to: '/seeker/settings', key: 'settings', Icon: Settings2 },
 ];
