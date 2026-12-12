@@ -77,7 +77,9 @@ function PlatformDonut({ stats, t, number, reducedMotion }) {
   const [activeKey, setActiveKey] = useState(null);
   const segments = [
     { key: 'seekers', value: Number(stats.total_seekers) || 0, color: '#2B362E' },
-    { key: 'companies', value: Number(stats.total_companies) || 0, color: '#2B362E', opacity: 0.7 },
+    { key: 'trainingProviders', value: Number(stats.training_providers) || 0, color: '#2B362E', opacity: 0.7 },
+    { key: 'courseProviders', value: Number(stats.course_providers) || 0, color: '#A37E5E', opacity: 0.75 },
+    { key: 'untypedCompanies', value: Number(stats.untyped_companies) || 0, color: '#2B362E', opacity: 0.25 },
     { key: 'activeJobs', value: Number(stats.active_job_posts) || 0, color: '#A37E5E' },
     { key: 'applications', value: Number(stats.total_applications) || 0, color: '#2B362E', opacity: 0.42 },
   ];
@@ -134,7 +136,7 @@ function PlatformDonut({ stats, t, number, reducedMotion }) {
           {segments.map((segment) => (
             <button key={segment.key} className={`flex min-h-10 items-center justify-between gap-3 rounded-lg border px-3 text-start transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] ${activeKey === segment.key ? 'border-[#2B362E]/20 bg-[#FAF9F5]' : 'border-[#2B362E]/10 bg-white hover:bg-[#FAF9F5]'}`} type="button" onMouseEnter={() => setActiveKey(segment.key)} onMouseLeave={() => setActiveKey(null)} onFocus={() => setActiveKey(segment.key)} onBlur={() => setActiveKey(null)}>
               <span className="flex min-w-0 items-center gap-2 text-xs text-[#1C221E]"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: segment.color, opacity: segment.opacity ?? 1 }} />{t(`admin.charts.${segment.key}`)}</span>
-              <span className="tabular-nums text-xs font-semibold text-[#2B362E]">{number(segment.value)}</span>
+              <span className="tabular-nums text-xs font-semibold text-[#2B362E]" dir="ltr">{number(segment.value)}</span>
             </button>
           ))}
         </div>
@@ -170,7 +172,7 @@ function ActivityTrajectory({ series, t, number, language, reducedMotion }) {
 
       <div className="relative mt-4" onMouseLeave={() => setSelectedIndex(null)}>
         {active && <div className="pointer-events-none absolute end-2 top-2 z-10 rounded-lg border border-[#2B362E]/10 bg-white/95 px-3 py-2 text-xs shadow-sm" role="status" aria-live="polite">
-          <p className="font-semibold text-[#2B362E]">{dateText}</p>
+          <p className="font-semibold text-[#2B362E]" dir="ltr">{dateText}</p>
           <p className="mt-1 tabular-nums text-[#1C221E]/75">{t('admin.charts.dailyActivity', { count: number(active.events) })}</p>
           <p className="tabular-nums text-[#1C221E]/75">{t('admin.charts.cumulativeActivity', { count: number(active.cumulative) })}</p>
         </div>}
@@ -201,11 +203,12 @@ function ActivityTrajectory({ series, t, number, language, reducedMotion }) {
   );
 }
 
-function SpecializationBars({ categories, t, number, reducedMotion }) {
-  const rows = [...categories]
-    .map((item) => ({ ...item, count: Math.max(0, Number(item.count) || 0), label: item.category ?? item.category_name ?? item.name ?? '' }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 7);
+function SpecializationBars({ specializations, t, number, reducedMotion }) {
+  const rows = specializations.map((item) => ({
+    key: item.key,
+    count: Number(item.count),
+    label: t(`admin.charts.specializations.${item.key}`),
+  }));
   const maximum = Math.max(1, ...rows.map((item) => item.count));
 
   return (
@@ -213,6 +216,7 @@ function SpecializationBars({ categories, t, number, reducedMotion }) {
       <p className="text-xs font-semibold tracking-wide text-[#A37E5E]">{t('admin.charts.specializationEyebrow')}</p>
       <h2 className="mt-2 text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.charts.specializationTitle')}</h2>
       <p className="mt-1 max-w-prose text-xs leading-7 text-[#1C221E]/70">{t('admin.charts.specializationSubtitle')}</p>
+      <p className="mt-1 text-xs leading-7 text-[#1C221E]/70">{t('admin.charts.sharedMajorCode')} <bdi dir="ltr">DS_AI</bdi>.</p>
       {rows.length === 0 ? (
         <div className="mt-5 rounded-lg bg-[#FAF9F5] p-4 text-xs leading-7 text-[#1C221E]/70">{t('admin.charts.noSpecializationData')}</div>
       ) : (
@@ -220,10 +224,10 @@ function SpecializationBars({ categories, t, number, reducedMotion }) {
           {rows.map((item, index) => {
             const percentage = (item.count / maximum) * 100;
             return (
-              <div key={item.category_id ?? item.id ?? item.label} role="img" aria-label={t('admin.charts.categoryAria', { category: item.label, count: number(item.count) })}>
+              <div key={item.key} role="img" aria-label={t('admin.charts.specializationAria', { specialization: item.label, count: number(item.count) })}>
                 <div className="mb-2 flex items-center justify-between gap-3 text-xs">
-                  <span className="min-w-0 truncate font-medium text-[#1C221E]" dir="auto">{item.label || t('admin.charts.unnamedCategory')}</span>
-                  <span className="tabular-nums shrink-0 font-semibold text-[#2B362E]">{number(item.count)}</span>
+                  <span className="min-w-0 font-medium text-[#1C221E]">{item.label}</span>
+                  <span className="tabular-nums shrink-0 font-semibold text-[#2B362E]" dir="ltr">{number(item.count)}</span>
                 </div>
                 <div className="h-2.5 overflow-hidden rounded-full bg-[#FAF9F5]">
                   <motion.div className="h-full rounded-full bg-[#2B362E]" initial={{ width: 0 }} animate={{ width: `${percentage}%` }} transition={{ duration: reducedMotion ? 0 : 0.55, delay: reducedMotion ? 0 : index * 0.04, ease: 'easeOut' }} />
@@ -361,12 +365,14 @@ export default function AdminOverviewPage() {
 
   const activities = useMemo(() => Array.isArray(stats?.recent_activities) ? stats.recent_activities.slice(0, 10) : [], [stats]);
   const activitySeries = useMemo(() => buildActivitySeries(stats?.activity_daily || [], i18n.language), [stats, i18n.language]);
-  const categorySeries = Array.isArray(stats?.jobs_by_category) ? stats.jobs_by_category : [];
+  const specializationSeries = Array.isArray(stats?.active_by_specialization) ? stats.active_by_specialization : [];
   const number = (value) => formatCount(value, i18n.language);
 
   const metrics = [
     { key: 'seekers', value: stats?.total_seekers, Icon: Users },
-    { key: 'companies', value: stats?.total_companies, Icon: Building2, detailKey: 'pendingVerifications', detailValue: stats?.action_required.pending_verifications },
+    { key: 'trainingProviders', value: stats?.training_providers, Icon: Building2 },
+    { key: 'courseProviders', value: stats?.course_providers, Icon: Building2 },
+    { key: 'untypedCompanies', value: stats?.untyped_companies, Icon: Building2 },
     { key: 'activeJobs', value: stats?.active_job_posts, Icon: BriefcaseBusiness },
     { key: 'applications', value: stats?.total_applications, Icon: FileText },
   ];
@@ -392,8 +398,8 @@ export default function AdminOverviewPage() {
       )}
 
       <section aria-label={t('admin.overview.metricsLabel')}>
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          {isLoading ? [0, 1, 2, 3].map((item) => <StatSkeleton key={item} />) : metrics.map(({ key, value, Icon, detailKey, detailValue }, index) => (
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          {isLoading ? [0, 1, 2, 3, 4, 5].map((item) => <StatSkeleton key={item} />) : metrics.map(({ key, value, Icon }, index) => (
             <motion.article
               key={key}
               className="rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm"
@@ -406,7 +412,7 @@ export default function AdminOverviewPage() {
               </span>
               <p className="mt-4 tabular-nums text-2xl font-semibold tracking-tight text-[#2B362E]" dir="ltr">{number(value)}</p>
               <h2 className="mt-1 text-xs font-medium text-[#1C221E]/75">{t(`admin.metrics.${key}`)}</h2>
-              {detailKey && <p className="mt-3 border-t border-[#E5E2D9] pt-3 text-[10px] text-[#1C221E]/70">{t(`admin.metrics.${detailKey}`)}: <bdi dir="ltr" className="tabular-nums font-semibold text-[#2B362E]">{number(detailValue)}</bdi></p>}
+              <p className="mt-2 truncate text-xs text-[#1C221E]/60" title={t(`admin.metrics.captions.${key}`)}>{t(`admin.metrics.captions.${key}`)}</p>
             </motion.article>
           ))}
         </div>
@@ -428,7 +434,7 @@ export default function AdminOverviewPage() {
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-label={t('admin.charts.sectionLabel')}>
           <PlatformDonut stats={stats} t={t} number={number} reducedMotion={reducedMotion} />
           <ActivityTrajectory series={activitySeries} t={t} number={number} language={i18n.language} reducedMotion={reducedMotion} />
-          <SpecializationBars categories={categorySeries} t={t} number={number} reducedMotion={reducedMotion} />
+          <SpecializationBars specializations={specializationSeries} t={t} number={number} reducedMotion={reducedMotion} />
         </section>
       )}
 
@@ -454,8 +460,8 @@ export default function AdminOverviewPage() {
               <ol className="divide-y divide-[#E5E2D9]">
                 {activities.map((activity, index) => {
                   const Icon = activityIcons[activity.type] || FileText;
-                  const link = activity.type === 'job_post_published' ? '/admin/jobs' : activity.type === 'company_registered' ? '/admin/companies' : '/admin/users';
-                  const translationKey = `admin.activities.types.${activity.type}`;
+                  const link = activity.type === 'job_post_published' ? '/admin/jobs' : activity.type === 'company_registered' && activity.provider_type === 'course_provider' ? '/admin/course-providers' : activity.type === 'company_registered' && activity.provider_type === 'internship_provider' ? '/admin/training-providers' : activity.type === 'company_registered' ? '/admin/companies' : '/admin/users';
+                  const translationKey = activity.type === 'company_registered' && activity.provider_type ? `admin.activities.types.${activity.provider_type}` : `admin.activities.types.${activity.type}`;
                   const title = t(translationKey, { defaultValue: t('admin.activities.types.other') });
                   let description = title;
                   if (activity.description) {
@@ -489,7 +495,8 @@ export default function AdminOverviewPage() {
             <h2 className="text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.summary.title')}</h2>
             <div className="mt-5 space-y-4">
               <Link className="button-primary h-10 w-full px-4 text-xs" to="/admin/users">{t('admin.actions.manageUsers')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></Link>
-              <Link className="button-secondary h-10 w-full px-4 text-xs" to="/admin/catalog">{t('admin.actions.manageCatalog')}</Link>
+              <Link className="button-secondary h-10 w-full px-4 text-xs" to="/admin/training-providers">{t('admin.actions.manageTrainingProviders')}</Link>
+              <Link className="button-secondary h-10 w-full px-4 text-xs" to="/admin/course-providers">{t('admin.actions.manageCourseProviders')}</Link>
             </div>
           </aside>
         </section>

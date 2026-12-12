@@ -13,12 +13,6 @@ function displayDate(value, language) {
     : null;
 }
 
-function displayJoinedDate(value) {
-  const date = value ? new Date(value) : null;
-  if (!date || Number.isNaN(date.getTime())) return null;
-  return date.toISOString().slice(0, 10).replaceAll('-', '/');
-}
-
 function CompanyJobCard({ job, t, language, number }) {
   const salary = [job.salary_min, job.salary_max].filter((value) => value != null)
     .map((value) => number.format(Number(value))).join(' – ');
@@ -63,7 +57,7 @@ export default function CompanyProfileView({ profile, onDownload, isDownloading,
     ['industry', profile.industry],
     ['city', profile.location],
     ['website', profile.website],
-    ['joined', displayJoinedDate(profile.joined_at)],
+    ['joined', displayDate(profile.joined_at, language)],
   ];
   const verificationTone = profile.verification_status === 'verified' ? 'success' : profile.verification_status === 'pending' ? 'warning' : 'neutral';
 
@@ -77,6 +71,7 @@ export default function CompanyProfileView({ profile, onDownload, isDownloading,
           <p className="mt-1 flex items-center gap-2 break-words text-sm text-[#1C221E]/70"><MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{profile.location || t('admin.companyProfile.notProvided')}</p>
         </div>
         <StatusPill tone={verificationTone}>{t(`admin.usersCompanies.companyStatuses.${profile.verification_status || 'unverified'}`)}</StatusPill>
+        <StatusPill tone="neutral">{t(`admin.usersCompanies.providerTypes.${profile.provider_type || 'untyped'}`)}</StatusPill>
       </header>
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-3">

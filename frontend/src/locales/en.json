@@ -431,7 +431,7 @@
     "applications": {
       "intro": "Follow each application and interview update in one place.", "history": "Application history", "resultCount": "{{count}} applications", "allStatuses": "All statuses", "loadError": "We could not load your applications.", "emptyTitle": "No applications here yet", "emptyBody": "Explore jobs or prepare your CV before applying.", "unavailableJob": "Job no longer available", "unknownStatus": "Unknown status", "unknownDate": "Date unavailable", "appliedDate": "Applied {{date}}", "interviewDate": "Interview {{date}}", "interviewLink": "Open interview link", "match": "{{value}}% AI match",
       "counters": { "total": "Total applied", "review": "Under review / interview", "shortlisted": "Shortlisted / offered" },
-      "status": { "Applied": "Applied", "Pending": "Pending", "pending": "Pending", "Shortlisted": "Shortlisted", "Interview Scheduled": "Interview scheduled", "Offered": "Offered", "Rejected": "Rejected", "Interview": "Interview" }
+      "status": { "Applied": "Applied", "Pending": "Pending", "pending": "Pending", "Reviewed": "Reviewed", "Shortlisted": "Shortlisted", "Interview Scheduled": "Interview scheduled", "Offered": "Offered", "Accepted": "Accepted", "Rejected": "Rejected", "Interview": "Interview" }
     },
     "settings": {
       "intro": "Keep your sign-in details secure and up to date.", "accountTitle": "Account details", "passwordTitle": "Change password", "name": "Full name", "email": "Email address", "current_password": "Current password", "password": "New password", "password_confirmation": "Confirm new password", "changePassword": "Update password", "showPassword": "Show password", "hidePassword": "Hide password", "loadError": "We could not load your account.", "checkField": "Review this field and try again.", "currentPasswordIncorrect": "Your current password is incorrect.", "accountSaved": "Account details updated.", "passwordSaved": "Password updated.", "accountError": "We could not update account details.", "passwordError": "We could not update the password."
@@ -894,6 +894,15 @@
     "emptyExperience": "No experience entries yet.",
     "emptySkills": "No skills added yet.",
     "applications": "Application history",
+    "applicationHistory": {
+      "unknownOpportunity": "Opportunity unavailable",
+      "unknownProvider": "Provider unavailable",
+      "appliedAt": "Applied on",
+      "interviewAt": "Interview date",
+      "interviewLink": "Interview link",
+      "companyNotes": "Provider notes",
+      "notProvided": "Not available"
+    },
     "emptyApplications": "No applications yet.",
     "myApplications": "View my applications",
     "joined": "Joined",
@@ -941,8 +950,8 @@
     "navigation": {
       "overview": "Overview",
       "users": "Users",
-      "companies": "Companies & Verification",
-      "catalog": "Tech categories & role titles",
+      "trainingProviders": "Training providers",
+      "courseProviders": "Course providers",
       "jobs": "Career opportunity records",
       "settings": "Settings",
       "pendingVerifications": "{{count}} pending company verifications",
@@ -958,6 +967,12 @@
       "eyebrow": "Provider administration",
       "title": "Companies & verification",
       "subtitle": "Review course and training providers, their verification, and account access.",
+      "trainingTitle": "Training providers",
+      "trainingSubtitle": "Review training providers, verification, and account access.",
+      "coursesTitle": "Course providers",
+      "coursesSubtitle": "Review course providers, verification, and account access.",
+      "trainingRequestsTitle": "Training provider verification requests",
+      "courseRequestsTitle": "Course provider verification requests",
       "addCompany": "Create company",
       "requestsButton": "Verification Requests",
       "allCompanies": "All Companies",
@@ -1103,7 +1118,9 @@
       "platformSubtitle": "Registered learners, course and training providers, active opportunities, and applications.",
       "platformAria": "Platform totals: {{count}} records",
       "seekers": "Learners and opportunity seekers",
-      "companies": "Companies",
+      "trainingProviders": "Training providers",
+      "courseProviders": "Course providers",
+      "untypedCompanies": "Providers without a type",
       "activeJobs": "Records marked active",
       "applications": "Applications",
       "total": "Combined total",
@@ -1117,20 +1134,38 @@
       "cumulativeActivity": "{{count}} events this week",
       "pointAria": "{{date}}: {{count}} events",
       "noRecentActivity": "No recorded activity in the past seven days.",
-      "specializationEyebrow": "Technology categories",
-      "specializationTitle": "Records marked active by category",
-      "specializationSubtitle": "Records marked active and linked to each category; this does not confirm public visibility.",
-      "noSpecializationData": "No records marked active are linked to categories yet.",
-      "unnamedCategory": "Unspecified category",
-      "categoryAria": "{{category}}: {{count}} records marked active"
+      "specializationEyebrow": "Technology specializations",
+      "specializationTitle": "Active opportunities by specialization",
+      "specializationSubtitle": "Active opportunities targeting each specialization; one opportunity can target several, and active does not guarantee public visibility.",
+      "sharedMajorCode": "AI and Data Science & Machine Learning show the same count because they share the code",
+      "noSpecializationData": "Specialization distribution could not be displayed.",
+      "specializationAria": "{{specialization}}: {{count}} active opportunities",
+      "specializations": {
+        "ai": "Artificial intelligence",
+        "cs": "Computer science",
+        "se": "Software engineering",
+        "cyber": "Information and cyber security",
+        "data_ml": "Data science and machine learning",
+        "cis": "Computer information systems"
+      }
     },
     "metrics": {
       "seekers": "Learners and opportunity seekers",
-      "companies": "Total companies",
+      "trainingProviders": "Training providers",
+      "courseProviders": "Course providers",
+      "untypedCompanies": "Providers without a type",
       "pendingVerifications": "Pending verifications",
       "activeJobs": "Records marked active",
       "applications": "Total applications",
-      "paidProTransactions": "Paid transactions"
+      "paidProTransactions": "Paid transactions",
+      "captions": {
+        "seekers": "Registered learner and seeker accounts",
+        "trainingProviders": "Registered training providers",
+        "courseProviders": "Registered course providers",
+        "untypedCompanies": "Older accounts without a provider type",
+        "activeJobs": "Opportunity records marked active",
+        "applications": "All recorded applications"
+      }
     },
     "activities": {
       "eyebrow": "Platform pulse",
@@ -1143,6 +1178,8 @@
         "application": "New application",
         "seeker_registered": "New seeker registered",
         "company_registered": "New company registered",
+        "internship_provider": "Training provider joined",
+        "course_provider": "Course provider joined",
         "job_post_published": "Opportunity record added",
         "other": "Platform update"
       },
@@ -1161,9 +1198,12 @@
     },
     "actions": {
       "manageUsers": "Manage users",
-      "manageCatalog": "Manage tech categories and role titles"
+      "manageTrainingProviders": "Manage training providers",
+      "manageCourseProviders": "Manage course providers"
     },
     "usersCompanies": {
+      "providerType": "Provider type",
+      "providerTypes": {"internship_provider": "Training provider", "course_provider": "Course provider", "untyped": "Type not set"},
       "companySearchPlaceholder": "Search company name or email",
       "userSearchPlaceholder": "Search user name or email",
       "verificationFilter": "Verification status",
@@ -1258,14 +1298,6 @@
       }
     },
     "catalog": {
-      "eyebrow": "Platform catalog",
-      "title": "Technology categories and role titles",
-      "subtitle": "Maintain technology categories and standardized role titles; HU IT study-plan guidance remains a separate path.",
-      "tabs": {
-        "label": "Choose a catalog view",
-        "categories": "Technology categories",
-        "standardJobs": "Standard role titles"
-      },
       "countLabel": "{{count}} records",
       "page": "Page {{current}} of {{total}}",
       "previous": "Previous",
@@ -1299,27 +1331,6 @@
         "salaryMin": "Minimum salary",
         "salaryMax": "Maximum salary"
       },
-      "categories": {
-        "eyebrow": "Technology categories",
-        "countLabel": "{{count}} categories",
-        "searchPlaceholder": "Search category names",
-        "add": "Add category",
-        "createTitle": "Create category",
-        "editTitle": "Edit category",
-        "createAction": "Create category",
-        "editAction": "Save changes",
-        "nameLabel": "Category name",
-        "validationError": "Enter a valid category name.",
-        "created": "Category created.",
-        "updated": "Category updated.",
-        "deleted": "Category deleted.",
-        "deleteConfirm": "Delete “{{name}}”? This cannot be undone.",
-        "linkedDeleteError": "This category is in use. Reassign linked records before deleting it.",
-        "identifier": "Category #{{id}}",
-        "identifierLabel": "Category",
-        "emptyTitle": "No categories found",
-        "emptyBody": "Create a category or adjust your search to see technology fields."
-      },
       "jobs": {
         "eyebrow": "Course and training records",
         "companyReadOnly": "The provider cannot be changed from this form.",
@@ -1327,9 +1338,12 @@
         "editAction": "Save opportunity record",
         "updated": "Opportunity record updated.",
         "countLabel": "{{count}} opportunity records",
+        "recordsUnit": "opportunity records",
+        "sharedSpecializationFilter": "AI and Data Science & Machine Learning show the same records because they share the code",
         "searchPlaceholder": "Search opportunity or provider",
-        "categoryFilter": "Technology category",
-        "allCategories": "All categories",
+        "categoryFilter": "Technology specialization",
+        "allCategories": "All specializations",
+        "allProviderTypes": "All provider types",
         "statusFilter": "Record status",
         "statusOptions": {
           "all": "All statuses",
@@ -1356,22 +1370,6 @@
         "removedClosed": "Opportunity record closed to preserve its history.",
         "emptyTitle": "No opportunity records found",
         "emptyBody": "Try another search or filter, then refresh the list."
-      },
-      "standardJobs": {
-        "eyebrow": "Standard role titles",
-        "add": "Add job title",
-        "countLabel": "{{count}} standard titles",
-        "createTitle": "Create standard job title",
-        "editTitle": "Edit standard job title",
-        "createAction": "Create job title",
-        "editAction": "Save job title",
-        "created": "Standard job title created.",
-        "updated": "Standard job title updated.",
-        "deleted": "Standard job title deleted.",
-        "deleteConfirm": "Delete “{{title}}”?",
-        "linkedDeleteError": "This title is linked to jobs or applications and cannot be deleted.",
-        "emptyTitle": "No standard job titles found",
-        "emptyBody": "Create a title or adjust your search and category filter."
       }
     },
     "payments": {

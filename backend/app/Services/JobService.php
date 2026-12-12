@@ -87,7 +87,8 @@ class JobService
     public function companyJobs(Company $company): LengthAwarePaginator
     {
         return JobPost::query()->where('company_id', $company->company_id)
-            ->with(['company', 'job.category'])->orderByDesc('created_at')->orderByDesc('post_id')->paginate(15);
+            ->with(['company', 'job.category'])->withCount('applications')
+            ->orderByDesc('created_at')->orderByDesc('post_id')->paginate(15);
     }
 
     public function createPost(Company $company, array $input): JobPost

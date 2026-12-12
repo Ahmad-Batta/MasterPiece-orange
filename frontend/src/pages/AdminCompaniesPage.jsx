@@ -1,5 +1,5 @@
 import AdminAccountsManagement from './AdminAccountsManagement';
 
-export default function AdminCompaniesPage() {
-  return <AdminAccountsManagement view="companies" />;
+export default function AdminCompaniesPage({ providerType }) {
+  return <AdminAccountsManagement view="companies" providerType={providerType} />;
 }

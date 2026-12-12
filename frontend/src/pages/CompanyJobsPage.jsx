@@ -156,6 +156,13 @@ export default function CompanyJobsPage() {
     }
   }
   const name = (item) => (i18n.language === 'ar' ? item.name_ar : item.name_en) || t('provider.unknownTarget');
+  const number = new Intl.NumberFormat(i18n.language === 'ar' ? 'ar-JO' : 'en-US');
+  function recordDate(value) {
+    if (!value) return t('admin.jobDetails.notProvided');
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return t('admin.jobDetails.notProvided');
+    return new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar-JO' : 'en-US', { dateStyle: 'medium' }).format(date);
+  }
   function providerLabel(type) {
     if (type === 'course_provider') return t('provider.course');
     if (type === 'internship_provider') return t('provider.internship');
@@ -345,15 +352,21 @@ export default function CompanyJobsPage() {
               <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E2D9] pb-6">
                 <div className="min-w-0 space-y-1">
                   <h2 className="break-words text-lg font-semibold text-[#2B362E]" dir="auto">{item.title}</h2>
-                  {item.is_featured && <span className="inline-flex w-full rounded-lg bg-[#2B362E] px-4 py-2 text-sm font-semibold text-white">{t('provider.featured')}</span>}
-                  <p className="text-sm text-[#1C221E]/70">{providerLabel(item.provider_type)}</p>
+                  {item.is_featured && <span className="inline-flex rounded-full bg-[#2B362E] px-4 py-2 text-xs font-semibold text-white">{t('provider.featured')}</span>}
                 </div>
                 <StatusPill tone={isDraft(item) ? 'warning' : item.status === 'active' ? 'success' : 'neutral'}>
                   {isDraft(item) ? t('provider.draft') : t(`companyWorkspace.status.${item.status}`, { defaultValue: t('provider.statusUnknown') })}
                 </StatusPill>
               </header>
-              <dl className="grid gap-4 py-6 text-sm sm:grid-cols-2">
-                {item.target_major_codes?.length > 0 && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.majors')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.target_major_codes.map((code) => targetName(majors.find((entry) => entry.code === code), code)).join(' · ')}</dd></div>}
+              <dl className="grid gap-4 py-6 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.catalog.jobs.columns.company')}</dt><dd className="mt-1 break-words font-medium text-[#2B362E]" dir="auto">{profile?.company_name || t('admin.catalog.jobs.companyUnknown')}</dd><p className="mt-1 text-xs text-[#1C221E]/65">{providerLabel(item.provider_type)}</p></div>
+                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.specialization')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.target_major_codes?.length ? item.target_major_codes.map((code) => targetName(majors.find((entry) => entry.code === code), code)).join(' · ') : item.category || t('admin.catalog.jobs.categoryUnknown')}</dd></div>
+                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.location')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.location || t('admin.catalog.jobs.locationUnknown')}</dd></div>
+                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.jobType')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.job_type || t('admin.catalog.jobs.typeUnknown')}</dd></div>
+                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.applicantsCount')}</dt><dd className="mt-1 tabular-nums text-[#1C221E]" dir="ltr">{number.format(item.applicants_count ?? 0)}</dd></div>
+                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.posted')}</dt><dd className="mt-1 tabular-nums text-[#1C221E]" dir="ltr">{recordDate(item.created_at)}</dd></div>
+              </dl>
+              <dl className="grid gap-4 border-t border-[#E5E2D9] py-6 text-sm sm:grid-cols-2">
                 {item.target_career_path_slugs?.length > 0 && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.paths')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.target_career_path_slugs.map((slug) => targetName(paths.find((entry) => entry.slug === slug), slug)).join(' · ')}</dd></div>}
                 <CourseCardDetails details={item.course_details} t={t} />
                 {item.internship_details && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.internshipDetails')}</dt><dd className="mt-1 line-clamp-2 text-[#1C221E]" dir="auto">{item.internship_details}</dd></div>}

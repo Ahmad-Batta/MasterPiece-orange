@@ -31,6 +31,12 @@ class AdminService
         return [
             'total_seekers' => Seeker::query()->count(),
             'total_companies' => Company::query()->count(),
+            'training_providers' => Company::query()->where('provider_type', 'internship_provider')->count(),
+            'course_providers' => Company::query()->where('provider_type', 'course_provider')->count(),
+            'untyped_companies' => Company::query()->where(function ($query) {
+                $query->whereNull('provider_type')
+                    ->orWhereNotIn('provider_type', ['internship_provider', 'course_provider']);
+            })->count(),
             'active_job_posts' => JobPost::query()->where('status', 'active')->count(),
             'total_applications' => Application::query()->count(),
             'applications_by_status' => $this->applicationsByStatus(),
@@ -47,6 +53,20 @@ class AdminService
             'recent_activities' => $this->recentActivities(),
             'activity_daily' => $this->dailyActivity(),
             'activity_timezone' => config('app.timezone'),
+            'active_by_specialization' => collect([
+                'ai' => 'DS_AI',
+                'cs' => 'CS',
+                'se' => 'SE',
+                'cyber' => 'CYBER',
+                'data_ml' => 'DS_AI',
+                'cis' => 'CIS',
+            ])->map(function (string $majorCode, string $key): array {
+                return [
+                    'key' => $key,
+                    'count' => JobPost::query()->where('status', 'active')
+                        ->whereJsonContains('target_major_codes', $majorCode)->count(),
+                ];
+            })->values()->all(),
             'jobs_by_category' => Category::query()->withCount(['jobPosts as jobs_count' => fn ($query) => $query->where('status', 'active')])
                 ->orderBy('category_name')->get(['category_id', 'category_name'])
                 ->map(fn (Category $category): array => ['category_id' => $category->category_id, 'category' => $category->category_name, 'count' => (int) $category->jobs_count])->all(),
@@ -89,8 +109,8 @@ class AdminService
         Seeker::query()->orderByDesc('created at')->limit(10)->get(['seeker_id', 'first name', 'last name', 'created at'])->each(function (Seeker $seeker) use ($activities): void {
             $activities->push(['type' => 'seeker_registered', 'occurred_at' => $seeker->{'created at'}, 'description' => trim($seeker->{'first name'}.' '.$seeker->{'last name'}), 'entity_id' => $seeker->seeker_id]);
         });
-        Company::query()->orderByDesc('created_at')->limit(10)->get(['company_id', 'company_name', 'created_at'])->each(function (Company $company) use ($activities): void {
-            $activities->push(['type' => 'company_registered', 'occurred_at' => $company->created_at, 'description' => $company->company_name, 'entity_id' => $company->company_id]);
+        Company::query()->orderByDesc('created_at')->limit(10)->get(['company_id', 'company_name', 'provider_type', 'created_at'])->each(function (Company $company) use ($activities): void {
+            $activities->push(['type' => 'company_registered', 'occurred_at' => $company->created_at, 'description' => $company->company_name, 'entity_id' => $company->company_id, 'provider_type' => $company->provider_type]);
         });
         JobPost::query()->orderByDesc('created_at')->limit(10)->get(['post_id', 'title', 'created_at'])->each(function (JobPost $post) use ($activities): void {
             $activities->push(['type' => 'job_post_published', 'occurred_at' => $post->created_at, 'description' => $post->title, 'entity_id' => $post->post_id]);
@@ -120,11 +140,17 @@ class AdminService
         $queries = [
             'admin' => DB::table('admin')->selectRaw("admin_id AS id, username AS name, email, 'admin' AS role, is_active, ".$grammar->wrap('created at')." AS created_at, NULL AS industry, NULL AS verification_status, 'free' AS plan, NULL AS plan_expires_at, NULL AS verification_document_path"),
             'seeker' => DB::table('seeker')->selectRaw("seeker_id AS id, $seekerName AS name, email, 'seeker' AS role, is_active, ".$grammar->wrap('created at').' AS created_at, NULL AS industry, NULL AS verification_status, plan, plan_expires_at, NULL AS verification_document_path'),
-            'company' => DB::table('companies')->selectRaw("company_id AS id, company_name AS name, email, 'company' AS role, is_active, created_at, industry, verification_status, plan, plan_expires_at, verification_document_path"),
+            'company' => DB::table('companies')->selectRaw("company_id AS id, company_name AS name, email, 'company' AS role, is_active, created_at, industry, verification_status, plan, plan_expires_at, verification_document_path, provider_type"),
         ];
         if ($role) {
+            if ($role !== 'company') {
+                $queries[$role]->addSelect(DB::raw('NULL AS provider_type'));
+            }
             return DB::query()->fromSub($queries[$role], 'accounts');
         }
+
+        $queries['admin']->addSelect(DB::raw('NULL AS provider_type'));
+        $queries['seeker']->addSelect(DB::raw('NULL AS provider_type'));
 
         return DB::query()->fromSub($queries['admin']->unionAll($queries['seeker'])->unionAll($queries['company']), 'accounts');
     }
@@ -135,13 +161,14 @@ class AdminService
             ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(fn ($sub) => $sub->where('name', 'like', '%'.$v.'%')->orWhere('email', 'like', '%'.$v.'%')))
             ->when(isset($filters['status']), fn ($q) => $q->where('is_active', (int) $filters['status']))
             ->when($filters['verification_status'] ?? null, fn ($q, $v) => $q->where('verification_status', $v))
+            ->when($filters['provider_type'] ?? null, fn ($q, $v) => $q->where('provider_type', $v))
             ->orderByDesc('created_at')->orderBy('role')->orderByDesc('id')->paginate($filters['per_page'] ?? 25);
         $page->setCollection($page->getCollection()->map(function ($row): array {
             $result = (array) $row;
             unset($result['verification_document_path']);
             $result['is_active'] = (bool) $row->is_active;
             if ($row->role === 'company') {
-                $result['company_profile'] = ['id' => $row->id, 'company_name' => $row->name, 'industry' => $row->industry, 'verification_status' => $row->verification_status];
+                $result['company_profile'] = ['id' => $row->id, 'company_name' => $row->name, 'industry' => $row->industry, 'verification_status' => $row->verification_status, 'provider_type' => $row->provider_type];
                 $path = $row->verification_document_path;
                 $result['company_profile']['has_verification_document'] = is_string($path)
                     && str_starts_with($path, 'company-verification/'.$row->id.'/')
@@ -158,6 +185,7 @@ class AdminService
     {
         return $this->accountsQuery($filters['role'] ?? null)->whereIn('role', ['seeker', 'company'])
             ->where('plan', 'pro')->where('plan_expires_at', '>', now())
+            ->when($filters['provider_type'] ?? null, fn ($q, $v) => $q->where('provider_type', $v))
             ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(fn ($sub) => $sub->where('name', 'like', '%'.$v.'%')->orWhere('email', 'like', '%'.$v.'%')))
             ->orderBy('plan_expires_at')->orderBy('role')->orderBy('id')->paginate($filters['per_page'] ?? 25);
     }
@@ -232,9 +260,18 @@ class AdminService
 
     public function jobPosts(array $filters = []): LengthAwarePaginator
     {
+        $majorCodes = [
+            'ai' => 'DS_AI', 'cs' => 'CS', 'se' => 'SE',
+            'cyber' => 'CYBER', 'data_ml' => 'DS_AI', 'cis' => 'CIS',
+        ];
+        $majorCode = $majorCodes[$filters['specialization'] ?? ''] ?? null;
+
         return JobPost::query()->with(['company', 'category', 'job.category'])
+            ->withCount('applications')
             ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(fn ($sub) => $sub->where('title', 'like', '%'.$v.'%')->orWhere('content', 'like', '%'.$v.'%')->orWhereHas('company', fn ($company) => $company->where('company_name', 'like', '%'.$v.'%'))))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
+            ->when($filters['provider_type'] ?? null, fn ($q, $v) => $q->whereHas('company', fn ($company) => $company->where('provider_type', $v)))
+            ->when($majorCode, fn ($q) => $q->whereJsonContains('target_major_codes', $majorCode))
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where(fn ($sub) => $sub->where('category_id', $v)->orWhereHas('job', fn ($job) => $job->where('category_id', $v))))
             ->orderByDesc('created_at')->paginate($filters['per_page'] ?? 25);
     }

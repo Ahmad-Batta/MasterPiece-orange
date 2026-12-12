@@ -9,7 +9,6 @@ const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const AdminCompaniesPage = lazy(() => import('./pages/AdminCompaniesPage'));
 const AdminCompanyProfilePage = lazy(() => import('./pages/AdminCompanyProfilePage'));
 const AdminSeekerProfilePage = lazy(() => import('./pages/AdminSeekerProfilePage'));
-const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
 const AdminJobsPage = lazy(() => import('./pages/AdminJobsPage'));
 const AdminJobDetailsPage = lazy(() => import('./pages/AdminJobDetailsPage'));
 const AdminPaymentsPage = lazy(() => import('./pages/AdminPaymentsPage'));
@@ -109,10 +108,11 @@ function ApplicationRoutes() {
           <Route path="dashboard" element={<Navigate to="../overview" replace />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="companies" element={<AdminCompaniesPage />} />
+          <Route path="training-providers" element={<AdminCompaniesPage providerType="internship_provider" />} />
+          <Route path="course-providers" element={<AdminCompaniesPage providerType="course_provider" />} />
           <Route path="companies/:id" element={<AdminCompanyProfilePage />} />
           <Route path="seekers/:id" element={<AdminSeekerProfilePage />} />
           <Route path="users-companies" element={<Navigate to="/admin/users" replace />} />
-          <Route path="catalog" element={<AdminCatalogPage />} />
           <Route path="jobs" element={<AdminJobsPage />} />
           <Route path="jobs/:id" element={<AdminJobDetailsPage />} />
           <Route path="payments" element={<AdminPaymentsPage />} />

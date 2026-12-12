@@ -32,6 +32,7 @@ class JobPostResource extends JsonResource
             'salary_min' => $this->salary_min,
             'salary_max' => $this->salary_max,
             'status' => $this->status,
+            'applicants_count' => $this->whenCounted('applications'),
             'is_featured' => (bool) $this->is_featured,
             'provider_type' => $providerType,
             'target_major_codes' => $this->target_major_codes ?? [],

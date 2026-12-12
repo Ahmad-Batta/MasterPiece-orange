@@ -47,7 +47,11 @@ class AdminFinalizationTest extends TestCase
             'skills' => '["AutoCAD"]', 'location' => 'Amman', 'major' => 'Civil Engineering',
             'category_id' => $category->category_id,
         ]);
-        Application::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'status' => 'Applied', 'applied_at' => now()]);
+        Application::query()->create([
+            'seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id,
+            'status' => 'Applied', 'applied_at' => now(), 'interview_date' => now()->addDay(),
+            'interview_link' => 'https://example.com/interview', 'company_notes' => 'Bring a portfolio',
+        ]);
         for ($index = 1; $index <= 11; $index++) {
             Application::query()->create(['seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id, 'job_post_id' => $post->post_id, 'status' => $index % 2 ? 'Shortlisted' : 'Rejected', 'applied_at' => now()->subDays($index)]);
         }
@@ -61,6 +65,9 @@ class AdminFinalizationTest extends TestCase
             ->assertJsonCount(5, 'data.applications.items')
             ->assertJsonPath('data.applications.items.0.job_title', 'Civil Engineer')
             ->assertJsonPath('data.applications.items.0.company_name', 'Employer')
+            ->assertJsonPath('data.applications.items.0.interview_link', 'https://example.com/interview')
+            ->assertJsonPath('data.applications.items.0.company_notes', 'Bring a portfolio')
+            ->assertJsonStructure(['data' => ['applications' => ['items' => [['interview_date', 'applied_at']]]]])
             ->assertJsonMissingPath('data.cv_path')
             ->assertJsonMissingPath('data.parsed_cv_text');
         $this->getJson($url.'?applications_page=3&applications_per_page=5')->assertOk()
@@ -69,6 +76,82 @@ class AdminFinalizationTest extends TestCase
         $this->patchJson('/api/admin/users/'.$seeker->seeker_id, ['role' => 'seeker', 'biography' => 'Changed'])->assertUnprocessable();
         $this->assertSame('Interested in structures', $seeker->fresh()->biography);
         $this->patchJson('/api/admin/users/'.$seeker->seeker_id, ['role' => 'seeker', 'status' => 'inactive'])->assertOk()->assertJsonPath('data.is_active', false);
+    }
+
+    public function test_admin_specialization_counts_use_active_posts_and_shared_major_code(): void
+    {
+        $company = $this->company('Specialist');
+        JobPost::query()->create([
+            'company_id' => $company->company_id, 'title' => 'AI role', 'content' => 'Role',
+            'status' => 'active', 'target_major_codes' => ['DS_AI', 'CS'],
+        ]);
+        JobPost::query()->create([
+            'company_id' => $company->company_id, 'title' => 'Closed role', 'content' => 'Role',
+            'status' => 'closed', 'target_major_codes' => ['SE'],
+        ]);
+
+        Sanctum::actingAs($this->admin(), ['role:admin']);
+        $expected = [
+            ['key' => 'ai', 'count' => 1], ['key' => 'cs', 'count' => 1],
+            ['key' => 'se', 'count' => 0], ['key' => 'cyber', 'count' => 0],
+            ['key' => 'data_ml', 'count' => 1], ['key' => 'cis', 'count' => 0],
+        ];
+        $this->getJson('/api/admin/stats')->assertOk()->assertJsonPath('data.active_by_specialization', $expected);
+        $this->getJson('/api/admin/overview')->assertOk()->assertJsonPath('data.active_by_specialization', $expected);
+    }
+
+    public function test_opportunity_specialization_filter_combines_with_search_status_and_live_applicant_count(): void
+    {
+        $company = $this->company('Learning');
+        $category = Category::query()->create(['category_name' => 'Technology']);
+        $job = Job::query()->create([
+            'company_id' => $company->company_id, 'category_id' => $category->category_id,
+            'title' => 'AI training', 'description' => 'Role', 'location' => 'Amman',
+            'job_type' => 'Training', 'required_skills' => '[]',
+        ]);
+        $matching = JobPost::query()->create([
+            'company_id' => $company->company_id, 'job_id' => $job->job_id,
+            'title' => 'AI training', 'content' => 'Role', 'status' => 'active',
+            'target_major_codes' => ['DS_AI', 'CS'],
+        ]);
+        JobPost::query()->create([
+            'company_id' => $company->company_id, 'job_id' => $job->job_id,
+            'title' => 'AI training draft', 'content' => 'Role', 'status' => 'closed',
+            'target_major_codes' => ['DS_AI'],
+        ]);
+        $security = JobPost::query()->create([
+            'company_id' => $company->company_id, 'job_id' => $job->job_id,
+            'title' => 'Security training', 'content' => 'Role', 'status' => 'active',
+            'target_major_codes' => ['CYBER'],
+        ]);
+        $seeker = Seeker::query()->create([
+            'first name' => 'Sam', 'last name' => 'Naser', 'email' => 'sam@example.com',
+            'hashed password' => '', 'password' => 'password123', 'headline' => '',
+            'biography' => '', 'resume url' => '', 'linkedIn url' => '',
+            'skills' => '[]', 'location' => 'Amman', 'major' => 'CS',
+        ]);
+        Application::query()->create([
+            'seeker_id' => $seeker->seeker_id, 'job_id' => $job->job_id,
+            'job_post_id' => $matching->post_id, 'status' => 'Applied', 'applied_at' => now(),
+        ]);
+
+        Sanctum::actingAs($this->admin(), ['role:admin']);
+        foreach (['ai', 'data_ml', 'cs'] as $specialization) {
+            $this->getJson('/api/admin/job-posts?specialization='.$specialization.'&status=active&search=AI%20training')
+                ->assertOk()->assertJsonPath('data.pagination.total', 1)
+                ->assertJsonPath('data.items.0.id', $matching->post_id)
+                ->assertJsonPath('data.items.0.applicants_count', 1);
+        }
+        $this->getJson('/api/admin/job-posts?specialization=se')->assertOk()->assertJsonPath('data.pagination.total', 0);
+        $this->getJson('/api/admin/job-posts?specialization=cis')->assertOk()->assertJsonPath('data.pagination.total', 0);
+        $this->getJson('/api/admin/job-posts?specialization=cyber&status=active')->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.id', $security->post_id);
+        $this->getJson('/api/admin/job-posts?specialization=unknown')->assertUnprocessable();
+
+        Sanctum::actingAs($company, ['role:company']);
+        $this->getJson('/api/company/jobs')->assertOk()->assertJsonPath('data.items.0.applicants_count', 0)
+            ->assertJsonPath('data.pagination.total', 3);
+        $this->assertSame(1, collect($this->getJson('/api/company/jobs')->json('data.items'))->firstWhere('id', $matching->post_id)['applicants_count']);
     }
 
     public function test_settings_are_persisted_and_new_accounts_receive_configured_quotas(): void
@@ -140,16 +223,46 @@ class AdminFinalizationTest extends TestCase
     {
         Sanctum::actingAs($this->admin(), ['role:admin']);
         $active = $this->company('Active');
-        $active->update(['plan' => 'pro', 'plan_expires_at' => now()->addMonth()]);
+        $active->update(['plan' => 'pro', 'plan_expires_at' => now()->addMonth(), 'provider_type' => 'course_provider']);
         $expired = $this->company('Expired');
-        $expired->update(['plan' => 'pro', 'plan_expires_at' => now()->subDay()]);
+        $expired->update(['plan' => 'pro', 'plan_expires_at' => now()->subDay(), 'provider_type' => 'internship_provider']);
         $this->getJson('/api/admin/subscriptions?role=company')->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.name', 'Active');
+        $this->getJson('/api/admin/subscriptions?role=company&provider_type=course_provider')->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.provider_type', 'course_provider');
+        $this->getJson('/api/admin/subscriptions?role=company&provider_type=internship_provider')->assertOk()->assertJsonPath('data.pagination.total', 0);
+    }
+
+    public function test_provider_totals_and_lists_use_saved_types_before_pagination(): void
+    {
+        $training = $this->company('Training');
+        $training->update(['provider_type' => 'internship_provider']);
+        $course = $this->company('Courses');
+        $course->update(['provider_type' => 'course_provider']);
+        $this->company('Legacy');
+        JobPost::query()->create(['company_id' => $training->company_id, 'title' => 'Training post', 'content' => 'Practice', 'status' => 'active']);
+        JobPost::query()->create(['company_id' => $course->company_id, 'title' => 'Course post', 'content' => 'Learn', 'status' => 'active']);
+
+        Sanctum::actingAs($this->admin(), ['role:admin']);
+        $this->getJson('/api/admin/stats')->assertOk()
+            ->assertJsonPath('data.training_providers', 1)
+            ->assertJsonPath('data.course_providers', 1)
+            ->assertJsonPath('data.untyped_companies', 1);
+        $this->getJson('/api/admin/users?role=company&provider_type=internship_provider&per_page=1')->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.provider_type', 'internship_provider');
+        $this->getJson('/api/admin/job-posts?provider_type=course_provider&per_page=1')->assertOk()
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.items.0.title', 'Course post');
+        $this->postJson('/api/admin/users', [
+            'role' => 'company', 'provider_type' => 'course_provider', 'name' => 'New Courses',
+            'email' => 'new-courses@example.com', 'password' => 'StrongPass1!',
+        ])->assertCreated();
+        $this->assertSame('course_provider', Company::query()->where('email', 'new-courses@example.com')->firstOrFail()->provider_type);
     }
 
     public function test_overview_groups_operational_counts_and_paid_revenue_by_currency(): void
     {
         $company = $this->company('Pending');
-        $company->update(['verification_status' => 'pending']);
+        $company->update(['verification_status' => 'pending', 'provider_type' => 'course_provider']);
         $this->company('Unverified');
         $category = Category::query()->create(['category_name' => 'Engineering']);
         $job = Job::query()->create(['company_id' => $company->company_id, 'category_id' => $category->category_id, 'title' => 'Engineer', 'description' => 'Test position', 'location' => 'Amman', 'job_type' => 'Full-time', 'required_skills' => '[]']);
@@ -191,6 +304,7 @@ class AdminFinalizationTest extends TestCase
             ['currency' => 'USD', 'amount' => '155.00', 'transactions' => 5],
         ], $data['revenue_breakdown']);
         $payments = $this->getJson('/api/admin/payments')->assertOk()
+            ->assertJsonPath('data.items.0.payable.provider_type', 'course_provider')
             ->assertJsonPath('data.totals.0.currency', 'JOD')
             ->assertJsonPath('data.totals.0.amount', '10.000')
             ->assertJsonPath('data.totals.1.currency', 'USD')

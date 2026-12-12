@@ -36,10 +36,11 @@ function SkeletonRows() {
   );
 }
 
-function AccountModal({ mode, account, defaultRole, allowedRole, ownAccount, onClose, onSubmit, t }) {
+function AccountModal({ mode, account, defaultRole, defaultProviderType, allowedRole, ownAccount, onClose, onSubmit, t }) {
   const isEditing = mode === 'edit';
   const initialValues = {
     role: account?.role || allowedRole || defaultRole || 'seeker',
+    provider_type: account?.provider_type || defaultProviderType || 'internship_provider',
     name: account?.company_name || account?.name || '',
     email: account?.email || '',
     password: '',
@@ -163,6 +164,7 @@ function AccountModal({ mode, account, defaultRole, allowedRole, ownAccount, onC
 
           {values.role === 'company' ? (
             <>
+              {!isEditing && <label className="block text-xs font-medium text-[#1C221E]" htmlFor="account-provider-type">{t('admin.usersCompanies.providerType')}<select id="account-provider-type" className={`mt-1 ${fieldClass}`} value={values.provider_type} onChange={updateValue('provider_type')} disabled={isSaving || Boolean(defaultProviderType)}><option value="internship_provider">{t('admin.usersCompanies.providerTypes.internship_provider')}</option><option value="course_provider">{t('admin.usersCompanies.providerTypes.course_provider')}</option></select></label>}
               {field('industry', t('admin.usersCompanies.modal.industryLabel'), { placeholder: t('admin.usersCompanies.modal.industryPlaceholder') })}
               {field('description', t('admin.usersCompanies.modal.descriptionLabel'), { multiline: true })}
               {isEditing && field('website', t('admin.usersCompanies.modal.website'), { type: 'url' })}
@@ -199,7 +201,7 @@ function AccountModal({ mode, account, defaultRole, allowedRole, ownAccount, onC
   );
 }
 
-export default function AdminAccountsManagement({ view = 'users' }) {
+export default function AdminAccountsManagement({ view = 'users', providerType }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { notify } = useToast();
@@ -241,13 +243,13 @@ export default function AdminAccountsManagement({ view = 'users' }) {
 
   useEffect(() => {
     setPage(1);
-  }, [view, query, role, accountStatus, companyStatus]);
+  }, [view, providerType, query, role, accountStatus, companyStatus]);
 
   const loadCompanyList = useCallback(async (signal) => {
     setIsLoading(true);
     setLoadError(false);
     try {
-      const companyResponse = await api.get('/admin/users', { params: { role: 'company', search: query || undefined, verification_status: companyStatus === 'all' ? undefined : companyStatus, status: accountStatus === 'all' ? undefined : accountStatus, per_page: 25, page }, signal });
+      const companyResponse = await api.get('/admin/users', { params: { role: 'company', provider_type: providerType, search: query || undefined, verification_status: companyStatus === 'all' ? undefined : companyStatus, status: accountStatus === 'all' ? undefined : accountStatus, per_page: 25, page }, signal });
       const companyPayload = getApiData(companyResponse);
       const merged = getApiItems(companyPayload).map((company) => {
         const profile = company.company_profile ?? {};
@@ -269,7 +271,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
     } finally {
       if (!signal?.aborted) setIsLoading(false);
     }
-  }, [query, page, companyStatus, accountStatus]);
+  }, [providerType, query, page, companyStatus, accountStatus]);
 
   const loadUsers = useCallback(async (signal) => {
     setIsLoading(true);
@@ -376,6 +378,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
     if (isEditing && !accountModal.ownAccount) payload.status = values.status;
     if (!isEditing) payload.password = values.password;
     if (role === 'company') {
+      payload.provider_type = values.provider_type;
       for (const key of ['industry', 'description', 'location']) payload[key] = values[key].trim();
     } else if (role === 'seeker') {
       for (const key of ['major', 'location']) payload[key] = values[key].trim();
@@ -423,7 +426,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
     }
   };
 
-  const openCreateModal = () => setAccountModal({ mode: 'create', defaultRole: isCompanyView ? 'company' : 'seeker' });
+  const openCreateModal = () => setAccountModal({ mode: 'create', defaultRole: isCompanyView ? 'company' : 'seeker', defaultProviderType: providerType });
   const openEditModal = async (account) => {
     if (account.role !== 'admin') return;
     setBusyId(account.id);
@@ -474,8 +477,8 @@ export default function AdminAccountsManagement({ view = 'users' }) {
       <header className="flex flex-col gap-4 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="mb-2 text-xs font-semibold tracking-wide text-[#A37E5E]">{t(isCompanyView ? 'admin.companies.eyebrow' : 'admin.users.eyebrow')}</p>
-          <h1 id="admin-users-title" className="text-xl font-semibold text-[#1C221E] sm:text-2xl">{t(isVerificationQueue ? 'admin.companies.requestsTitle' : isCompanyView ? 'admin.companies.title' : 'admin.users.title')}</h1>
-          <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/70">{t(isVerificationQueue ? 'admin.companies.requestsSubtitle' : isCompanyView ? 'admin.companies.subtitle' : 'admin.users.subtitle')}</p>
+          <h1 id="admin-users-title" className="text-xl font-semibold text-[#1C221E] sm:text-2xl">{t(isVerificationQueue && providerType === 'internship_provider' ? 'admin.companies.trainingRequestsTitle' : isVerificationQueue && providerType === 'course_provider' ? 'admin.companies.courseRequestsTitle' : isVerificationQueue ? 'admin.companies.requestsTitle' : providerType === 'internship_provider' ? 'admin.companies.trainingTitle' : providerType === 'course_provider' ? 'admin.companies.coursesTitle' : isCompanyView ? 'admin.companies.title' : 'admin.users.title')}</h1>
+          <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/70">{t(isVerificationQueue ? 'admin.companies.requestsSubtitle' : providerType === 'internship_provider' ? 'admin.companies.trainingSubtitle' : providerType === 'course_provider' ? 'admin.companies.coursesSubtitle' : isCompanyView ? 'admin.companies.subtitle' : 'admin.users.subtitle')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {isCompanyView && <button className={compactButton} type="button" onClick={() => { setAccountStatus('all'); setCompanyStatus(isVerificationQueue ? 'all' : 'pending'); }}>
@@ -549,7 +552,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                 <table className="w-full min-w-[720px] border-collapse text-start">
                   <thead className="bg-[#FAF9F5] text-xs text-[#1C221E]/70"><tr>
                     <th className="px-4 py-3 font-semibold text-start">{t('admin.usersCompanies.columns.account')}</th>
-                    <th className="px-4 py-3 font-semibold text-start">{isCompanyView ? t('admin.usersCompanies.columns.focus') : t('admin.usersCompanies.columns.role')}</th>
+                    <th className="px-4 py-3 font-semibold text-start">{isCompanyView ? t('admin.usersCompanies.providerType') : t('admin.usersCompanies.columns.role')}</th>
                     <th className="px-4 py-3 font-semibold text-start">{t(isCompanyView ? 'admin.usersCompanies.columns.verification' : 'admin.usersCompanies.columns.status')}</th>
                     <th className="px-4 py-3 font-semibold text-start">{t('common.actions')}</th>
                   </tr></thead>
@@ -566,7 +569,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
                             <p className="text-sm font-semibold text-[#1C221E]" dir="auto">{account.company_name || account.name || t('admin.usersCompanies.unnamed')}</p>
                             <p className="mt-1 text-xs text-[#1C221E]/70" dir="ltr">{account.email}</p>
                           </td>
-                          <td className={`${cellPadding} text-xs text-[#1C221E]/70`} dir="auto">{isCompany ? (account.industry || t('admin.usersCompanies.focusUnavailable')) : t(`admin.usersCompanies.roles.${account.role}`)}</td>
+                          <td className={`${cellPadding} text-xs text-[#1C221E]/70`} dir="auto">{isCompany ? <><span className="block font-medium">{t(`admin.usersCompanies.providerTypes.${account.provider_type || 'untyped'}`)}</span><span>{account.industry || t('admin.usersCompanies.focusUnavailable')}</span></> : t(`admin.usersCompanies.roles.${account.role}`)}</td>
                           <td className={cellPadding}>
                             {isCompany ? <div className="flex flex-wrap gap-2"><StatusPill tone={isPending ? 'warning' : isVerified ? 'success' : 'neutral'}>{t(`admin.usersCompanies.companyStatuses.${account.verification_status}`)}</StatusPill>{!account.is_active && <StatusPill tone="error">{t('admin.usersCompanies.accountStatuses.inactive')}</StatusPill>}</div> : <StatusPill tone={account.is_active ? 'success' : 'error'}>{t(`admin.usersCompanies.accountStatuses.${account.is_active ? 'active' : 'inactive'}`)}</StatusPill>}
                           </td>
@@ -618,7 +621,7 @@ export default function AdminAccountsManagement({ view = 'users' }) {
         </div>
       </div>
       <AnimatePresence>
-        {accountModal && <AccountModal key={`${accountModal.mode}-${accountModal.account?.role || accountModal.defaultRole}-${accountModal.account?.id || 'new'}`} mode={accountModal.mode} account={accountModal.account} defaultRole={accountModal.defaultRole} allowedRole={accountModal.mode === 'create' ? (isCompanyView ? 'company' : 'seeker') : undefined} ownAccount={accountModal.ownAccount} onClose={() => setAccountModal(null)} onSubmit={saveAccount} t={t} />}
+        {accountModal && <AccountModal key={`${accountModal.mode}-${accountModal.account?.role || accountModal.defaultRole}-${accountModal.account?.id || 'new'}`} mode={accountModal.mode} account={accountModal.account} defaultRole={accountModal.defaultRole} defaultProviderType={accountModal.defaultProviderType} allowedRole={accountModal.mode === 'create' ? (isCompanyView ? 'company' : 'seeker') : undefined} ownAccount={accountModal.ownAccount} onClose={() => setAccountModal(null)} onSubmit={saveAccount} t={t} />}
       </AnimatePresence>
     </section>
   );

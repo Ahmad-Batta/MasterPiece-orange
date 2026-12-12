@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, BriefcaseBusiness, Building2, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, Tags, UserRound, Users, X } from 'lucide-react';
+import { BookOpen, BriefcaseBusiness, Building2, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound, Users, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
@@ -7,15 +7,15 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { getApiData, getApiItems } from '../utils/apiResponse';
+import { getApiData } from '../utils/apiResponse';
 import { useAdminPreferences } from '../utils/adminPreferences';
 import { openBilling } from '../utils/seekerProfile';
 
 const adminNavigation = [
   { to: '/admin/overview', key: 'overview', Icon: LayoutDashboard, end: true },
   { to: '/admin/users', key: 'users', Icon: Users },
-  { to: '/admin/companies', key: 'companies', Icon: Building2 },
-  { to: '/admin/catalog', key: 'catalog', Icon: Tags },
+  { to: '/admin/training-providers', key: 'trainingProviders', Icon: Building2 },
+  { to: '/admin/course-providers', key: 'courseProviders', Icon: BookOpen },
   { to: '/admin/jobs', key: 'jobs', Icon: BriefcaseBusiness },
   { to: '/admin/settings', key: 'settings', Icon: Settings2 },
   { to: '/admin/payments', key: 'payments', Icon: CreditCard },
@@ -54,7 +54,7 @@ export default function DashboardLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [pendingVerifications, setPendingVerifications] = useState(0);
+  const [pendingVerifications, setPendingVerifications] = useState({ trainingProviders: 0, courseProviders: 0 });
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(isSeeker || isCompany);
   const [profileError, setProfileError] = useState(false);
@@ -152,12 +152,14 @@ export default function DashboardLayout() {
 
   const loadPendingVerifications = useCallback(async (signal) => {
     try {
-      const response = await api.get('/admin/verifications', { params: { per_page: 100 }, signal });
-      const payload = getApiData(response);
-      const items = getApiItems(payload);
-      setPendingVerifications(Number(payload.pagination?.total ?? items.length));
+      const types = ['internship_provider', 'course_provider'];
+      const responses = await Promise.all(types.map((providerType) => api.get('/admin/users', { params: { role: 'company', provider_type: providerType, verification_status: 'pending', per_page: 1 }, signal })));
+      setPendingVerifications({
+        trainingProviders: Number(getApiData(responses[0]).pagination?.total ?? 0),
+        courseProviders: Number(getApiData(responses[1]).pagination?.total ?? 0),
+      });
     } catch (error) {
-      if (error.code !== 'ERR_CANCELED') setPendingVerifications(0);
+      if (error.code !== 'ERR_CANCELED') setPendingVerifications({ trainingProviders: 0, courseProviders: 0 });
     }
   }, []);
 
@@ -213,9 +215,9 @@ export default function DashboardLayout() {
             >
               <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               {t(isCompany ? `companyOverview.navigation.${key}` : `${isSeeker ? 'seeker' : 'admin'}.navigation.${key}`)}
-              {!isCompany && key === 'companies' && preferences.showPendingVerificationBadge && pendingVerifications > 0 && (
-                <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#8E6B4D]" aria-label={t('admin.navigation.pendingVerifications', { count: pendingVerifications })}>
-                  {pendingVerifications > 99 ? '99+' : pendingVerifications}
+              {!isCompany && (key === 'trainingProviders' || key === 'courseProviders') && preferences.showPendingVerificationBadge && pendingVerifications[key] > 0 && (
+                <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#8E6B4D]" dir="ltr" aria-label={t('admin.navigation.pendingVerifications', { count: pendingVerifications[key] })}>
+                  {pendingVerifications[key] > 99 ? '99+' : pendingVerifications[key]}
                 </span>
               )}
             </NavLink>

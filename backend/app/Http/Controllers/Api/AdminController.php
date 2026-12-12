@@ -68,6 +68,7 @@ class AdminController extends Controller
         $filters = $request->validate([
             'search' => ['sometimes', 'string', 'max:150'], 'role' => ['sometimes', 'in:seeker,company,admin'],
             'verification_status' => ['sometimes', 'in:unverified,pending,verified'],
+            'provider_type' => ['sometimes', 'in:internship_provider,course_provider'],
             'status' => ['sometimes', 'in:active,inactive,1,0'], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
         $filters['status'] = isset($filters['status']) ? (string) ((int) in_array($filters['status'], ['active', '1'], true)) : null;
@@ -134,6 +135,9 @@ class AdminController extends Controller
                     'company_name' => $application->jobPost?->company?->company_name ?? $application->job?->company?->company_name,
                     'status' => $application->status,
                     'applied_at' => $application->applied_at,
+                    'interview_date' => $application->interview_date,
+                    'interview_link' => $application->interview_link,
+                    'company_notes' => $application->company_notes,
                 ]);
         }
 
@@ -142,7 +146,7 @@ class AdminController extends Controller
 
     public function subscriptions(Request $request): JsonResponse
     {
-        $filters = $request->validate(['role' => ['sometimes', 'in:seeker,company'], 'search' => ['sometimes', 'string', 'max:150'], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:100']]);
+        $filters = $request->validate(['role' => ['sometimes', 'in:seeker,company'], 'provider_type' => ['sometimes', 'in:internship_provider,course_provider'], 'search' => ['sometimes', 'string', 'max:150'], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:100']]);
 
         return ApiResponse::success($this->paginated($this->adminService->subscriptions($filters)));
     }
@@ -155,6 +159,7 @@ class AdminController extends Controller
             'industry' => ['sometimes', 'nullable', 'string', 'max:100'], 'description' => ['sometimes', 'nullable', 'string'],
             'location' => ['sometimes', 'nullable', 'string', 'max:100'], 'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,category_id'],
             'major' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'provider_type' => ['required_if:role,company', 'in:internship_provider,course_provider'],
         ]);
         if ($this->emailExists($data['email'])) {
             return ApiResponse::error('The email has already been taken.', ['email' => ['The email has already been taken.']], 422);
@@ -175,7 +180,7 @@ class AdminController extends Controller
             return Company::query()->create([
                 'company_name' => $data['name'], 'email' => $data['email'], 'password' => Hash::make($data['password']),
                 'industry' => $data['industry'] ?? '', 'description' => $data['description'] ?? '', 'location' => $data['location'] ?? '',
-                'verification_status' => 'unverified', 'is_active' => true,
+                'verification_status' => 'unverified', 'is_active' => true, 'provider_type' => $data['provider_type'],
             ]);
         });
 
@@ -305,9 +310,16 @@ class AdminController extends Controller
         $filters = $request->validate([
             'search' => ['sometimes', 'string', 'max:150'], 'status' => ['sometimes', 'in:active,closed'],
             'category_id' => ['sometimes', 'integer', 'exists:categories,category_id'], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'provider_type' => ['sometimes', 'in:internship_provider,course_provider'],
+            'specialization' => ['sometimes', 'in:ai,cs,se,cyber,data_ml,cis'],
         ]);
         $posts = $this->adminService->jobPosts($filters);
-        $items = $posts->getCollection()->map(fn ($post) => (new JobPostResource($post))->resolve())->all();
+        $items = $posts->getCollection()->map(function (JobPost $post): array {
+            $item = (new JobPostResource($post))->resolve();
+            $item['provider_type'] = $post->company?->provider_type;
+
+            return $item;
+        })->all();
 
         return ApiResponse::success([
             'items' => $items,
@@ -372,6 +384,7 @@ class AdminController extends Controller
             'company' => [
                 'id' => $company?->company_id,
                 'name' => $company?->company_name,
+                'provider_type' => $company?->provider_type,
                 'logo_url' => $company?->logo_url,
                 'verification_status' => $company?->verification_status,
                 'account_status' => $company?->is_active ? 'active' : 'inactive',

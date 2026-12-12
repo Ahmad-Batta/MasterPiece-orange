@@ -14,11 +14,12 @@ export default function AdminCompanyProfilePage() {
   const { notify } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const returnTo = /^\/admin\/companies(?:\?|$)|^\/admin\/jobs\/\d+$/.test(location.state?.returnTo ?? '')
-    ? location.state.returnTo
-    : '/admin/companies';
-  const backLabel = returnTo.startsWith('/admin/jobs/') ? 'admin.jobDetails.backToJob' : 'admin.companyProfile.back';
   const [profile, setProfile] = useState(null);
+  const returnTo = /^\/admin\/(?:companies|training-providers|course-providers)(?:\?|$)|^\/admin\/jobs\/\d+$/.test(location.state?.returnTo ?? '')
+    ? location.state.returnTo
+    : profile?.provider_type === 'course_provider' ? '/admin/course-providers'
+      : profile?.provider_type === 'internship_provider' ? '/admin/training-providers' : '/admin/companies';
+  const backLabel = returnTo.startsWith('/admin/jobs/') ? 'admin.jobDetails.backToJob' : 'admin.companyProfile.back';
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);

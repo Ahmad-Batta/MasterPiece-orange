@@ -431,7 +431,7 @@
     "applications": {
       "intro": "تابع طلباتك ومواعيد مقابلاتك في مكان واحد.", "history": "سجل الطلبات", "resultCount": "{{count}} طلب", "allStatuses": "كل الحالات", "loadError": "تعذّر تحميل طلباتك.", "emptyTitle": "لا توجد طلبات بعد", "emptyBody": "استكشف الوظائف أو جهّز سيرتك الذاتية قبل التقديم.", "unavailableJob": "الوظيفة لم تعد متاحة", "unknownStatus": "حالة غير معروفة", "unknownDate": "التاريخ غير متاح", "appliedDate": "تاريخ التقديم: {{date}}", "interviewDate": "المقابلة: {{date}}", "interviewLink": "فتح رابط المقابلة", "match": "تطابق بالذكاء الاصطناعي {{value}}%",
       "counters": { "total": "إجمالي الطلبات", "review": "قيد المراجعة / المقابلة", "shortlisted": "القائمة المختصرة / العروض" },
-      "status": { "Applied": "تم التقديم", "Pending": "قيد الانتظار", "pending": "قيد الانتظار", "Shortlisted": "القائمة المختصرة", "Interview Scheduled": "مقابلة مجدولة", "Offered": "عرض وظيفي", "Rejected": "مرفوض", "Interview": "مقابلة" }
+      "status": { "Applied": "تم التقديم", "Pending": "قيد الانتظار", "pending": "قيد الانتظار", "Reviewed": "تمت المراجعة", "Shortlisted": "القائمة المختصرة", "Interview Scheduled": "مقابلة مجدولة", "Offered": "عرض وظيفي", "Accepted": "مقبول", "Rejected": "مرفوض", "Interview": "مقابلة" }
     },
     "settings": {
       "intro": "حافظ على بيانات دخولك محدّثة وآمنة.", "accountTitle": "بيانات الحساب", "passwordTitle": "تغيير كلمة المرور", "name": "الاسم الكامل", "email": "البريد الإلكتروني", "current_password": "كلمة المرور الحالية", "password": "كلمة المرور الجديدة", "password_confirmation": "تأكيد كلمة المرور الجديدة", "changePassword": "تحديث كلمة المرور", "showPassword": "إظهار كلمة المرور", "hidePassword": "إخفاء كلمة المرور", "loadError": "تعذّر تحميل بيانات حسابك.", "checkField": "راجع هذا الحقل وحاول مجددًا.", "currentPasswordIncorrect": "كلمة المرور الحالية غير صحيحة.", "accountSaved": "تم تحديث بيانات الحساب.", "passwordSaved": "تم تحديث كلمة المرور.", "accountError": "تعذّر تحديث بيانات الحساب.", "passwordError": "تعذّر تحديث كلمة المرور."
@@ -894,6 +894,15 @@
     "emptyExperience": "لا توجد خبرات بعد.",
     "emptySkills": "لم تُضف مهارات بعد.",
     "applications": "سجل طلبات التوظيف",
+    "applicationHistory": {
+      "unknownOpportunity": "فرصة غير متوفرة",
+      "unknownProvider": "جهة مقدمة غير متوفرة",
+      "appliedAt": "تاريخ التقديم",
+      "interviewAt": "موعد المقابلة",
+      "interviewLink": "رابط المقابلة",
+      "companyNotes": "ملاحظات الجهة المقدمة",
+      "notProvided": "غير متوفر"
+    },
     "emptyApplications": "لا توجد طلبات توظيف بعد.",
     "myApplications": "عرض طلباتي",
     "joined": "تاريخ الانضمام",
@@ -941,8 +950,8 @@
     "navigation": {
       "overview": "نظرة عامة",
       "users": "المستخدمون",
-      "companies": "الشركات والتوثيق",
-      "catalog": "التصنيفات التقنية والمسميات المهنية",
+      "trainingProviders": "شركات/جهات التدريب",
+      "courseProviders": "شركات/جهات الدورات",
       "jobs": "سجلات الفرص المهنية",
       "settings": "الإعدادات",
       "pendingVerifications": "{{count}} طلب توثيق شركة معلّق",
@@ -958,6 +967,12 @@
       "eyebrow": "إدارة الجهات المقدمة",
       "title": "الشركات والتوثيق",
       "subtitle": "راجع جهات الدورات والتدريب وتوثيقها وحالة حساباتها.",
+      "trainingTitle": "شركات/جهات التدريب",
+      "trainingSubtitle": "راجع جهات التدريب وتوثيقها وحالة حساباتها.",
+      "coursesTitle": "شركات/جهات الدورات",
+      "coursesSubtitle": "راجع جهات الدورات وتوثيقها وحالة حساباتها.",
+      "trainingRequestsTitle": "طلبات توثيق جهات التدريب",
+      "courseRequestsTitle": "طلبات توثيق جهات الدورات",
       "addCompany": "إنشاء شركة",
       "requestsButton": "طلبات التوثيق",
       "allCompanies": "كل الشركات",
@@ -1103,7 +1118,9 @@
       "platformSubtitle": "لمحة عن المتعلمين والباحثين عن فرص وجهات الدورات والتدريب والفرص النشطة والطلبات.",
       "platformAria": "إجمالي سجلات المنصة: {{count}}",
       "seekers": "المتعلمون والباحثون عن فرص",
-      "companies": "الشركات",
+      "trainingProviders": "شركات/جهات التدريب",
+      "courseProviders": "شركات/جهات الدورات",
+      "untypedCompanies": "جهات لم تحدد نوعها",
       "activeJobs": "سجلات بحالة نشطة",
       "applications": "طلبات التقديم",
       "total": "الإجمالي",
@@ -1117,20 +1134,38 @@
       "cumulativeActivity": "{{count}} أحداث هذا الأسبوع",
       "pointAria": "{{date}}: {{count}} أحداث",
       "noRecentActivity": "لا توجد أنشطة مسجلة خلال الأيام السبعة الماضية.",
-      "specializationEyebrow": "التصنيفات التقنية",
-      "specializationTitle": "السجلات بحالة نشطة حسب التصنيف",
-      "specializationSubtitle": "سجلات بحالة نشطة ومرتبطة بكل تصنيف؛ لا يعني ذلك ظهورها للعامة.",
-      "noSpecializationData": "لا توجد سجلات بحالة نشطة مرتبطة بتصنيفات بعد.",
-      "unnamedCategory": "تصنيف غير محدد",
-      "categoryAria": "{{category}}: {{count}} سجلات بحالة نشطة"
+      "specializationEyebrow": "التخصصات التقنية",
+      "specializationTitle": "الفرص النشطة حسب التخصص",
+      "specializationSubtitle": "عدد الفرص النشطة التي تستهدف كل تخصص؛ قد تستهدف الفرصة أكثر من تخصص، ولا يعني ذلك ظهورها للعامة.",
+      "sharedMajorCode": "يظهر العدد نفسه للذكاء الاصطناعي وعلوم البيانات وتعلم الآلة لأنهما يشتركان في الرمز",
+      "noSpecializationData": "تعذّر عرض توزيع التخصصات.",
+      "specializationAria": "{{specialization}}: {{count}} فرص نشطة",
+      "specializations": {
+        "ai": "الذكاء الاصطناعي",
+        "cs": "علم الحاسوب",
+        "se": "هندسة البرمجيات",
+        "cyber": "أمن المعلومات والسيبراني",
+        "data_ml": "علوم البيانات وتعلم الآلة",
+        "cis": "نظم المعلومات الحاسوبية"
+      }
     },
     "metrics": {
       "seekers": "المتعلمون والباحثون عن فرص",
-      "companies": "إجمالي الشركات",
+      "trainingProviders": "شركات/جهات التدريب",
+      "courseProviders": "شركات/جهات الدورات",
+      "untypedCompanies": "جهات لم تحدد نوعها",
       "pendingVerifications": "طلبات توثيق معلّقة",
       "activeJobs": "سجلات بحالة نشطة",
       "applications": "إجمالي طلبات التقديم",
-      "paidProTransactions": "العمليات المدفوعة"
+      "paidProTransactions": "العمليات المدفوعة",
+      "captions": {
+        "seekers": "حسابات المتعلمين والباحثين المسجلة",
+        "trainingProviders": "جهات التدريب المسجلة في المنصة",
+        "courseProviders": "جهات الدورات المسجلة في المنصة",
+        "untypedCompanies": "حسابات قديمة بلا نوع جهة محدد",
+        "activeJobs": "الفرص المنشورة بحالة نشطة",
+        "applications": "جميع طلبات التقديم المسجلة"
+      }
     },
     "activities": {
       "eyebrow": "نبض المنصة",
@@ -1143,6 +1178,8 @@
         "application": "طلب تقديم جديد",
         "seeker_registered": "تسجيل باحث عن عمل جديد",
         "company_registered": "تسجيل شركة جديدة",
+        "internship_provider": "انضمام جهة تدريب",
+        "course_provider": "انضمام جهة دورات",
         "job_post_published": "إضافة سجل فرصة",
         "other": "تحديث في المنصة"
       },
@@ -1161,9 +1198,12 @@
     },
     "actions": {
       "manageUsers": "إدارة المستخدمين",
-      "manageCatalog": "إدارة التصنيفات التقنية والمسميات المهنية"
+      "manageTrainingProviders": "إدارة جهات التدريب",
+      "manageCourseProviders": "إدارة جهات الدورات"
     },
     "usersCompanies": {
+      "providerType": "نوع الجهة",
+      "providerTypes": {"internship_provider": "جهة تدريب", "course_provider": "جهة دورات", "untyped": "نوع غير محدد"},
       "companySearchPlaceholder": "ابحث باسم الشركة أو بريدها الإلكتروني",
       "userSearchPlaceholder": "ابحث باسم المستخدم أو بريده الإلكتروني",
       "verificationFilter": "حالة التوثيق",
@@ -1258,14 +1298,6 @@
       }
     },
     "catalog": {
-      "eyebrow": "كتالوج المنصة",
-      "title": "التصنيفات التقنية والمسميات المهنية",
-      "subtitle": "أدر التصنيفات التقنية والمسميات المهنية الموحدة؛ إرشاد خطة تكنولوجيا المعلومات في الجامعة الهاشمية مسار مستقل.",
-      "tabs": {
-        "label": "اختر طريقة عرض الكتالوج",
-        "categories": "التصنيفات التقنية",
-        "standardJobs": "المسميات المهنية الموحدة"
-      },
       "countLabel": "{{count}} سجلًا",
       "page": "الصفحة {{current}} من {{total}}",
       "previous": "السابقة",
@@ -1299,27 +1331,6 @@
         "salaryMin": "الحد الأدنى للراتب",
         "salaryMax": "الحد الأعلى للراتب"
       },
-      "categories": {
-        "eyebrow": "التصنيفات التقنية",
-        "countLabel": "{{count}} تصنيفًا",
-        "searchPlaceholder": "ابحث بأسماء التخصصات",
-        "add": "إضافة تخصص",
-        "createTitle": "إنشاء تصنيف",
-        "editTitle": "تعديل التصنيف",
-        "createAction": "إنشاء التصنيف",
-        "editAction": "حفظ التعديلات",
-        "nameLabel": "اسم التصنيف",
-        "validationError": "أدخل اسم تصنيف صالحًا.",
-        "created": "تم إنشاء التصنيف.",
-        "updated": "تم تعديل التصنيف.",
-        "deleted": "تم حذف التصنيف.",
-        "deleteConfirm": "هل تريد حذف «{{name}}»؟ لا يمكن التراجع عن هذا الإجراء.",
-        "linkedDeleteError": "هذا التصنيف مستخدم حاليًا. أعد ربط السجلات المرتبطة قبل حذفه.",
-        "identifier": "التصنيف رقم {{id}}",
-        "identifierLabel": "التصنيف",
-        "emptyTitle": "لم يتم العثور على تصنيفات",
-        "emptyBody": "أنشئ تصنيفًا أو غيّر كلمات البحث لعرض المجالات التقنية الموجودة."
-      },
       "jobs": {
         "eyebrow": "سجلات الدورات والتدريب",
         "companyReadOnly": "لا يمكن تغيير الجهة المقدمة من هذه الاستمارة.",
@@ -1327,9 +1338,12 @@
         "editAction": "حفظ سجل الفرصة",
         "updated": "تم تحديث سجل الفرصة.",
         "countLabel": "{{count}} سجلات فرص",
+        "recordsUnit": "سجلات فرص",
+        "sharedSpecializationFilter": "يعرض خيارا الذكاء الاصطناعي وعلوم البيانات وتعلم الآلة السجلات نفسها لأنهما يشتركان في الرمز",
         "searchPlaceholder": "ابحث باسم الفرصة أو الجهة المقدمة",
         "categoryFilter": "التصنيف التقني",
         "allCategories": "كل التخصصات",
+        "allProviderTypes": "كل أنواع الجهات",
         "statusFilter": "حالة السجل",
         "statusOptions": {
           "all": "كل الحالات",
@@ -1356,22 +1370,6 @@
         "removedClosed": "تم إغلاق سجل الفرصة للحفاظ على تاريخه.",
         "emptyTitle": "لم يتم العثور على سجلات فرص",
         "emptyBody": "جرّب تغيير البحث أو عوامل التصفية ثم حدّث القائمة."
-      },
-      "standardJobs": {
-        "eyebrow": "المسميات المهنية الموحدة",
-        "add": "إضافة مسمى وظيفي",
-        "countLabel": "{{count}} مسمى وظيفي",
-        "createTitle": "إنشاء مسمى وظيفي موحد",
-        "editTitle": "تعديل المسمى الوظيفي الموحد",
-        "createAction": "إنشاء المسمى الوظيفي",
-        "editAction": "حفظ المسمى الوظيفي",
-        "created": "تم إنشاء المسمى الوظيفي الموحد.",
-        "updated": "تم تحديث المسمى الوظيفي الموحد.",
-        "deleted": "تم حذف المسمى الوظيفي الموحد.",
-        "deleteConfirm": "هل تريد حذف «{{title}}»؟",
-        "linkedDeleteError": "هذا المسمى مرتبط بوظائف أو طلبات ولا يمكن حذفه.",
-        "emptyTitle": "لا توجد مسميات وظيفية موحدة",
-        "emptyBody": "أنشئ مسمى أو غيّر البحث والتخصص المحدد."
       }
     },
     "payments": {
