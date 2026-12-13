@@ -6,6 +6,7 @@ import api from '../api/axios';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
 import PaginationBar from '../components/PaginationBar';
+import OpportunityCardInfo from '../components/OpportunityCardInfo';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { useAuth } from '../context/AuthContext';
 import OpportunityApplyButton from './OpportunityApplyButton';
@@ -108,20 +109,12 @@ export default function SeekerJobsPage({ providerType = '' }) {
       : error ? <div className="surface-card space-y-4"><p role="alert">{t('opportunities.loadError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></div>
         : items.length ? <>
           <p className="text-sm tabular-nums"><bdi dir="ltr">{new Intl.NumberFormat(i18n.language).format(result.pagination?.total ?? items.length)}</bdi> {t(countKey)}</p>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {items.map((item) => {
-              const price = item.course_fee_amount == null ? t('opportunities.notSpecified') : Number(item.course_fee_amount) === 0 ? t('provider.free') : t('provider.fee', { amount: item.course_fee_amount, currency: item.course_fee_currency });
-              const duration = item.internship_duration_weeks == null ? t('opportunities.notSpecified') : t('provider.weeks', { count: item.internship_duration_weeks });
               return <article key={item.id} className="surface-card flex flex-col gap-4">
-                <div className="flex flex-wrap gap-2">{item.is_featured && <span className="w-full rounded-lg bg-[#2B362E] px-4 py-2 text-sm font-semibold text-white">{t('provider.featured')}</span>}<span className="self-start rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-xs text-[#2B362E]">{t(item.provider_type === 'course_provider' ? 'provider.course' : 'provider.internship')}</span>{item.is_university_requirement && <span className="rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs text-[#8E6B4D]">{t('opportunities.universityRequirement')}</span>}</div>
-                <h2 className="text-lg font-semibold text-[#2B362E]" dir="auto">{item.title}</h2>
-                <p className="text-sm text-[#1C221E]/75" dir="auto">{item.company?.name}{item.location ? ` · ${item.location}` : ''}</p>
+                <OpportunityCardInfo item={item} />
                 {item.description && <p className="line-clamp-3 text-sm leading-relaxed text-[#1C221E]/75" dir="auto">{item.description}</p>}
-                <div className="mt-auto grid grid-cols-2 gap-4 border-t border-[#E5E2D9] pt-4 text-sm">
-                  <div><span className="block text-[#1C221E]/70">{t('opportunities.price')}</span><strong className="tabular-nums text-[#2B362E]" dir="ltr">{price}</strong></div>
-                  <div><span className="block text-[#1C221E]/70">{t('opportunities.duration')}</span><strong className="tabular-nums text-[#2B362E]">{duration}</strong></div>
-                </div>
-                <div className="flex flex-wrap gap-3">
+                <div className="mt-auto flex flex-wrap gap-3">
                   <Link to={`${detailsBase}/${item.id}`} state={{ opportunity: item }} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#2B362E] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2">{t('opportunities.viewDetails')}</Link>
                   {!(item.provider_type === 'course_provider' && Number(item.course_fee_amount) > 0) && <OpportunityApplyButton opportunityId={item.id} isUniversityRequirement={item.is_university_requirement} completedCredits={completedCredits} />}
                 </div>

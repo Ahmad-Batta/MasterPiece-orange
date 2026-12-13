@@ -16,22 +16,21 @@ class DatabaseSeeder extends Seeder
     {
         Admin::query()->firstOrCreate(
             ['email' => 'admin@careerhub.com'],
-            ['username' => 'CAREERhub Admin', 'role' => 'admin', 'password' => 'password'],
+            ['username' => 'مدير كريرهب', 'role' => 'admin', 'password' => 'password'],
         );
 
         $categoryNames = [
-            'Engineering', 'Information Technology', 'Business', 'Medicine', 'Sciences',
-            'Humanities', 'Education', 'Law', 'Arts and Design', 'Agriculture',
-            'Architecture', 'Social Sciences',
+            'الذكاء الاصطناعي', 'علم الحاسوب', 'هندسة البرمجيات',
+            'أمن المعلومات والسيبراني', 'علوم البيانات وتعلم الآلة', 'نظم المعلومات الحاسوبية',
         ];
         $categories = collect($categoryNames)->mapWithKeys(fn (string $name) => [
             $name => Category::query()->firstOrCreate(['category_name' => $name]),
         ]);
 
         $companyData = [
-            ['name' => 'Northstar Engineering', 'industry' => 'Engineering', 'email' => 'engineering@careerhub.com', 'location' => 'Amman'],
-            ['name' => 'Olive Health Network', 'industry' => 'Medicine', 'email' => 'health@careerhub.com', 'location' => 'Amman'],
-            ['name' => 'Cedar Digital', 'industry' => 'Information Technology', 'email' => 'digital@careerhub.com', 'location' => 'Irbid'],
+            ['name' => 'شركة أفق البرمجيات', 'industry' => 'هندسة البرمجيات', 'email' => 'engineering@careerhub.com', 'location' => 'عمّان', 'description' => 'شركة أردنية تطور تطبيقات الويب والخدمات الرقمية.'],
+            ['name' => 'شركة رؤى البيانات', 'industry' => 'علوم البيانات وتعلم الآلة', 'email' => 'health@careerhub.com', 'location' => 'عمّان', 'description' => 'فريق أردني يعمل على تحليل البيانات وبناء حلول الذكاء الاصطناعي.'],
+            ['name' => 'شركة سند التقنية', 'industry' => 'أمن المعلومات والسيبراني', 'email' => 'digital@careerhub.com', 'location' => 'إربد', 'description' => 'شركة تقنية تقدم حلول البرمجيات وحماية المعلومات في الأردن.'],
         ];
         $companies = collect($companyData)->mapWithKeys(function (array $data): array {
             $company = Company::query()->firstOrCreate(
@@ -39,7 +38,7 @@ class DatabaseSeeder extends Seeder
                 [
                     'company_name' => $data['name'],
                     'industry' => $data['industry'],
-                    'description' => $data['name'].' is a sample CAREERhub employer.',
+                    'description' => $data['description'],
                     'location' => $data['location'],
                     'password' => 'password',
                 ],
@@ -49,9 +48,9 @@ class DatabaseSeeder extends Seeder
         });
 
         $seekerData = [
-            ['first' => 'Rana', 'last' => 'Khalil', 'email' => 'rana.khalil@careerhub.com', 'major' => 'Civil Engineering', 'category' => 'Engineering'],
-            ['first' => 'Omar', 'last' => 'Nasser', 'email' => 'omar.nasser@careerhub.com', 'major' => 'Computer Science', 'category' => 'Information Technology'],
-            ['first' => 'Lina', 'last' => 'Haddad', 'email' => 'lina.haddad@careerhub.com', 'major' => 'Medicine', 'category' => 'Medicine'],
+            ['first' => 'رنا', 'last' => 'خليل', 'email' => 'rana.khalil@careerhub.com', 'major' => 'الذكاء الاصطناعي', 'category' => 'الذكاء الاصطناعي'],
+            ['first' => 'عمر', 'last' => 'ناصر', 'email' => 'omar.nasser@careerhub.com', 'major' => 'علم الحاسوب', 'category' => 'علم الحاسوب'],
+            ['first' => 'لينا', 'last' => 'حداد', 'email' => 'lina.haddad@careerhub.com', 'major' => 'أمن المعلومات والسيبراني', 'category' => 'أمن المعلومات والسيبراني'],
         ];
         foreach ($seekerData as $data) {
             Seeker::query()->firstOrCreate(
@@ -61,11 +60,11 @@ class DatabaseSeeder extends Seeder
                     'last name' => $data['last'],
                     'hashed password' => '',
                     'password' => 'password',
-                    'headline' => $data['major'].' graduate',
-                    'biography' => 'Sample seeker profile for CAREERhub.',
+                    'headline' => 'خريج تخصص '.$data['major'],
+                    'biography' => 'مهتم بالتعلم العملي والفرص التقنية في الأردن.',
                     'linkedIn url' => '',
                     'skills' => '[]',
-                    'location' => 'Amman',
+                    'location' => 'عمّان',
                     'major' => $data['major'],
                     'category_id' => $categories[$data['category']]->category_id,
                 ],
@@ -73,18 +72,12 @@ class DatabaseSeeder extends Seeder
         }
 
         $roleData = [
-            ['title' => 'Graduate Civil Engineer', 'category' => 'Engineering', 'company' => 'Northstar Engineering', 'type' => 'Full-time', 'skills' => ['AutoCAD', 'Structural Analysis']],
-            ['title' => 'Software Developer', 'category' => 'Information Technology', 'company' => 'Cedar Digital', 'type' => 'Full-time', 'skills' => ['PHP', 'JavaScript', 'SQL']],
-            ['title' => 'Business Analyst', 'category' => 'Business', 'company' => 'Cedar Digital', 'type' => 'Full-time', 'skills' => ['Research', 'Data Analysis']],
-            ['title' => 'Clinical Research Assistant', 'category' => 'Medicine', 'company' => 'Olive Health Network', 'type' => 'Contract', 'skills' => ['Clinical Research', 'Documentation']],
-            ['title' => 'Laboratory Scientist', 'category' => 'Sciences', 'company' => 'Olive Health Network', 'type' => 'Full-time', 'skills' => ['Laboratory Methods', 'Quality Control']],
-            ['title' => 'Arabic Content Editor', 'category' => 'Humanities', 'company' => 'Cedar Digital', 'type' => 'Part-time', 'skills' => ['Arabic', 'Editing']],
-            ['title' => 'Education Program Coordinator', 'category' => 'Education', 'company' => 'Northstar Engineering', 'type' => 'Full-time', 'skills' => ['Teaching', 'Program Planning']],
-            ['title' => 'Legal Research Associate', 'category' => 'Law', 'company' => 'Cedar Digital', 'type' => 'Full-time', 'skills' => ['Legal Research', 'Writing']],
-            ['title' => 'Visual Designer', 'category' => 'Arts and Design', 'company' => 'Cedar Digital', 'type' => 'Full-time', 'skills' => ['Figma', 'Visual Design']],
-            ['title' => 'Agricultural Research Assistant', 'category' => 'Agriculture', 'company' => 'Northstar Engineering', 'type' => 'Contract', 'skills' => ['Field Research', 'Data Collection']],
-            ['title' => 'Junior Architect', 'category' => 'Architecture', 'company' => 'Northstar Engineering', 'type' => 'Full-time', 'skills' => ['Revit', 'Design']],
-            ['title' => 'Community Research Officer', 'category' => 'Social Sciences', 'company' => 'Olive Health Network', 'type' => 'Full-time', 'skills' => ['Survey Design', 'Analysis']],
+            ['title' => 'مطور تطبيقات ذكاء اصطناعي', 'category' => 'الذكاء الاصطناعي', 'company' => 'شركة رؤى البيانات', 'type' => 'Full-time', 'skills' => ['Python', 'PyTorch']],
+            ['title' => 'مطور برمجيات مبتدئ', 'category' => 'علم الحاسوب', 'company' => 'شركة سند التقنية', 'type' => 'Full-time', 'skills' => ['PHP', 'SQL']],
+            ['title' => 'مهندس برمجيات مبتدئ', 'category' => 'هندسة البرمجيات', 'company' => 'شركة أفق البرمجيات', 'type' => 'Full-time', 'skills' => ['Laravel', 'React']],
+            ['title' => 'محلل أمن سيبراني مبتدئ', 'category' => 'أمن المعلومات والسيبراني', 'company' => 'شركة سند التقنية', 'type' => 'Full-time', 'skills' => ['Linux', 'Network Security']],
+            ['title' => 'محلل بيانات مبتدئ', 'category' => 'علوم البيانات وتعلم الآلة', 'company' => 'شركة رؤى البيانات', 'type' => 'Full-time', 'skills' => ['Python', 'SQL']],
+            ['title' => 'محلل نظم معلومات', 'category' => 'نظم المعلومات الحاسوبية', 'company' => 'شركة أفق البرمجيات', 'type' => 'Full-time', 'skills' => ['SQL', 'Business Analysis']],
         ];
 
         foreach ($roleData as $data) {
@@ -93,7 +86,7 @@ class DatabaseSeeder extends Seeder
             $job = Job::query()->firstOrCreate(
                 ['company_id' => $company->company_id, 'category_id' => $category->category_id, 'title' => $data['title']],
                 [
-                    'description' => 'Sample active role for '.$data['title'].'.',
+                    'description' => 'فرصة تقنية للمبتدئين في مجال '.$data['category'].' ضمن فريق أردني.',
                     'location' => $company->location,
                     'job_type' => $data['type'],
                     'required_skills' => json_encode($data['skills'], JSON_THROW_ON_ERROR),
@@ -103,12 +96,16 @@ class DatabaseSeeder extends Seeder
             JobPost::query()->firstOrCreate(
                 ['company_id' => $company->company_id, 'title' => $data['title']],
                 [
-                    'content' => 'Active sample vacancy for '.$data['title'].'. Apply through CAREERhub.',
+                    'job_id' => $job->job_id,
+                    'category_id' => $category->category_id,
+                    'content' => 'فرصة للمشاركة في مشاريع تقنية وتطوير المهارات العملية في '.$data['category'].'.',
                     'post_type' => 'job',
+                    'status' => 'active',
+                    'location' => $company->location,
                 ],
             );
         }
 
-        $this->call([PlansSeeder::class, HuItStudyPlanSeeder::class]);
+        $this->call([PlansSeeder::class, HuItStudyPlanSeeder::class, HuItOpportunitySeeder::class]);
     }
 }

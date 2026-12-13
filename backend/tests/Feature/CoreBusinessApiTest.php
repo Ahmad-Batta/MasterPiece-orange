@@ -59,7 +59,8 @@ class CoreBusinessApiTest extends TestCase
         $seeker = $this->makeSeeker($category);
         Sanctum::actingAs($seeker, ['role:seeker']);
 
-        $this->getJson('/api/seeker/profile')->assertOk()->assertJsonPath('data.profile_strength', 20);
+        // First and last name are the only completed fields in the seven-field score.
+        $this->getJson('/api/seeker/profile')->assertOk()->assertJsonPath('data.profile_strength', 29);
 
         $this->putJson('/api/seeker/profile', [
             'headline' => 'Software engineer',
@@ -68,13 +69,13 @@ class CoreBusinessApiTest extends TestCase
             'biography' => 'Backend engineer with internship experience.',
             'skills' => ['PHP', 'Laravel', 'SQL'],
             'location' => 'Amman',
-        ])->assertOk()->assertJsonPath('data.profile_strength', 85);
+        ])->assertOk()->assertJsonPath('data.profile_strength', 71);
 
         $this->putJson('/api/seeker/profile', ['city' => '   '])
-            ->assertOk()->assertJsonPath('data.profile_strength', 75)
+            ->assertOk()->assertJsonPath('data.profile_strength', 57)
             ->assertJsonPath('data.city', null);
         $this->putJson('/api/seeker/profile', ['city' => 'Amman'])
-            ->assertOk()->assertJsonPath('data.profile_strength', 85)
+            ->assertOk()->assertJsonPath('data.profile_strength', 71)
             ->assertJsonPath('data.city', 'Amman');
     }
 

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useOutletContext } from 'react-router-dom';
 import Button from '../components/Button';
 import IconBadge from '../components/IconBadge';
+import OpportunityCardInfo from '../components/OpportunityCardInfo';
 import { hasActivePro, openBilling, profileChecklist, profileCompleteness } from '../utils/seekerProfile';
 import api from '../api/axios';
 import { getApiData, getApiItems } from '../utils/apiResponse';
@@ -114,5 +115,5 @@ function OpportunityPreview({ items, loading, error, onRetry, t }) {
   if (loading) return <div className="grid gap-6 md:grid-cols-3" aria-busy="true" aria-label={t('common.loading')}><div className="surface-card h-32 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-32 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-32 animate-pulse bg-[#E5E2D9]/60" /></div>;
   if (error) return <div className="surface-card space-y-4"><p role="alert">{t('opportunities.loadError')}</p><Button onClick={onRetry}>{t('seeker.retry')}</Button></div>;
   if (!items.length) return <div className="surface-card flex items-center gap-4"><BriefcaseBusiness className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><p className="text-sm">{t('opportunities.emptyTitle')}</p></div>;
-  return <div className="grid gap-6 md:grid-cols-3">{items.map((item) => <Link key={item.id} to={`/seeker/opportunities/${item.id}`} state={{ opportunity: item }} className="surface-card block transition-colors duration-150 hover:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2"><h3 className="text-base font-semibold text-[#2B362E]" dir="auto">{item.title}</h3><p className="mt-2 text-sm text-[#1C221E]/75" dir="auto">{item.company?.name}</p>{item.is_university_requirement && <span className="mt-4 inline-block rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs text-[#8E6B4D]">{t('opportunities.universityRequirement')}</span>}</Link>)}</div>;
+  return <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{items.map((item) => <Link key={item.id} to={`/seeker/opportunities/${item.id}`} state={{ opportunity: item }} className="surface-card block h-full transition-colors duration-150 hover:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2"><OpportunityCardInfo item={item} /></Link>)}</div>;
 }

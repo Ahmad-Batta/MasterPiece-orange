@@ -43,7 +43,7 @@ class PortableSchemaTest extends TestCase
 
         $this->seed();
         $this->assertDatabaseHas('admin', ['email' => 'admin@careerhub.com']);
-        $this->assertGreaterThanOrEqual(10, Category::query()->count());
+        $this->assertSame(6, Category::query()->count());
         $this->assertDatabaseHas('job_posts', ['status' => 'active']);
         $this->assertSame('sqlite', config('database.default'));
         $this->assertSame(':memory:', config('database.connections.sqlite.database'));

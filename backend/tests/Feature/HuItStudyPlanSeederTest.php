@@ -19,8 +19,8 @@ class HuItStudyPlanSeederTest extends TestCase
         $this->seed(HuItStudyPlanSeeder::class);
         $this->assertSame(6, Major::count());
         $this->assertSame(6, CareerPath::count());
-        $this->assertSame(129, Course::count());
-        $this->assertSame(257, MajorCourse::count());
+        $this->assertSame(132, Course::count());
+        $this->assertSame(275, MajorCourse::count());
 
         foreach (['DS_AI' => 10, 'BIT' => 12, 'CIS' => 12, 'CS' => 12, 'CYBER' => 11, 'SE' => 8] as $code => $electives) {
             $major = Major::where('code', $code)->firstOrFail();
@@ -29,7 +29,7 @@ class HuItStudyPlanSeederTest extends TestCase
 
         $this->assertSame(90, MajorCourse::where('min_credit_hours', 90)->firstOrFail()->min_credit_hours);
         $this->seed(HuItStudyPlanSeeder::class);
-        $this->assertSame(129, Course::count());
-        $this->assertSame(257, MajorCourse::count());
+        $this->assertSame(132, Course::count());
+        $this->assertSame(275, MajorCourse::count());
     }
 }
