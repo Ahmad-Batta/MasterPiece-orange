@@ -1,52 +1,46 @@
 # CareerHub
 
-CareerHub is a full-stack platform for technology learners and job seekers in Jordan. It connects them with courses, training, and practical opportunities from identifiable providers through a **React** frontend and **Laravel** backend. HU IT academic guidance is one supported path. Arabic (`ar`) is the default language alongside English (`en`).
+CareerHub is a full-stack web platform built for technology learners and opportunity seekers in Jordan. It connects learners with training providers, course providers, and practical opportunities through structured workflows for seekers, companies/providers, and platform administrators[cite: 1, 2, 3].
 
----
+## Overview
+
+- **Bilingual RTL/LTR Experience:** Defaults to Arabic (`ar`) with a right-to-left (`RTL`) layout and supports English (`en`), while keeping numbers, dates, codes, emails, and URLs isolated in left-to-right (`LTR`) order for clear readability[cite: 1, 2].
+- **Separated Offering Types:** Distinguishes between practical training opportunities and course offerings across discovery views, provider onboarding, and administrative oversight[cite: 1, 3].
+- **Role-Based Workflows:** Provides dedicated journeys for **Seekers**, **Companies (Training & Course Providers)**, and **Administrators** backed by a REST API and relational database[cite: 1, 2, 3].
+- **Academic & Career Alignment:** Supports HU IT academic progress tracking alongside opportunity discovery across CareerHub's core technology specializations[cite: 1, 2, 3].
 
 ## Tech Stack
 
-* **Frontend:** React (Vite), Tailwind CSS, localization (`ar.json` / `en.json`)
-* **Backend:** PHP, Laravel (RESTful API architecture), Laravel Sanctum authentication
-* **Database:** Relational database with controlled migrations and seeders
-* **Payments & AI:** Stripe Checkout & Webhooks (`mode=payment`), Groq AI integration for interview prep and career analysis
-
----
+- **Frontend:** React, React Router, and Vite for single-page public, seeker, provider, and admin routes[cite: 2]
+- **Styling & Localization:** Tailwind CSS and i18next (`ar.json` / `en.json`) for responsive UI and language/direction handling[cite: 2, 16]
+- **UI & Interactions:** Shared modal/confirmation components, Motion, GSAP, and Lucide icons[cite: 2]
+- **Backend & Auth:** PHP and Laravel REST API with Laravel Sanctum authentication, email verification, and Google sign-in[cite: 2]
+- **Database:** MySQL storing accounts, providers, opportunities, applications, verification records, and payment history[cite: 2, 16]
+- **Payments & AI:** Stripe Checkout with verified webhook handling, and Groq AI integration supporting interview preparation and guidance[cite: 2, 16]
+- **Storage & Media:** Laravel filesystem storage separating public logos from private verification and document files, with browser-based image cropping[cite: 2]
 
 ## Core Features
 
-### 1. Role-Based Dashboards
-* **Seeker Workspace (الطالب / الباحث عن فرص):** Lets learners browse opportunities and courses, see company logos and safe public details, apply, track applications, review academic progress where relevant, and practice AI-assisted interviews. An unverified seeker can correct their email on the OTP screen and receive a new code.
-* **Company Dashboard (الشركة / مزود الدورات أو التدريب):** Supports separate Courses (`دورات`) and Training (`تدريب`) paths. Five-step onboarding collects a 10-digit `07` phone without country code, governorate and manual area, commercial registration/verification details, and a logo, with no password fields. Course providers explicitly agree to CareerHub's 20% share.
-* **Admin Dashboard (الأدمن):** Reviews company commercial registration and verification items and oversees users, opportunities, moderation, plans, and payments.
+### 1. Seeker Workspace
+- Explore training opportunities and course offerings separately, inspect offering and provider details, apply to eligible offerings, and track application history and statuses[cite: 1, 3].
+- Filter offerings by offering type, major, and career path[cite: 3].
+- Track completed courses, completed credit hours, major, and career path for HU IT learners[cite: 3].
+- Practice with AI-assisted interview preparation and manage profile details and account settings[cite: 3].
 
-### 2. Academic Courses & Study Plan
-* Direct sidebar navigation (`Courses` / `Study Courses`) to `SeekerCoursesPage.jsx`, allowing students to view completed vs. remaining courses and track academic progress cleanly alongside career opportunities.
+### 2. Company / Training & Course Provider Workspace
+- Complete guided onboarding choosing a **Training** or **Course** path, set up a public profile, upload a logo, and submit verification details for admin review[cite: 3].
+- Create, edit, and manage opportunity/course listings, review applicants, update application outcomes, and maintain account settings[cite: 3].
+- Use optional promotion workflows to feature eligible active opportunities with a visible badge and listing priority, and manage billing/credits through server-verified checkout states[cite: 2, 3, 4].
 
-### 3. Freemium AI Interview Prep
-* **Independent Free Trial:** Every seeker receives **one free AI interview prep session** tracked via `free_interview_used` on the seeker record, completely separate from the general AI analysis quota.
-* **Cached Session Review:** Seekers can reopen and evaluate temporarily cached interview questions for the same opportunity without consuming extra sessions.
-* **Clear Quota Visibility:** The interview panel displays available free trial or active plan status before initiating a session.
+### 3. Admin Workspace
+- Review provider profiles and private verification documents, approve or reject verification requests, and manage user/provider accounts[cite: 3].
+- Monitor live overview metrics, specialization distributions, opportunities, applications, payment records, and platform settings[cite: 2, 3, 4].
 
-### 4. Stripe Billing (Manual 30-Day Renewal)
-* **Student Interview Prep Plan:** Priced at **$5.00 USD for 30 days**, managed through the existing `plans` table and Stripe Checkout/Webhook pipeline (`mode=payment`).
-* **Manual Renewal Model:** Grants 30 days of new interview prep sessions per successful payment with manual renewal (no complex recurring subscription tables or legacy `Seeker Pro` upgrade side effects).
-* **Instant Activation:** Access is activated immediately once Stripe confirms payment without waiting for manual admin approval.
+## Design Reference
 
-### 5. Design References (`design-refs/`)
-* Layout and spacing reference assets under `design-refs/dashboard-layout/` guide all role dashboards while preserving CareerHub's exact color palette. Arabic uses RTL layout; numbers, codes, emails, and URLs stay isolated LTR, and user-facing labels replace raw slugs.
-
----
+- **Figma Design:** [CareerHub on Figma](https://www.figma.com/design/wY8Zi4ynoFB02nDXu8J0hm/CareerHub?node-id=0-1&t=IyiSG3cgd8ihwr8A-1)[cite: 16]
 
 ## Project Structure
 
-```text
-CareerHub/
-├── backend/                  # Laravel API, services, models, migrations, seeders, and feature tests
-├── frontend/                 # React application, pages, components, layouts, and locale files
-├── design-refs/              # Layout and spacing reference assets for upcoming UI updates
-├── AGENTS.md                 # Engineering and workflow rules
-├── BUSINESS_RULES.md         # Domain and subscription business rules
-├── API_CONTRACT.md           # API endpoints and response contracts
-└── UI_UX_RULES.md            # Bilingual, RTL/LTR, and styling standards
-```
+- `backend/` — Laravel controllers, form requests, services, API resources, Eloquent models, migrations, seeders, and feature tests[cite: 2, 16]
+- `frontend/` — React application, routes, pages, shared components, layouts, and localization files[cite: 2, 16]
