@@ -38,7 +38,7 @@ function syncFromStorage(event) {
   }
 }
 
-export function getAdminPreferences() {
+function getAdminPreferences() {
   return preferences;
 }
 

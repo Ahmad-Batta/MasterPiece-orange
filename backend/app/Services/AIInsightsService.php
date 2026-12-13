@@ -57,9 +57,11 @@ class AIInsightsService
 
     public function writeJobDescription(Company $company, array $input): array
     {
-        $category = isset($input['category_id'])
-            ? Category::query()->whereKey($input['category_id'])->value('category_name')
-            : ($input['category'] ?? $company->industry);
+        if (isset($input['category_id'])) {
+            $category = Category::query()->whereKey($input['category_id'])->value('category_name');
+        } else {
+            $category = $input['category'] ?? $company->industry;
+        }
         $context = [
             'title' => $input['title'],
             'category' => $category,
@@ -80,25 +82,46 @@ class AIInsightsService
             static function (array $data): ?array {
                 $description = $data['description'] ?? null;
                 $skills = $data['required_skills'] ?? null;
-                if (! is_string($description) || trim($description) === '' || mb_strlen($description) > 5000
-                    || ! is_array($skills) || ! array_is_list($skills) || count($skills) < 1 || count($skills) > 12
-                    || array_filter($skills, static fn ($skill) => ! is_string($skill) || trim($skill) === '' || mb_strlen($skill) > 100)) {
+                if (! is_string($description) || trim($description) === '' || mb_strlen($description) > 5000) {
                     return null;
                 }
+                if (! is_array($skills) || ! array_is_list($skills) || count($skills) < 1 || count($skills) > 12) {
+                    return null;
+                }
+                $trimmedSkills = [];
+                foreach ($skills as $skill) {
+                    if (! is_string($skill) || trim($skill) === '' || mb_strlen($skill) > 100) {
+                        return null;
+                    }
+                    $trimmedSkills[] = trim($skill);
+                }
 
-                return ['description' => trim($description), 'required_skills' => array_map('trim', $skills)];
+                return ['description' => trim($description), 'required_skills' => $trimmedSkills];
             },
         );
 
         $arabic = preg_match('/\p{Arabic}/u', $input['title'].($input['notes'] ?? '')) === 1;
+        $description = $result['description'] ?? null;
+        $skills = $result['required_skills'] ?? null;
+        if ($description === null) {
+            if ($arabic) {
+                $fallbackNote = $input['notes'] ?? 'يرجى إضافة المهام والمؤهلات المطلوبة ومراجعتها قبل النشر.';
+            } else {
+                $fallbackNote = $input['notes'] ?? 'Please review and add the responsibilities and qualifications for this role.';
+            }
+            $description = trim($input['title']).' — '.trim((string) $category).'. '.trim((string) $fallbackNote);
+        }
+        if ($skills === null) {
+            if ($arabic) {
+                $skills = ['خبرة مناسبة لمسمى '.$input['title'], 'التواصل الفعال', 'العمل الجماعي'];
+            } else {
+                $skills = ['Relevant experience for '.$input['title'], 'Clear communication', 'Team collaboration'];
+            }
+        }
 
         return [
-            'description' => $result['description'] ?? ($arabic
-                ? trim($input['title']).' — '.trim((string) $category).'. '.trim((string) ($input['notes'] ?? 'يرجى إضافة المهام والمؤهلات المطلوبة ومراجعتها قبل النشر.'))
-                : trim($input['title']).' — '.trim((string) $category).'. '.trim((string) ($input['notes'] ?? 'Please review and add the responsibilities and qualifications for this role.'))),
-            'required_skills' => $result['required_skills'] ?? ($arabic
-                ? ['خبرة مناسبة لمسمى '.$input['title'], 'التواصل الفعال', 'العمل الجماعي']
-                : ['Relevant experience for '.$input['title'], 'Clear communication', 'Team collaboration']),
+            'description' => $description,
+            'required_skills' => $skills,
             'source' => $result === null ? 'fallback' : 'ai',
             'free_ai_uses_remaining' => $company->fresh()->free_ai_uses_remaining,
         ];

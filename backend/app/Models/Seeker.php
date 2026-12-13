@@ -42,7 +42,11 @@ class Seeker extends Authenticatable
 
     public function imageUrl(): ?string
     {
-        return $this->image_path ? asset('storage/'.$this->image_path) : null;
+        if (! $this->image_path) {
+            return null;
+        }
+
+        return asset('storage/'.$this->image_path);
     }
 
     protected function casts(): array

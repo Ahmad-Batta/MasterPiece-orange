@@ -457,7 +457,22 @@ class AdminController extends Controller
     {
         $filters = $request->validate(['search' => ['sometimes', 'string', 'max:150'], 'category_id' => ['sometimes', 'integer', 'exists:categories,category_id'], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:100']]);
         $page = $this->adminService->jobs($filters);
-        $items = $page->getCollection()->map(fn (Job $job) => ['id' => $job->job_id, 'title' => $job->title, 'description' => $job->description, 'category_id' => $job->category_id, 'category' => $job->category?->category_name, 'company_id' => $job->company_id, 'company' => $job->company?->company_name, 'location' => $job->location, 'job_type' => $job->job_type, 'required_skills' => json_decode($job->required_skills ?? '[]', true) ?: [], 'created_at' => $job->created_at])->all();
+        $items = [];
+        foreach ($page->getCollection() as $job) {
+            $items[] = [
+                'id' => $job->job_id,
+                'title' => $job->title,
+                'description' => $job->description,
+                'category_id' => $job->category_id,
+                'category' => $job->category?->category_name,
+                'company_id' => $job->company_id,
+                'company' => $job->company?->company_name,
+                'location' => $job->location,
+                'job_type' => $job->job_type,
+                'required_skills' => json_decode($job->required_skills ?? '[]', true) ?: [],
+                'created_at' => $job->created_at,
+            ];
+        }
 
         return ApiResponse::success($this->paginated($page, null, $items));
     }

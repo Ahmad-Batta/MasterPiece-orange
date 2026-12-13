@@ -50,7 +50,7 @@ Shared dialogs handle confirmation, applicant status, billing, interview prepara
 | Database | MySQL | Store accounts, providers, catalog records, opportunities, applications, verification states, and payment history. |
 | Payments | Stripe Checkout and verified webhooks | Confirm paid access, course applications, and promotion credits before fulfillment. |
 | AI | Groq through Laravel services | Support interview preparation and existing analysis features, with validated responses and fallback behavior. |
-| Files | Laravel filesystem storage and browser-based image cropping | Store public logos separately from private verification and resume files; prepare cropped profile images before upload. |
+| Files | Laravel filesystem storage and browser-based image cropping | Store public logos separately from private verification documents; prepare cropped profile images before upload. |
 
 The API uses the roles `seeker`, `company`, and `admin`. Course and training providers share the `company` role. The backend enforces ownership, verification, payment, and access rules.
 
@@ -94,7 +94,7 @@ Administrators review provider profiles and private verification documents, appr
 
 - Checkout has success, cancellation, and failure states. The server verifies payment sessions, signed webhook events, ownership, and expected payment details before granting access or credits. Cancelled or rejected payments do not fulfill a purchase.
 - Course payments record the course transaction and the platform/provider allocation. Provider payout settlement is a separate workflow.
-- Provider logos are public media. Verification documents are stored privately. The codebase also contains a service for private resume and generated CV storage, although its CV endpoints are not registered in the current API routes.
+- Provider logos are public media. Verification documents are stored privately. The retired resume and generated-CV services have no current API routes.
 
 ## 8. Future Features
 

@@ -17,16 +17,27 @@ class JobPostResource extends JsonResource
         } elseif ($this->post_type === 'course') {
             $providerType = 'course_provider';
         }
+        $location = $this->location;
+        if ($location === null) {
+            $location = $job?->location;
+        }
+        if ($location === null) {
+            $location = $this->company?->location;
+        }
+        $categoryName = $this->category?->category_name;
+        if ($categoryName === null) {
+            $categoryName = $job?->category?->category_name;
+        }
 
         return [
             'id' => $this->post_id,
             'job_id' => $this->job_id,
             'title' => $this->title,
             'description' => $this->content,
-            'location' => $this->location ?? $job?->location ?? $this->company?->location,
+            'location' => $location,
             'job_type' => $job?->job_type,
             'category_id' => $this->category_id ?? $job?->category_id,
-            'category' => $this->category?->category_name ?? $job?->category?->category_name,
+            'category' => $categoryName,
             'required_skills' => is_array($skills) ? $skills : [],
             'experience_level' => $this->experience_level,
             'salary_min' => $this->salary_min,

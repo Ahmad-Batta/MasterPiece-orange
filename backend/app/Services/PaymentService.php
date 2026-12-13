@@ -267,8 +267,26 @@ class PaymentService
     public function paymentSummary(Payment $payment): array
     {
         $account = $payment->payable;
-        $role = $account instanceof Company ? 'company' : ($account instanceof Seeker ? 'seeker' : null);
-        $name = $account instanceof Company ? $account->company_name : ($account instanceof Seeker ? trim($account->{'first name'}.' '.$account->{'last name'}) : null);
+        $role = null;
+        $name = null;
+        if ($account instanceof Company) {
+            $role = 'company';
+            $name = $account->company_name;
+        } elseif ($account instanceof Seeker) {
+            $role = 'seeker';
+            $name = trim($account->{'first name'}.' '.$account->{'last name'});
+        }
+
+        $sessionId = $payment->gateway_session_id ?? '';
+        if ($payment->gateway === 'demo') {
+            $mode = 'demo';
+        } elseif (str_starts_with($sessionId, 'cs_live_')) {
+            $mode = 'live';
+        } elseif (str_starts_with($sessionId, 'cs_test_')) {
+            $mode = 'test';
+        } else {
+            $mode = 'unknown';
+        }
 
         return [
             'id' => $payment->id,
@@ -277,27 +295,12 @@ class PaymentService
             'amount' => $payment->amount,
             'currency' => $payment->currency,
             'gateway' => $payment->gateway,
-            'mode' => $payment->gateway === 'demo' ? 'demo' : (str_starts_with($payment->gateway_session_id ?? '', 'cs_live_') ? 'live' : (str_starts_with($payment->gateway_session_id ?? '', 'cs_test_') ? 'test' : 'unknown')),
+            'mode' => $mode,
             'status' => $payment->status,
             'gateway_session_id' => $payment->gateway_session_id,
             'paid_at' => $payment->paid_at,
             'created_at' => $payment->created_at,
         ];
-    }
-
-    public function revenueTotals(bool $byGateway = true): array
-    {
-        // SUBSTR is portable across MySQL and SQLite and treats underscores literally.
-        $mode = "CASE WHEN gateway = 'demo' THEN 'demo' WHEN SUBSTR(gateway_session_id, 1, 8) = 'cs_live_' THEN 'live' WHEN SUBSTR(gateway_session_id, 1, 8) = 'cs_test_' THEN 'test' ELSE 'unknown' END";
-
-        $query = Payment::query()->where('status', 'paid')
-            ->selectRaw('currency, '.$mode.' AS mode, SUM(amount) AS amount, COUNT(*) AS transactions')
-            ->groupBy('currency')->groupByRaw($mode);
-        if ($byGateway) {
-            $query->addSelect('gateway')->groupBy('gateway');
-        }
-
-        return $query->orderBy('currency')->orderBy('mode')->get()->toArray();
     }
 
     public function paidTotalsByCurrency(): array

@@ -193,11 +193,14 @@ class JobService
 
     private function syncPost(JobPost $post, Company $company, array $input): void
     {
-        if (($input['status'] ?? $post->status ?? 'active') === 'active' && $company->verification_status !== 'verified') {
+        $status = $input['status'] ?? $post->status ?? 'active';
+        $isPublishingWithoutVerification = $status === 'active' && $company->verification_status !== 'verified';
+        if ($isPublishingWithoutVerification) {
             throw ValidationException::withMessages(['status' => 'Company verification is required before publishing an active job.']);
         }
 
-        if ($company->provider_type && (! $post->exists || in_array($post->post_type, ['internship', 'course'], true))) {
+        $usesProviderPost = $company->provider_type && (! $post->exists || in_array($post->post_type, ['internship', 'course'], true));
+        if ($usesProviderPost) {
             $type = $company->provider_type === 'course_provider' ? 'course' : 'internship';
             $majors = $input['target_major_codes'] ?? $post->target_major_codes ?? [];
             $paths = $input['target_career_path_slugs'] ?? $post->target_career_path_slugs ?? [];
@@ -212,21 +215,37 @@ class JobService
                 }
             }
 
+            $internshipDetails = null;
+            $internshipDurationWeeks = null;
+            $isUniversityRequirement = false;
+            $courseDetails = null;
+            $courseFeeAmount = null;
+            $courseFeeCurrency = null;
+            if ($type === 'internship') {
+                $internshipDetails = $input['internship_details'] ?? $post->internship_details;
+                $internshipDurationWeeks = $input['internship_duration_weeks'] ?? $post->internship_duration_weeks;
+                $isUniversityRequirement = $input['is_university_requirement'] ?? $post->is_university_requirement ?? false;
+            } else {
+                $courseDetails = $input['course_details'] ?? $post->course_details;
+                $courseFeeAmount = $input['course_fee_amount'] ?? $post->course_fee_amount;
+                $courseFeeCurrency = $input['course_fee_currency'] ?? $post->course_fee_currency;
+            }
+
             $post->fill([
                 'company_id' => $company->company_id,
                 'title' => $input['title'] ?? $post->title,
                 'content' => $input['content'] ?? $post->content,
                 'post_type' => $type,
-                'status' => $input['status'] ?? $post->status ?? 'active',
+                'status' => $status,
                 'location' => $input['location'] ?? $post->location ?? $company->location,
                 'target_major_codes' => $majors,
                 'target_career_path_slugs' => $paths,
-                'internship_details' => $type === 'internship' ? ($input['internship_details'] ?? $post->internship_details) : null,
-                'internship_duration_weeks' => $type === 'internship' ? ($input['internship_duration_weeks'] ?? $post->internship_duration_weeks) : null,
-                'is_university_requirement' => $type === 'internship' ? ($input['is_university_requirement'] ?? $post->is_university_requirement ?? false) : false,
-                'course_details' => $type === 'course' ? ($input['course_details'] ?? $post->course_details) : null,
-                'course_fee_amount' => $type === 'course' ? ($input['course_fee_amount'] ?? $post->course_fee_amount) : null,
-                'course_fee_currency' => $type === 'course' ? ($input['course_fee_currency'] ?? $post->course_fee_currency) : null,
+                'internship_details' => $internshipDetails,
+                'internship_duration_weeks' => $internshipDurationWeeks,
+                'is_university_requirement' => $isUniversityRequirement,
+                'course_details' => $courseDetails,
+                'course_fee_amount' => $courseFeeAmount,
+                'course_fee_currency' => $courseFeeCurrency,
             ]);
             $post->save();
 
@@ -236,13 +255,21 @@ class JobService
         $existingJob = $post->job;
         $categoryId = $input['category_id'] ?? $existingJob?->category_id;
         if (! $categoryId) {
-            $categoryId = Category::query()->where('category_name', $company->industry)->value('category_id')
-                ?? Category::query()->value('category_id')
-                ?? Category::query()->create(['category_name' => 'Other'])->category_id;
+            $categoryId = Category::query()->where('category_name', $company->industry)->value('category_id');
+            if ($categoryId === null) {
+                $categoryId = Category::query()->value('category_id');
+            }
+            if ($categoryId === null) {
+                $categoryId = Category::query()->create(['category_name' => 'Other'])->category_id;
+            }
         }
 
         $title = $input['title'] ?? $post->title;
         $content = $input['content'] ?? $post->content;
+        $requiredSkills = $input['required_skills'] ?? null;
+        if ($requiredSkills === null) {
+            $requiredSkills = json_decode($existingJob?->required_skills ?? '[]', true) ?: [];
+        }
         $job = $existingJob ?? new Job;
         $job->fill([
             'company_id' => $company->company_id,
@@ -251,7 +278,7 @@ class JobService
             'description' => $content,
             'location' => $input['location'] ?? $company->location,
             'job_type' => $input['job_type'] ?? $existingJob?->job_type ?? 'Full-time',
-            'required_skills' => json_encode($input['required_skills'] ?? json_decode($existingJob?->required_skills ?? '[]', true) ?: [], JSON_THROW_ON_ERROR),
+            'required_skills' => json_encode($requiredSkills, JSON_THROW_ON_ERROR),
         ]);
         $job->save();
 
@@ -262,7 +289,7 @@ class JobService
             'content' => $content,
             'post_type' => 'job',
             'is_university_requirement' => false,
-            'status' => $input['status'] ?? $post->status ?? 'active',
+            'status' => $status,
             'salary_min' => $input['salary_min'] ?? $post->salary_min,
             'salary_max' => $input['salary_max'] ?? $post->salary_max,
             'experience_level' => $input['experience_level'] ?? $post->experience_level,

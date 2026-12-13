@@ -155,24 +155,7 @@
     "source": "Study plan source: {{source}} · Edition: {{edition}}",
     "editionUnknown": "Not specified",
     "prerequisites": "Prerequisites: {{codes}}",
-    "minHours": "At least {{hours}} completed credit hours",
-    "recommendationsTitle": "Your elective recommendations",
-    "recommendationsHint": "Recommendations reflect your saved major, career path, courses, and credit hours.",
-    "setupTitle": "Set up your study plan",
-    "setupHint": "Save a major and career path to see your recommendations.",
-    "openPlan": "Open study plan",
-    "recommendationsError": "Could not load recommendations. Try again.",
-    "groups": {"eligible_now": "Eligible Now", "locked_prerequisite": "Locked Prerequisite", "already_completed": "Already Completed"},
-    "missingPrerequisites": "Missing prerequisites: {{codes}}",
-    "missingHours": "Requires {{hours}} completed credit hours",
-    "emptyGroup": "No electives in this group yet.",
-    "internships": "Matching internships",
-    "lowCostCourses": "Low-cost courses",
-    "providerNote": "Provider offerings are separate from the HU study plan.",
-    "duration": "{{weeks}} weeks",
-    "free": "Free",
-    "fee": "{{amount}} {{currency}}",
-    "emptyOpportunities": "No matching offerings are available now."
+    "minHours": "At least {{hours}} completed credit hours"
   },
   "uploads": {
     "photoHint": "JPG / PNG / WEBP • Max 2 MB",
@@ -272,7 +255,6 @@
     "profileSummary": "Review your saved company details and keep them current.",
     "editProfile": "Edit master profile",
     "fields": {"company_name": "Company name", "email": "Official email", "phone_number": "Phone number", "specialization": "Main specialization", "domains": "Fields you offer", "governorate": "Governorate", "area": "Area", "mode": "Delivery mode", "level": "Course target level", "highlight": "Course Outcome (Practical Projects / Certificate)", "duration": "Typical training duration", "compensation": "Training compensation", "about": "Overview for students", "registration_number": "Commercial registration number", "contact_name": "Contact person's name and role", "website": "Official website", "linkedin_url": "LinkedIn URL"},
-    "industries": {"technology":"Technology","healthcare":"Healthcare and medicine","education":"Education","engineering":"Engineering","construction":"Construction and architecture","finance":"Finance and banking","business":"Business and consulting","retail":"Retail and commerce","manufacturing":"Manufacturing","agriculture":"Agriculture and food","energy":"Energy and environment","hospitality":"Hospitality and tourism","media":"Media and communications","arts":"Arts and design","law":"Law and legal services","government":"Government and public service","nonprofit":"Nonprofit and community","research":"Research and sciences","logistics":"Logistics and transport","other":"Other"},
     "options": {
       "company_size": {"1-10": "1–10 employees", "11-50": "11–50 employees", "51-200": "51–200 employees", "201-500": "201–500 employees", "501-1000": "501–1,000 employees", "1000+": "1,000+ employees"},
       "business_model": {"b2b": "Business to business", "b2c": "Business to consumer", "b2g": "Business to government", "nonprofit": "Nonprofit", "mixed": "Mixed", "other": "Other"},
@@ -360,73 +342,14 @@
         "education": "Education",
         "experience": "Experience",
         "projects": "Projects",
-        "links": "Professional links",
-        "cv": "CV"
+        "links": "Professional links"
       }
     },
     "manualCv": {
-      "title": "Complete your seeker profile",
-      "intro": "Add your details in five steps to start finding relevant opportunities.",
-      "progress": "Profile setup progress",
-      "stepOf": "Step {{step}} of 5",
-      "steps": { "1": "About you", "2": "Contact and location", "3": "Career and education", "4": "Links and credentials", "5": "Profile photo and finish" },
-      "next": "Next step",
-      "previous": "Previous step",
-      "accountCreated": "Your account is ready. Complete your profile to improve job recommendations.",
-      "categoryPlaceholder": "Choose your academic category",
-      "categoryRequired": "Choose an academic category to continue.",
-      "categoriesUnavailable": "Categories are unavailable. Try loading them again.",
-      "projects": "Projects",
-      "addProject": "Add project",
-      "removeProject": "Remove project",
-      "links": "Professional links and account security",
-      "githubHint": "https://github.com/your-name",
-      "passwordAlreadySet": "Your password was set securely when you signed up. You can change it in",
-      "accountSettings": "account settings.",
-      "photoOptional": "Your photo is optional. You can add or change it later in My Profile.",
-      "contact": "Contact information",
-      "summary": "Professional summary",
-      "experience": "Work experience",
-      "education": "Education",
-      "skills": "Skills",
-      "languagesCertificates": "Languages & certificates",
-      "addExperience": "Add experience",
-      "removeExperience": "Remove experience",
-      "addEducation": "Add education",
-      "removeEducation": "Remove education",
-      "saved": "Your profile is ready.",
-      "saveFailed": "Could not finish your profile. Please try again.",
-      "checkFields": "Review the highlighted fields and try again.",
-      "nameError": "Enter your first and last name.",
       "locationError": "City and country together must be 100 characters or fewer.",
       "countryPlaceholder": "Choose a country",
-      "cityPlaceholder": "Choose a city",
-      "currentlyWorking": "I currently work here",
-      "dateOrderError": "End date must be on or after the start date.",
       "countries": {"Jordan":"Jordan","Palestine":"Palestine","Saudi Arabia":"Saudi Arabia","United Arab Emirates":"United Arab Emirates","Egypt":"Egypt","Lebanon":"Lebanon","Iraq":"Iraq","Syria":"Syria","Qatar":"Qatar","Kuwait":"Kuwait","Oman":"Oman","Bahrain":"Bahrain","United Kingdom":"United Kingdom","United States":"United States","Canada":"Canada"},
-      "cities": {"Amman":"Amman","Irbid":"Irbid","Zarqa":"Zarqa","Aqaba":"Aqaba","Salt":"Salt","Madaba":"Madaba","Karak":"Karak","Mafraq":"Mafraq","Jerusalem":"Jerusalem","Ramallah":"Ramallah","Nablus":"Nablus","Hebron":"Hebron","Gaza":"Gaza","Riyadh":"Riyadh","Jeddah":"Jeddah","Mecca":"Mecca","Medina":"Medina","Dammam":"Dammam","Dubai":"Dubai","Abu Dhabi":"Abu Dhabi","Sharjah":"Sharjah","Ajman":"Ajman","Cairo":"Cairo","Alexandria":"Alexandria","Giza":"Giza","Mansoura":"Mansoura","Beirut":"Beirut","Tripoli":"Tripoli","Sidon":"Sidon","Baghdad":"Baghdad","Basra":"Basra","Erbil":"Erbil","Mosul":"Mosul","Damascus":"Damascus","Aleppo":"Aleppo","Homs":"Homs","Doha":"Doha","Al Rayyan":"Al Rayyan","Kuwait City":"Kuwait City","Hawalli":"Hawalli","Muscat":"Muscat","Salalah":"Salalah","Manama":"Manama","Riffa":"Riffa","London":"London","Manchester":"Manchester","Birmingham":"Birmingham","New York":"New York","Chicago":"Chicago","Los Angeles":"Los Angeles","Toronto":"Toronto","Montreal":"Montreal","Vancouver":"Vancouver"},
-      "dateHint": "YYYY-MM-DD or year",
-      "linkedinHint": "https://linkedin.com/in/your-name",
-      "portfolioHint": "https://your-portfolio.example",
-      "bulletsHint": "One responsibility or achievement per line",
-      "skillsHint": "Separate skills with commas or new lines",
-      "languagesHint": "One per line, e.g. English: Fluent",
-      "certificatesHint": "One per line, e.g. Certificate | Issuer | Year",
-      "fields": {
-        "fullName": "Full name", "email": "Email address", "phone": "Phone number", "city": "City", "country": "Country", "linkedin_url": "LinkedIn link", "github_url": "GitHub link", "portfolio_url": "Portfolio link", "bio": "Summary paragraph / objective", "headline": "Target job title", "major": "University major", "category_id": "Academic category", "projectTitle": "Project title", "description": "Project description",
-        "organization": "Company", "title": "Job title", "start_date": "Start date", "end_date": "End date / graduation date", "responsibilities": "Key responsibilities & achievements",
-        "degree": "Degree & major", "institution": "University & location", "technical": "Technical skills", "soft": "Soft skills", "languages": "Languages spoken", "certifications": "Certificates & courses"
-      }
-    },
-    "jobs": {
-      "intro": "Explore current opportunities and review the role before applying.",
-      "keyword": "Job title, company, or skill", "keywordPlaceholder": "Search roles, companies, or skills", "category": "Technology specialization", "allCategories": "All specializations", "location": "Location", "locationPlaceholder": "City or region", "type": "Job type", "allTypes": "All types", "salary": "Salary", "experience": "Experience level", "description": "About this role", "requirements": "Required skills", "unspecified": "Not specified", "clear": "Clear filters", "resultCount": "{{count}} opportunities", "loadError": "We could not load jobs. Please try again.", "emptyTitle": "No matching jobs", "emptyBody": "Try another search or clear the filters.", "apply": "Apply now", "applied": "Applied", "applySuccess": "Your application was submitted.", "alreadyApplied": "This job is closed or you have already applied.", "applyError": "We could not submit your application. Please try again.",
-      "listLabel": "Job results", "detailTabs": "Job details", "tabs": { "overview": "Overview", "requirements": "Requirements", "ai": "AI match" },
-      "fallbackMatch": "AI analysis is unavailable. This estimate uses matching skills from your profile and the job.",
-      "unknownMatchSource": "This saved estimate does not record whether AI or local matching produced it.",
-      "saveJob": "Save job", "removeSaved": "Remove saved job", "savedSuccess": "Job saved.", "removedSaved": "Job removed from saved jobs.", "saveError": "Could not update saved jobs.", "savedLoadError": "Saved job status is unavailable.",
-      "analyzeMatch": "Analyze my fit", "refreshMatch": "Refresh fit analysis", "aiIntro": "Check your skill gap and a practical roadmap for this role.", "aiScore": "{{score}}% match", "missingSkills": "Skills to build", "roadmap": "Three-step roadmap", "interviewQuestions": "Interview preparation questions", "aiError": "Could not analyze this job. Please try again.",
-      "types": { "full-time": "Full time", "part-time": "Part time", "contract": "Contract", "internship": "Internship", "remote": "Remote" }
+      "fields": {"country": "Country"}
     },
     "applications": {
       "intro": "Follow each application and interview update in one place.", "history": "Application history", "resultCount": "{{count}} applications", "allStatuses": "All statuses", "loadError": "We could not load your applications.", "emptyTitle": "No applications here yet", "emptyBody": "Explore jobs or prepare your CV before applying.", "unavailableJob": "Job no longer available", "unknownStatus": "Unknown status", "unknownDate": "Date unavailable", "appliedDate": "Applied {{date}}", "interviewDate": "Interview {{date}}", "interviewLink": "Open interview link", "match": "{{value}}% AI match",
@@ -435,11 +358,6 @@
     },
     "settings": {
       "intro": "Keep your sign-in details secure and up to date.", "accountTitle": "Account details", "passwordTitle": "Change password", "name": "Full name", "email": "Email address", "current_password": "Current password", "password": "New password", "password_confirmation": "Confirm new password", "changePassword": "Update password", "showPassword": "Show password", "hidePassword": "Hide password", "loadError": "We could not load your account.", "checkField": "Review this field and try again.", "currentPasswordIncorrect": "Your current password is incorrect.", "accountSaved": "Account details updated.", "passwordSaved": "Password updated.", "accountError": "We could not update account details.", "passwordError": "We could not update the password."
-    },
-    "pagination": {
-      "page": "Page {{current}} of {{total}}",
-      "previous": "Previous",
-      "next": "Next"
     }
   },
   "billing": {
@@ -521,202 +439,6 @@
     "workspace": "My workspace",
     "logout": "Log out",
     "openMenu": "Open navigation menu"
-  },
-  "hero": {
-    "eyebrow": "A more thoughtful way to find your next role",
-    "titleLead": "Your education deserves",
-    "titleAccent": "the right opportunity.",
-    "body": "CareerHub connects every academic specialization with employers who value its strengths — with clear guidance at every step.",
-    "keywordLabel": "Job title or keyword",
-    "keywordPlaceholder": "Search a job title, company, or skill",
-    "categoryLabel": "Technology specialization",
-    "allSpecializations": "All specializations",
-    "findJobs": "Find jobs",
-    "specializationFilters": "Filter jobs by academic specialization",
-    "filterAll": "All",
-    "filterEngineering": "Engineering",
-    "filterIt": "IT & Software",
-    "filterBusiness": "Business",
-    "filterHealthcare": "Healthcare",
-    "filterDesign": "Design",
-    "seekerCta": "Explore as a job seeker",
-    "companyCta": "Browse verified jobs",
-    "trustNote": "For every field of study, from engineering to the humanities.",
-    "previewLabel": "A better fit, made clearer",
-    "previewPill": "AI-guided",
-    "aiFitBadge": "AI compatibility score",
-    "atsBadge": "ATS-ready CV",
-    "allFieldsBadge": "All academic fields",
-    "counterLabel": "steps from your background to your next opportunity",
-    "stepCount": "{{count}} steps",
-    "previewTitle": "Your path, in focus",
-    "previewBody": "Bring your experience into view and discover roles that make sense for where you want to go.",
-    "fitLabel": "Fit insights",
-    "fitValue": "Skills, experience, and goals",
-    "previewFooter": "Built around the whole candidate"
-  },
-  "workflow": {
-    "eyebrow": "How it works",
-    "titleLead": "Four steps.",
-    "titleAccent": "A clearer next move.",
-    "body": "Build a useful profile, explore opportunities across academic fields, and follow each application.",
-    "stepOneTitle": "Complete your profile",
-    "stepOneBody": "Add your academic specialization, skills, experience, and location so employers can understand your strengths.",
-    "stepTwoTitle": "Explore matches across majors",
-    "stepTwoBody": "Find roles from verified employers across academic specializations and review how your profile fits each one.",
-    "stepThreeTitle": "Close your skill gap",
-    "stepThreeBody": "Request a skill-gap analysis to see missing skills, preparation topics, and a practical three-step roadmap.",
-    "stepFourTitle": "Apply and track interviews",
-    "stepFourBody": "Apply to relevant roles, check each application status, and follow interview updates in one place.",
-    "stepLabel": "Step {{number}}"
-  },
-  "companyJourney": {
-    "eyebrow": "For companies",
-    "title": "From company profile to the right candidates",
-    "body": "Set up a credible employer presence and manage hiring across fields, from healthcare and education to engineering, business, and the arts.",
-    "cta": "Create company account",
-    "continue": "Complete company profile",
-    "stepOneTitle": "Create and verify your account",
-    "stepOneBody": "Register your company and confirm its official email with a one-time code.",
-    "stepTwoTitle": "Complete your company profile",
-    "stepTwoBody": "Select your industry and headquarters country from the lists, choose a founding date, then add your city, story, and work style.",
-    "stepThreeTitle": "Post opportunities",
-    "stepThreeBody": "Save a role as a draft while company verification is pending. Once verified, publish opportunities for candidates to discover.",
-    "stepFourTitle": "Review matched applicants",
-    "stepFourBody": "See applicants, review fit insights and interview questions, and keep their application status up to date."
-  },
-  "stories": {
-    "eyebrow": "Graduate stories",
-    "title": "They landed in weeks, not semesters.",
-    "subtitle": "Illustrative CareerHub journeys showing how clear profiles and focused matching can move a search forward.",
-    "illustrative": "Illustrative story",
-    "cohort": "Class of {{year}}",
-    "software": {
-      "name": "Maya Haddad",
-      "major": "Software Engineering",
-      "quote": "CareerHub helped me present my projects clearly and focus on software roles that fit my experience.",
-      "role": "Software Engineer",
-      "employer": "Cedar Labs",
-      "cohort": "2025"
-    },
-    "civil": {
-      "name": "Omar Nasser",
-      "major": "Civil Engineering",
-      "quote": "The role details made it easier to compare opportunities and prepare for interviews with confidence.",
-      "role": "Graduate Civil Engineer",
-      "employer": "Urban Axis",
-      "cohort": "2025"
-    },
-    "finance": {
-      "name": "Lina Khoury",
-      "major": "Business & Finance",
-      "quote": "A focused profile helped me explain my finance coursework and find an entry-level role aligned with it.",
-      "role": "Junior Finance Analyst",
-      "employer": "Northline Advisory",
-      "cohort": "2024"
-    }
-  },
-  "partners": {
-    "title": "GRADUATES & PROFESSIONALS MATCHED ACROSS LEADING ORGANIZATIONS"
-  },
-  "metrics": {
-    "title": "CareerHub opportunities and outcomes",
-    "opportunities": "OPPORTUNITIES INDEXED",
-    "opportunitiesSuffix": "+",
-    "timeline": "AVERAGE SHORTLIST TIMELINE",
-    "timelineSuffix": "d",
-    "interviews": "MORE INTERVIEW INVITES",
-    "interviewsSuffix": "x",
-    "readiness": "AVERAGE ATS READINESS",
-    "readinessSuffix": "%"
-  },
-  "footer": {
-    "eyebrow": "A thoughtful next step",
-    "title": "Bring your experience closer to the right opportunity.",
-    "body": "Create your profile, explore roles across academic fields, and move forward with clearer guidance.",
-    "cta": "Start your profile",
-    "mission": "CareerHub connects people from every academic specialization with clearer paths to meaningful work.",
-    "trustLabel": "CareerHub platform highlights",
-    "trust": {
-      "aiAtsScoring": "AI ATS Scoring",
-      "allMajors": "All Academic Majors",
-      "verifiedEmployers": "Verified Employers"
-    },
-    "navigationLabel": "Footer navigation",
-    "groups": {
-      "product": "Product",
-      "specializations": "Specializations",
-      "companies": "For Companies",
-      "platform": "Platform"
-    },
-    "links": {
-      "profileSetup": "Seeker Profile Setup",
-      "fitScore": "Fit Score & Skill Gap",
-      "jobDiscovery": "Job Discovery",
-      "proPlans": "Plans & Pricing",
-      "engineering": "Engineering",
-      "itSoftware": "IT & Software",
-      "businessFinance": "Business & Finance",
-      "healthDesign": "Healthcare & Design",
-      "postJob": "Post a Job",
-      "candidateRanking": "AI Candidate Ranking",
-      "interviewScheduling": "Interview Scheduling",
-      "howItWorks": "How It Works",
-      "signIn": "Sign In",
-      "createAccount": "Create Account",
-      "privacyTerms": "Privacy & Terms"
-    },
-    "newsletterTitle": "Career notes, occasionally",
-    "newsletterBody": "Get thoughtful updates about new tools and opportunities.",
-    "emailLabel": "Email address",
-    "emailPlaceholder": "you@example.com",
-    "subscribe": "Subscribe",
-    "subscribed": "Subscribed",
-    "subscribeConfirmation": "Thanks! Your interest is noted on this device.",
-    "supportEmail": "support@careerhub.io",
-    "copyright": "© 2026 CareerHub. All rights reserved.",
-    "socialLabel": "CareerHub on social media",
-    "social": {
-      "linkedin": "LinkedIn",
-      "instagram": "Instagram",
-      "github": "GitHub"
-    }
-  },
-  "pricing": {
-    "eyebrow": "Plans for your next step",
-    "title": "Simple plans. Better career decisions.",
-    "subtitle": "Start with the essentials, then choose the AI support that fits your goals.",
-    "roleLabel": "Choose plans for",
-    "seekerAudience": "For Job Seekers",
-    "companyAudience": "For Companies",
-    "seekerStarter": "Starter",
-    "companyStarter": "Company Starter",
-    "seekerPro": "Seeker Pro",
-    "companyPro": "Company Pro",
-    "freeBadge": "Free plan",
-    "proBadge": "Pro plan",
-    "starterDescription": "A strong start, with no subscription cost.",
-    "proDescription": "More AI support for a focused search or hiring process.",
-    "forever": "forever",
-    "perDays": "per {{count}} days",
-    "cta": "Create account",
-    "features": {
-      "seekerProfileSetup": "Build your professional profile",
-      "seekerSkillsExperience": "Show your skills, education, and experience",
-      "seekerLimitedAi": "Limited AI job-fit insights",
-      "seekerVerifiedJobs": "Browse and apply to verified jobs",
-      "seekerUnlimitedReviews": "Unlimited AI ATS CV reviews",
-      "seekerSkillRoadmaps": "Unlimited AI skill-gap roadmaps",
-      "seekerPriorityFit": "Priority fit score analysis",
-      "seekerPdfExports": "Unlimited PDF exports",
-      "companyVerifiedProfile": "Verified company profile",
-      "companyActiveListings": "Post active job listings",
-      "companyApplicantTracking": "Basic applicant tracking",
-      "companyAiJobDescriptions": "AI job description generator",
-      "companyCandidateRanking": "Automated AI candidate fit ranking (0–100%)",
-      "companyCandidateInsights": "Candidate strengths and gaps summary",
-      "companyInterviewQuestions": "AI-tailored interview questions"
-    }
   },
   "jobs": {
     "eyebrow": "Open opportunities",
@@ -817,8 +539,6 @@
   "profileView": {
     "viewProfile": "View profile",
     "editProfile": "Edit profile",
-    "downloadCv": "Download CV",
-    "downloadError": "Could not download the generated CV.",
     "findJobs": "Find jobs",
     "email": "Email",
     "aboutMe": "About me",
@@ -846,8 +566,7 @@
       "education": "Education",
       "experience": "Experience",
       "projects": "Projects",
-      "links": "Professional link",
-      "cv": "CV"
+      "links": "Professional link"
     },
     "quickCounts": "At a glance",
     "skillsCount": "Skills",
@@ -870,8 +589,7 @@
       "experience": "Add internships or work experience to show what you have done.",
       "projects": "Show projects that demonstrate your skills.",
       "skills": "Add skills that match the roles you want.",
-      "links": "Add a professional link to make your work easy to find.",
-      "cv": "Create your CV so employers can review your experience."
+      "links": "Add a professional link to make your work easy to find."
     },
     "seekerRole": "Student",
     "headline": "Professional headline",
@@ -881,15 +599,11 @@
     "summary": "Professional summary",
     "education": "Education",
     "experience": "Experience",
-    "skillsAndCv": "Skills & CV",
     "projects": "Projects",
     "certifications": "Certifications",
     "languages": "Languages",
     "portfolio": "Portfolio",
     "noEntries": "No entries yet.",
-    "cv": "CV",
-    "cvAvailable": "On file",
-    "noCv": "No CV uploaded",
     "emptyEducation": "No education entries yet.",
     "emptyExperience": "No experience entries yet.",
     "emptySkills": "No skills added yet.",
@@ -1498,7 +1212,7 @@
     "notProvided": "Not provided"
   },
   "companyApplicants": {
-    "title": "Course and training applications", "intro": "Review applications for your opportunities and use saved reports when available.", "total": "Applications", "scored": "AI analysis reports on this page", "shortlisted": "Shortlisted applications", "job": "Course or training opportunity", "selectJob": "Choose an opportunity", "allStatuses": "All statuses", "sort": "Sort applications", "byScore": "Highest match", "byNewest": "Newest first", "chooseJob": "Choose an opportunity to review applications", "chooseJobHint": "Select one of your courses or training opportunities above.", "empty": "No applications found", "emptyHint": "Choose another opportunity or review the selected status.", "loadError": "Could not load applications. Please try again.", "retry": "Try again", "unknown": "Unknown applicant", "noHeadline": "Specialization not provided", "statusOther": "Earlier status", "insights": "AI analysis and interview", "match": "Match percentage", "profile": "Applicant profile", "downloadCv": "Download CV", "noCv": "No CV attached to this application.", "cvError": "Could not download the CV.", "reviewAi": "Analyze / refresh with AI", "reviewed": "AI report updated.", "reviewError": "Could not refresh the AI report.", "strengths": "Strengths", "weaknesses": "Gaps to discuss", "noReport": "No analysis report is available for this application.", "questions": "Tailored interview questions", "copy": "Copy questions", "copied": "Questions copied.", "copyError": "Could not copy questions.", "decision": "Update application status", "interviewDate": "Interview date and time", "interviewLink": "Interview link", "notes": "Private company notes", "saved": "Application updated.", "saveError": "Could not update this application.", "status": { "Applied": "Applied", "Shortlisted": "Shortlisted", "Interview Scheduled": "Interview scheduled", "Offered": "Offer made", "Rejected": "Rejected", "Pending": "Pending", "Interview": "Interview" }
+    "title": "Course and training applications", "intro": "Review applications for your opportunities and use saved reports when available.", "total": "Applications", "scored": "AI analysis reports on this page", "shortlisted": "Shortlisted applications", "job": "Course or training opportunity", "selectJob": "Choose an opportunity", "allStatuses": "All statuses", "sort": "Sort applications", "byScore": "Highest match", "byNewest": "Newest first", "chooseJob": "Choose an opportunity to review applications", "chooseJobHint": "Select one of your courses or training opportunities above.", "empty": "No applications found", "emptyHint": "Choose another opportunity or review the selected status.", "loadError": "Could not load applications. Please try again.", "retry": "Try again", "unknown": "Unknown applicant", "noHeadline": "Specialization not provided", "statusOther": "Earlier status", "insights": "AI analysis and interview", "match": "Match percentage", "profile": "Applicant profile", "reviewAi": "Analyze / refresh with AI", "reviewed": "AI report updated.", "reviewError": "Could not refresh the AI report.", "strengths": "Strengths", "weaknesses": "Gaps to discuss", "noReport": "No analysis report is available for this application.", "questions": "Tailored interview questions", "copy": "Copy questions", "copied": "Questions copied.", "copyError": "Could not copy questions.", "decision": "Update application status", "interviewDate": "Interview date and time", "interviewLink": "Interview link", "notes": "Private company notes", "saved": "Application updated.", "saveError": "Could not update this application.", "status": { "Applied": "Applied", "Shortlisted": "Shortlisted", "Interview Scheduled": "Interview scheduled", "Offered": "Offer made", "Rejected": "Rejected", "Pending": "Pending", "Interview": "Interview" }
   },
   "companyWorkspace": {
     "profileScore": "Company profile completeness",
@@ -1508,22 +1222,6 @@
     "courseShareAgreed": "Agreement recorded",
     "courseSharePending": "Agreement not recorded yet",
     "jobsTitle": "Manage jobs", "jobsIntro": "Review and manage your company job posts.", "profileTitle": "Company profile", "profileIntro": "Check your verification status before publishing.", "verificationStatus": "Verification: {{status}}", "requestVerification": "Request verification", "verificationRequested": "Verification request submitted.", "lockTitle": "Verification required to publish", "lockBody": "Your company must be verified before a job can appear in the public feed.", "create": "Create job", "edit": "Edit job", "title": "Role title", "category": "Academic category", "selectCategory": "Select a category", "jobType": "Job type", "experienceLevel": "Experience level", "location": "City or location", "salaryMin": "Minimum salary", "salaryMax": "Maximum salary", "description": "Opportunity description", "requirements": "Required skills", "skillsHint": "Separate skills with commas", "writeAi": "Write job description with AI", "titleRequired": "Enter a role title first.", "categoryRequired": "Select an academic category first.", "aiWritten": "AI draft ready. Review it before publishing.", "aiFallback": "A starter draft is ready. Add and review the details before publishing.", "aiError": "Could not write the job description. Please try again.", "quota": "{{count}} free AI uses remaining", "proPlan": "Pro AI access", "unspecified": "Not specified", "emptyTitle": "No jobs yet", "emptyBody": "Create your first job after verification.", "loadError": "Could not load company jobs or profile.", "actionError": "Could not save that change. Please try again.", "created": "Job created.", "updated": "Job updated.", "deleted": "Job deleted.", "closedInstead": "Job closed to preserve its application history.", "closeJob": "Close job", "activateJob": "Activate job", "deleteConfirm": "Remove {{title}}? Jobs with applications will be closed instead.", "status": { "active": "Active", "closed": "Closed", "verified": "Verified", "pending": "Pending", "unverified": "Unverified" }
-  },
-  "dashboard": {
-    "companyJobsLink": "Manage jobs",
-    "welcome": "Welcome, {{name}}",
-    "subtitle": "Your CareerHub workspace is ready. More tools will appear here as we build out your experience.",
-    "phaseLabel": "Workspace preview",
-    "phaseTitle": "Your next steps, in one place",
-    "phaseBody": "Your account is connected. Continue exploring opportunities or return when your workspace features are available.",
-    "seekerTitle": "Job seeker workspace",
-    "companyTitle": "Company workspace",
-    "adminTitle": "Administrator workspace",
-    "seekerNav": "Candidate profile",
-    "companyNav": "Company profile",
-    "adminNav": "Platform overview",
-    "roleLabel": "Account type",
-    "logoutSuccess": "You have been logged out."
   },
   "quota": {
     "title": "AI usage limit reached",

@@ -6,7 +6,7 @@ import ar from './locales/ar.json';
 const storedLanguage = window.localStorage.getItem('careerhub_language');
 const initialLanguage = storedLanguage === 'en' ? 'en' : 'ar';
 
-export function applyDocumentLanguage(language) {
+function applyDocumentLanguage(language) {
   const safeLanguage = language === 'ar' ? 'ar' : 'en';
   document.documentElement.lang = safeLanguage;
   document.documentElement.dir = safeLanguage === 'ar' ? 'rtl' : 'ltr';

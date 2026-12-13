@@ -56,10 +56,14 @@ class Company extends Authenticatable
     public function hasVerificationDocument(): bool
     {
         $path = $this->verification_document_path;
+        if (! is_string($path)) {
+            return false;
+        }
+        if (! str_starts_with($path, 'company-verification/'.$this->getKey().'/')) {
+            return false;
+        }
 
-        return is_string($path)
-            && str_starts_with($path, 'company-verification/'.$this->getKey().'/')
-            && Storage::disk('local')->exists($path);
+        return Storage::disk('local')->exists($path);
     }
 
     protected function casts(): array

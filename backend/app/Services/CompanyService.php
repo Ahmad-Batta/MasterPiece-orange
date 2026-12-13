@@ -86,6 +86,15 @@ class CompanyService
         $perJob = JobPost::query()->where('company_id', $company->company_id)
             ->withCount('applications')->withAvg('applications', 'match_percentage')
             ->orderByDesc('applications_count')->orderBy('title')->get(['post_id', 'title']);
+        $applicantsPerJob = [];
+        foreach ($perJob as $post) {
+            $applicantsPerJob[] = [
+                'job_post_id' => $post->post_id,
+                'title' => $post->title,
+                'applicants_count' => (int) $post->applications_count,
+                'average_match_percentage' => round((float) ($post->applications_avg_match_percentage ?? 0), 2),
+            ];
+        }
 
         return [
             'course_revenue' => app(CoursePaymentService::class)->totals($company->company_id),
@@ -95,11 +104,7 @@ class CompanyService
             'shortlisted_count' => (clone $applications)->where('status', 'Shortlisted')->count(),
             'interview_count' => (clone $applications)->where('status', 'Interview Scheduled')->count(),
             'average_match_percentage' => round((float) ((clone $applications)->whereNotNull('match_percentage')->avg('match_percentage') ?? 0), 2),
-            'applicants_per_job' => $perJob->map(fn (JobPost $post): array => [
-                'job_post_id' => $post->post_id, 'title' => $post->title,
-                'applicants_count' => (int) $post->applications_count,
-                'average_match_percentage' => round((float) ($post->applications_avg_match_percentage ?? 0), 2),
-            ])->values()->all(),
+            'applicants_per_job' => $applicantsPerJob,
         ];
     }
 

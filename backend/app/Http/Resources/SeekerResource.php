@@ -49,8 +49,19 @@ class SeekerResource extends JsonResource
     private function decodeList(?string $value): array
     {
         $decoded = json_decode($value ?? '[]', true);
+        if (is_array($decoded)) {
+            return array_values($decoded);
+        }
 
-        return is_array($decoded) ? array_values($decoded) : array_filter(array_map('trim', explode(',', $value ?? '')));
+        $skills = [];
+        foreach (explode(',', $value ?? '') as $index => $skill) {
+            $skill = trim($skill);
+            if ($skill) {
+                $skills[$index] = $skill;
+            }
+        }
+
+        return $skills;
     }
 
 }

@@ -27,6 +27,43 @@ class AdminService
         $platformRevenue = $this->paymentService->platformRevenue();
         $hasJod = collect($platformRevenue['totals'])->contains('currency', 'JOD');
         $revenueDecimals = $hasJod ? 3 : 2;
+        $revenueTotal = 0;
+        foreach ($platformRevenue['totals'] as $total) {
+            $revenueTotal += (float) $total['amount'];
+        }
+
+        $majorCodes = ['ai' => 'DS_AI', 'cs' => 'CS', 'se' => 'SE', 'cyber' => 'CYBER', 'data_ml' => 'DS_AI', 'cis' => 'CIS'];
+        $activeBySpecialization = [];
+        foreach ($majorCodes as $key => $majorCode) {
+            $activeBySpecialization[] = [
+                'key' => $key,
+                'count' => JobPost::query()->where('status', 'active')->whereJsonContains('target_major_codes', $majorCode)->count(),
+            ];
+        }
+
+        $categories = Category::query()->withCount(['jobPosts as jobs_count' => fn ($query) => $query->where('status', 'active')])
+            ->orderBy('category_name')->get(['category_id', 'category_name']);
+        $jobsByCategory = [];
+        foreach ($categories as $category) {
+            $jobsByCategory[] = [
+                'category_id' => $category->category_id,
+                'category' => $category->category_name,
+                'count' => (int) $category->jobs_count,
+            ];
+        }
+
+        $scoreBuckets = [
+            ['range' => '0-19', 'min' => 0, 'max' => 19], ['range' => '20-39', 'min' => 20, 'max' => 39],
+            ['range' => '40-59', 'min' => 40, 'max' => 59], ['range' => '60-79', 'min' => 60, 'max' => 79],
+            ['range' => '80-100', 'min' => 80, 'max' => 100],
+        ];
+        $matchScoreDistribution = [];
+        foreach ($scoreBuckets as $bucket) {
+            $matchScoreDistribution[] = [
+                'range' => $bucket['range'],
+                'count' => Application::query()->whereBetween('match_percentage', [$bucket['min'], $bucket['max']])->count(),
+            ];
+        }
 
         return [
             'total_seekers' => Seeker::query()->count(),
@@ -49,35 +86,13 @@ class AdminService
             'featured_promotions' => $platformRevenue['featured_promotions'],
             'course_revenue' => app(CoursePaymentService::class)->totals(),
             'average_ai_match_score' => round((float) Application::query()->whereNotNull('match_percentage')->avg('match_percentage'), 2),
-            'total_revenue' => number_format(array_sum(array_map(fn ($row) => (float) $row['amount'], $platformRevenue['totals'])), $revenueDecimals, '.', ''),
+            'total_revenue' => number_format($revenueTotal, $revenueDecimals, '.', ''),
             'recent_activities' => $this->recentActivities(),
             'activity_daily' => $this->dailyActivity(),
             'activity_timezone' => config('app.timezone'),
-            'active_by_specialization' => collect([
-                'ai' => 'DS_AI',
-                'cs' => 'CS',
-                'se' => 'SE',
-                'cyber' => 'CYBER',
-                'data_ml' => 'DS_AI',
-                'cis' => 'CIS',
-            ])->map(function (string $majorCode, string $key): array {
-                return [
-                    'key' => $key,
-                    'count' => JobPost::query()->where('status', 'active')
-                        ->whereJsonContains('target_major_codes', $majorCode)->count(),
-                ];
-            })->values()->all(),
-            'jobs_by_category' => Category::query()->withCount(['jobPosts as jobs_count' => fn ($query) => $query->where('status', 'active')])
-                ->orderBy('category_name')->get(['category_id', 'category_name'])
-                ->map(fn (Category $category): array => ['category_id' => $category->category_id, 'category' => $category->category_name, 'count' => (int) $category->jobs_count])->all(),
-            'match_score_distribution' => collect([
-                ['range' => '0-19', 'min' => 0, 'max' => 19], ['range' => '20-39', 'min' => 20, 'max' => 39],
-                ['range' => '40-59', 'min' => 40, 'max' => 59], ['range' => '60-79', 'min' => 60, 'max' => 79],
-                ['range' => '80-100', 'min' => 80, 'max' => 100],
-            ])->map(fn (array $bucket): array => [
-                'range' => $bucket['range'],
-                'count' => Application::query()->whereBetween('match_percentage', [$bucket['min'], $bucket['max']])->count(),
-            ])->all(),
+            'active_by_specialization' => $activeBySpecialization,
+            'jobs_by_category' => $jobsByCategory,
+            'match_score_distribution' => $matchScoreDistribution,
         ];
     }
 
@@ -201,7 +216,8 @@ class AdminService
                 ->selectRaw($date.' AS day, COUNT(*) AS total')->groupByRaw($date)->pluck('total', 'day');
         }
 
-        return collect(range(0, 6))->map(function ($offset) use ($start, $series): array {
+        $days = [];
+        foreach (range(0, 6) as $offset) {
             $date = $start->copy()->addDays($offset)->toDateString();
             $row = ['date' => $date];
             foreach ($series as $key => $counts) {
@@ -209,8 +225,10 @@ class AdminService
             }
             $row['events'] = $row['seekers'] + $row['companies'] + $row['jobs'] + $row['applications'];
 
-            return $row;
-        })->all();
+            $days[] = $row;
+        }
+
+        return $days;
     }
 
     public function categories(array $filters = []): LengthAwarePaginator
