@@ -14,10 +14,10 @@ function pageNumbers(page, lastPage) {
   });
 }
 
-export default function PaginationBar({ page, lastPage, onChange, disabled = false, label }) {
+export default function PaginationBar({ page, lastPage, onChange, disabled = false, label, showSinglePage = false }) {
   const { t, i18n } = useTranslation();
   const total = Number(lastPage);
-  if (!Number.isInteger(total) || total < 2) return null;
+  if (!Number.isInteger(total) || total < 1 || (total === 1 && !showSinglePage)) return null;
   const current = Math.min(total, Math.max(1, Number(page) || 1));
   const format = new Intl.NumberFormat(i18n.resolvedLanguage || i18n.language, { useGrouping: false });
   const text = (key) => t(`common.pagination.${key}`);
@@ -30,7 +30,7 @@ export default function PaginationBar({ page, lastPage, onChange, disabled = fal
       <div className="flex flex-wrap items-center justify-center gap-1">
         <button className={`${control} ${available} px-2`} type="button" onClick={() => onChange(current - 1)} disabled={disabled || current === 1} aria-label={text('previous')}>
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
-          <span className="hidden sm:inline">{text('previous')}</span>
+          <span>{text('previous')}</span>
         </button>
         {pageNumbers(current, total).map((number) => {
           if (typeof number === 'string') return <span key={number} className="px-1 text-[#1C221E]/70" aria-hidden="true">…</span>;
@@ -46,7 +46,7 @@ export default function PaginationBar({ page, lastPage, onChange, disabled = fal
           );
         })}
         <button className={`${control} ${available} px-2`} type="button" onClick={() => onChange(current + 1)} disabled={disabled || current === total} aria-label={text('next')}>
-          <span className="hidden sm:inline">{text('next')}</span>
+          <span>{text('next')}</span>
           <ChevronRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>

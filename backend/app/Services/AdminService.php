@@ -57,11 +57,19 @@ class AdminService
             ['range' => '40-59', 'min' => 40, 'max' => 59], ['range' => '60-79', 'min' => 60, 'max' => 79],
             ['range' => '80-100', 'min' => 80, 'max' => 100],
         ];
+        $scoreTotals = Application::query()->selectRaw(
+            'SUM(CASE WHEN match_percentage BETWEEN 0 AND 19 THEN 1 ELSE 0 END) AS score_0_19, '
+            .'SUM(CASE WHEN match_percentage BETWEEN 20 AND 39 THEN 1 ELSE 0 END) AS score_20_39, '
+            .'SUM(CASE WHEN match_percentage BETWEEN 40 AND 59 THEN 1 ELSE 0 END) AS score_40_59, '
+            .'SUM(CASE WHEN match_percentage BETWEEN 60 AND 79 THEN 1 ELSE 0 END) AS score_60_79, '
+            .'SUM(CASE WHEN match_percentage BETWEEN 80 AND 100 THEN 1 ELSE 0 END) AS score_80_100'
+        )->first();
         $matchScoreDistribution = [];
         foreach ($scoreBuckets as $bucket) {
+            $column = 'score_'.$bucket['min'].'_'.$bucket['max'];
             $matchScoreDistribution[] = [
                 'range' => $bucket['range'],
-                'count' => Application::query()->whereBetween('match_percentage', [$bucket['min'], $bucket['max']])->count(),
+                'count' => (int) $scoreTotals->{$column},
             ];
         }
 
@@ -84,7 +92,7 @@ class AdminService
             'revenue_breakdown' => $platformRevenue['totals'],
             'revenue_sources' => $platformRevenue['sources'],
             'featured_promotions' => $platformRevenue['featured_promotions'],
-            'course_revenue' => app(CoursePaymentService::class)->totals(),
+            'course_revenue' => $platformRevenue['course_revenue'],
             'average_ai_match_score' => round((float) Application::query()->whereNotNull('match_percentage')->avg('match_percentage'), 2),
             'total_revenue' => number_format($revenueTotal, $revenueDecimals, '.', ''),
             'recent_activities' => $this->recentActivities(),
@@ -118,7 +126,7 @@ class AdminService
     private function recentActivities(): array
     {
         $activities = collect();
-        Application::query()->with(['seeker', 'jobPost'])->orderByDesc('applied_at')->limit(10)->get()->each(function (Application $application) use ($activities): void {
+        Application::query()->with('jobPost')->orderByDesc('applied_at')->limit(10)->get()->each(function (Application $application) use ($activities): void {
             $activities->push(['type' => 'application', 'occurred_at' => $application->applied_at, 'description' => $application->jobPost?->title ?? '', 'entity_id' => $application->application_id]);
         });
         Seeker::query()->orderByDesc('created at')->limit(10)->get(['seeker_id', 'first name', 'last name', 'created at'])->each(function (Seeker $seeker) use ($activities): void {

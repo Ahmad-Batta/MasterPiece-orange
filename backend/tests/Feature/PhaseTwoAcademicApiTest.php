@@ -109,6 +109,56 @@ class PhaseTwoAcademicApiTest extends TestCase
         $this->getJson('/api/opportunities')->assertOk()->assertJsonPath('data.pagination.total', 0);
     }
 
+    public function test_guest_and_seeker_opportunity_pages_keep_filters_and_metadata(): void
+    {
+        $trainingProvider = $this->company('verified');
+        $trainingProvider->update(['provider_type' => 'internship_provider']);
+        $courseProvider = $this->company('verified');
+        $courseProvider->update(['provider_type' => 'course_provider']);
+
+        foreach (range(1, 5) as $number) {
+            JobPost::create([
+                'company_id' => $trainingProvider->company_id,
+                'title' => 'Web training '.$number,
+                'content' => 'Practical web work',
+                'post_type' => 'internship',
+                'status' => 'active',
+                'target_major_codes' => ['CS'],
+                'target_career_path_slugs' => ['fullstack'],
+            ]);
+        }
+        foreach (range(1, 5) as $number) {
+            JobPost::create([
+                'company_id' => $courseProvider->company_id,
+                'title' => 'Web course '.$number,
+                'content' => 'Practical web work',
+                'post_type' => 'course',
+                'status' => 'active',
+                'target_major_codes' => ['CS'],
+                'target_career_path_slugs' => ['fullstack'],
+            ]);
+        }
+
+        $url = '/api/opportunities?provider_type=internship_provider&major=CS&career_path=fullstack&search=Web&per_page=4&page=2';
+        $this->getJson($url)->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.pagination.current_page', 2)
+            ->assertJsonPath('data.pagination.last_page', 2)
+            ->assertJsonPath('data.pagination.per_page', 4)
+            ->assertJsonPath('data.pagination.total', 5)
+            ->assertJsonPath('data.items.0.provider_type', 'internship_provider');
+
+        Sanctum::actingAs($this->student(), ['role:seeker']);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.pagination.total', 5);
+        $this->getJson('/api/opportunities?provider_type=course_provider&search=Web&per_page=4&page=2')
+            ->assertOk()->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.pagination.current_page', 2)
+            ->assertJsonPath('data.pagination.last_page', 2)
+            ->assertJsonPath('data.pagination.total', 5);
+        $this->getJson('/api/opportunities?per_page=101')->assertUnprocessable();
+        $this->getJson('/api/opportunities?page=0')->assertUnprocessable();
+    }
+
     public function test_internship_provider_can_publish_practical_details_and_recommendations_include_it(): void
     {
         $major = Major::where('code', 'CS')->firstOrFail();

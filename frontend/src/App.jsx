@@ -34,9 +34,9 @@ const CompanyApplicantDetailsPage = lazy(() => import('./pages/CompanyApplicantD
 const CompanySettingsPage = lazy(() => import('./pages/CompanySettingsPage'));
 const CompanyOverviewPage = lazy(() => import('./pages/CompanyOverviewPage'));
 const CompanyOnboardingPage = lazy(() => import('./pages/CompanyOnboardingPage'));
+const DashboardLayout = lazy(() => import('./layouts/DashboardLayout'));
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
-import DashboardLayout from './layouts/DashboardLayout';
 import { AuthProvider, dashboardPath, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { PlatformConfigProvider, usePlatformConfig } from './context/PlatformConfigContext';

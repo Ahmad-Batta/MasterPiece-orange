@@ -53,8 +53,10 @@ export default function CompanyJobsPage() {
   const [pagination, setPagination] = useState({ last_page: 1 });
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [jobsLoading, setJobsLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState(false);
+  const [jobsError, setJobsError] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(blank);
@@ -70,34 +72,47 @@ export default function CompanyJobsPage() {
   const featureId = searchParams.get('feature_id');
   const featureSession = searchParams.get('session_id');
   const featureCancelled = searchParams.get('feature_cancelled');
+  const loading = catalogLoading || jobsLoading;
+  const loadError = catalogError || jobsError;
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setLoadError(false);
+    setCatalogLoading(true);
+    setCatalogError(false);
     setFeaturedCredits(null);
     setCreditsLoadError(false);
     Promise.all([
       api.get('/company/profile', { signal: controller.signal }),
-      api.get('/company/jobs', { params: { page }, signal: controller.signal }),
       api.get('/majors', { signal: controller.signal }),
       api.get('/career-paths', { signal: controller.signal }),
       api.get('/categories', { signal: controller.signal }),
       api.get('/company/featured-credits', { signal: controller.signal }).catch(() => null),
-    ]).then(([company, jobs, majorResult, pathResult, categoryResult, creditsResult]) => {
+    ]).then(([company, majorResult, pathResult, categoryResult, creditsResult]) => {
       if (controller.signal.aborted) return;
-      const result = getApiData(jobs);
       setProfile(getApiData(company));
-      setItems(getApiItems(result));
-      setPagination(result.pagination || { last_page: 1 });
       setMajors(getApiItems(getApiData(majorResult)));
       setPaths(getApiItems(getApiData(pathResult)));
       setCategories(getApiItems(getApiData(categoryResult)));
       if (creditsResult) setFeaturedCredits(getApiData(creditsResult).remaining_credits);
       else setCreditsLoadError(true);
-      if (page > (result.pagination?.last_page || 1)) setPage(result.pagination?.last_page || 1);
-    }).catch(() => { if (!controller.signal.aborted) setLoadError(true); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    }).catch(() => { if (!controller.signal.aborted) setCatalogError(true); })
+      .finally(() => { if (!controller.signal.aborted) setCatalogLoading(false); });
+    return () => controller.abort();
+  }, [retry]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setJobsLoading(true);
+    setJobsError(false);
+    api.get('/company/jobs', { params: { page }, signal: controller.signal })
+      .then((response) => {
+        if (controller.signal.aborted) return;
+        const result = getApiData(response);
+        setItems(getApiItems(result));
+        setPagination(result.pagination || { last_page: 1 });
+        if (page > (result.pagination?.last_page || 1)) setPage(result.pagination?.last_page || 1);
+      }).catch(() => { if (!controller.signal.aborted) setJobsError(true); })
+      .finally(() => { if (!controller.signal.aborted) setJobsLoading(false); });
     return () => controller.abort();
   }, [page, retry]);
 

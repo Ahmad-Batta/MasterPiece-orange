@@ -46,9 +46,11 @@ class FeaturedPromotionService
             $promotions->where('company_id', $companyId);
         }
 
+        $totals = $promotions->selectRaw('SUM(amount) AS amount, COUNT(*) AS purchases')->first();
+
         return [
-            'amount' => number_format((float) (clone $promotions)->sum('amount'), 3, '.', ''),
-            'purchases' => (clone $promotions)->count(),
+            'amount' => number_format((float) $totals->amount, 3, '.', ''),
+            'purchases' => (int) $totals->purchases,
             'currency' => 'JOD',
         ];
     }

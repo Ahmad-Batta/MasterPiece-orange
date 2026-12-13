@@ -161,7 +161,7 @@ class PaymentController extends Controller
             'totals' => $platformRevenue['totals'],
             'revenue_sources' => $platformRevenue['sources'],
             'featured_promotions' => $platformRevenue['featured_promotions'],
-            'course_revenue' => app(CoursePaymentService::class)->totals(),
+            'course_revenue' => $platformRevenue['course_revenue'],
             'items' => $payments->getCollection()->map(function (Payment $payment): array {
                 $item = $this->paymentService->paymentSummary($payment);
                 $item['payable']['provider_type'] = $payment->payable instanceof Company

@@ -187,11 +187,13 @@ class CoursePaymentService
             $payments->where('company_id', $companyId);
         }
 
+        $totals = $payments->selectRaw('SUM(gross_amount) AS gross_amount, SUM(platform_share) AS platform_share, SUM(company_share) AS company_share, COUNT(*) AS paid_enrollments')->first();
+
         return [
-            'gross_amount' => number_format((float) (clone $payments)->sum('gross_amount'), 3, '.', ''),
-            'platform_share' => number_format((float) (clone $payments)->sum('platform_share'), 3, '.', ''),
-            'company_share' => number_format((float) (clone $payments)->sum('company_share'), 3, '.', ''),
-            'paid_enrollments' => (clone $payments)->count(),
+            'gross_amount' => number_format((float) $totals->gross_amount, 3, '.', ''),
+            'platform_share' => number_format((float) $totals->platform_share, 3, '.', ''),
+            'company_share' => number_format((float) $totals->company_share, 3, '.', ''),
+            'paid_enrollments' => (int) $totals->paid_enrollments,
             'currency' => 'JOD',
         ];
     }

@@ -345,6 +345,7 @@ class PaymentService
 
         return [
             'totals' => $totals,
+            'course_revenue' => $course,
             'sources' => [
                 ['source' => 'course_commission', 'amount' => $course['platform_share'], 'transactions' => $course['paid_enrollments'], 'currency' => 'JOD'],
                 ['source' => 'featured_promotions', 'amount' => $promotions['amount'], 'transactions' => $promotions['purchases'], 'currency' => 'JOD'],

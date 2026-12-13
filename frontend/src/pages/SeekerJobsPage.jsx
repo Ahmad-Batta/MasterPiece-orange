@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { BriefcaseBusiness } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
@@ -14,26 +14,65 @@ import OpportunityApplyButton from './OpportunityApplyButton';
 export default function SeekerJobsPage({ providerType = '' }) {
   const { t, i18n } = useTranslation();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const listRef = useRef(null);
   const { role } = useAuth();
-  const queryType = new URLSearchParams(location.search).get('type');
-  const initialType = providerType || (queryType === 'internship' ? 'internship_provider' : queryType === 'course' ? 'course_provider' : '');
+  const queryType = searchParams.get('type');
+  const type = providerType || (queryType === 'internship' ? 'internship_provider' : queryType === 'course' ? 'course_provider' : '');
+  const major = searchParams.get('major') || '';
+  const path = searchParams.get('career_path') || '';
+  const search = searchParams.get('search') || '';
   const [majors, setMajors] = useState([]);
   const [paths, setPaths] = useState([]);
   const [catalogError, setCatalogError] = useState(false);
-  const [type, setType] = useState(initialType);
   const [completedCredits, setCompletedCredits] = useState(null);
-  const [major, setMajor] = useState('');
-  const [path, setPath] = useState('');
-  const [page, setPage] = useState(1);
+  const [debouncedSearch, setDebouncedSearch] = useState(search.trim());
+  const requestedPage = Number(searchParams.get('page'));
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setType(initialType);
-    setPage(1);
-  }, [initialType]);
+    const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
+
+  function setPage(nextPage) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('page', String(nextPage));
+      return next;
+    });
+  }
+
+  function changePage(nextPage) {
+    setPage(nextPage);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    listRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function changeType(nextType) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('page', '1');
+      if (nextType === 'internship_provider') next.set('type', 'internship');
+      else if (nextType === 'course_provider') next.set('type', 'course');
+      else next.delete('type');
+      return next;
+    });
+  }
+
+  function changeFilter(key, value) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('page', '1');
+      if (value) next.set(key, value);
+      else next.delete(key);
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (role !== 'seeker') return undefined;
@@ -61,7 +100,8 @@ export default function SeekerJobsPage({ providerType = '' }) {
     setLoading(true);
     setError(false);
     api.get('/opportunities', { signal: controller.signal, params: {
-      provider_type: providerType || type || undefined, major: major || undefined, career_path: path || undefined, page,
+      provider_type: providerType || type || undefined, major: major || undefined, career_path: path || undefined,
+      search: debouncedSearch || undefined, page, per_page: 4,
     } }).then((response) => {
       if (controller.signal.aborted) return;
       const data = getApiData(response);
@@ -70,22 +110,22 @@ export default function SeekerJobsPage({ providerType = '' }) {
     }).catch(() => { if (!controller.signal.aborted) setError(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [providerType, type, major, path, page, attempt]);
+  }, [providerType, type, major, path, debouncedSearch, page, attempt]);
 
   const name = (item) => i18n.language === 'ar' ? item.name_ar : item.name_en;
   const items = getApiItems(result);
   const detailsBase = location.pathname.startsWith('/seeker/') ? '/seeker/opportunities' : '/opportunities';
-  const hasFilters = Boolean(major || path || (!providerType && type));
+  const hasFilters = Boolean(major || path || search || (!providerType && type));
   let titleKey = 'opportunities.title';
   let introKey = 'opportunities.intro';
   let countKey = 'opportunities.countLabel';
   let emptyKey = 'opportunities.emptyTitle';
-  if (providerType === 'internship_provider') {
+  if (type === 'internship_provider') {
     titleKey = 'opportunities.trainingsTitle';
     introKey = 'opportunities.trainingsIntro';
     countKey = 'opportunities.trainingsCountLabel';
     emptyKey = 'opportunities.trainingsEmpty';
-  } else if (providerType === 'course_provider') {
+  } else if (type === 'course_provider') {
     titleKey = 'opportunities.coursesTitle';
     introKey = 'opportunities.coursesIntro';
     countKey = 'opportunities.coursesCountLabel';
@@ -93,18 +133,28 @@ export default function SeekerJobsPage({ providerType = '' }) {
   }
 
   function clearFilters() {
-    setType(providerType); setMajor(''); setPath(''); setPage(1);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('page', '1');
+      next.delete('major');
+      next.delete('career_path');
+      next.delete('search');
+      if (!providerType) next.delete('type');
+      return next;
+    });
   }
 
   return <div id="main-content" className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
     <header><h1 className="section-title">{t(titleKey)}</h1><p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t(introKey)}</p></header>
     <div className="surface-card grid gap-4 md:grid-cols-2">
-      {!providerType && <FormField as="select" label={t('opportunities.type')} value={type} onChange={(event) => { setType(event.target.value); setPage(1); }}><option value="">{t('opportunities.allTypes')}</option><option value="internship_provider">{t('provider.internship')}</option><option value="course_provider">{t('provider.course')}</option></FormField>}
-      <FormField as="select" label={t('opportunities.major')} value={major} onChange={(event) => { setMajor(event.target.value); setPage(1); }} disabled={catalogError}><option value="">{t('opportunities.allMajors')}</option>{majors.map((item) => <option key={item.code} value={item.code}>{name(item)}</option>)}</FormField>
-      <FormField as="select" label={t('opportunities.path')} value={path} onChange={(event) => { setPath(event.target.value); setPage(1); }} disabled={catalogError}><option value="">{t('opportunities.allPaths')}</option>{paths.map((item) => <option key={item.slug} value={item.slug}>{name(item)}</option>)}</FormField>
+      {!providerType && <FormField as="select" label={t('opportunities.type')} value={type} onChange={(event) => changeType(event.target.value)}><option value="">{t('opportunities.allTypes')}</option><option value="internship_provider">{t('provider.internship')}</option><option value="course_provider">{t('provider.course')}</option></FormField>}
+      <FormField label={t('common.search')} value={search} maxLength={100} onChange={(event) => changeFilter('search', event.target.value)} placeholder={t('opportunities.searchPlaceholder')} />
+      <FormField as="select" label={t('opportunities.major')} value={major} onChange={(event) => changeFilter('major', event.target.value)} disabled={catalogError}><option value="">{t('opportunities.allMajors')}</option>{majors.map((item) => <option key={item.code} value={item.code}>{name(item)}</option>)}</FormField>
+      <FormField as="select" label={t('opportunities.path')} value={path} onChange={(event) => changeFilter('career_path', event.target.value)} disabled={catalogError}><option value="">{t('opportunities.allPaths')}</option>{paths.map((item) => <option key={item.slug} value={item.slug}>{name(item)}</option>)}</FormField>
       <div className="md:col-span-2"><Button variant="secondary" onClick={clearFilters} disabled={!hasFilters}>{t('opportunities.clear')}</Button></div>
       {catalogError && <p className="text-sm text-[#B91C1C] md:col-span-2" role="alert">{t('opportunities.catalogError')} <button type="button" className="underline focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</button></p>}
     </div>
+    <div ref={listRef} className="scroll-mt-20">
     {loading ? <div className="grid gap-6 md:grid-cols-2" aria-busy="true" aria-label={t('common.loading')}><div className="surface-card h-48 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-48 animate-pulse bg-[#E5E2D9]/60" /></div>
       : error ? <div className="surface-card space-y-4"><p role="alert">{t('opportunities.loadError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></div>
         : items.length ? <>
@@ -121,8 +171,9 @@ export default function SeekerJobsPage({ providerType = '' }) {
               </article>;
             })}
           </div>
-          <PaginationBar page={page} lastPage={result.pagination?.last_page || 1} onChange={setPage} />
+          <PaginationBar page={page} lastPage={result.pagination?.last_page || 1} onChange={changePage} showSinglePage />
         </>
           : <div className="surface-card flex flex-col items-center gap-4 text-center"><BriefcaseBusiness className="h-8 w-8 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><h2 className="text-lg font-semibold">{t(emptyKey)}</h2><p className="text-sm">{t('opportunities.emptyBody')}</p>{hasFilters && <Button onClick={clearFilters}>{t('opportunities.clear')}</Button>}</div>}
+    </div>
   </div>;
 }

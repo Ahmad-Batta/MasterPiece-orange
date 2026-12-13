@@ -83,6 +83,10 @@ class CompanyService
     public function stats(Company $company): array
     {
         $applications = Application::query()->whereHas('jobPost', fn ($query) => $query->where('company_id', $company->company_id));
+        $applicationTotals = $applications->selectRaw(
+            'COUNT(*) AS total_applicants, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS shortlisted_count, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS interview_count, AVG(match_percentage) AS average_match_percentage',
+            ['Shortlisted', 'Interview Scheduled']
+        )->first();
         $perJob = JobPost::query()->where('company_id', $company->company_id)
             ->withCount('applications')->withAvg('applications', 'match_percentage')
             ->orderByDesc('applications_count')->orderBy('title')->get(['post_id', 'title']);
@@ -100,10 +104,10 @@ class CompanyService
             'course_revenue' => app(CoursePaymentService::class)->totals($company->company_id),
             'featured_promotion_spend' => app(FeaturedPromotionService::class)->totals($company->company_id),
             'active_jobs' => JobPost::query()->where('company_id', $company->company_id)->where('status', 'active')->count(),
-            'total_applicants' => (clone $applications)->count(),
-            'shortlisted_count' => (clone $applications)->where('status', 'Shortlisted')->count(),
-            'interview_count' => (clone $applications)->where('status', 'Interview Scheduled')->count(),
-            'average_match_percentage' => round((float) ((clone $applications)->whereNotNull('match_percentage')->avg('match_percentage') ?? 0), 2),
+            'total_applicants' => (int) $applicationTotals->total_applicants,
+            'shortlisted_count' => (int) $applicationTotals->shortlisted_count,
+            'interview_count' => (int) $applicationTotals->interview_count,
+            'average_match_percentage' => round((float) $applicationTotals->average_match_percentage, 2),
             'applicants_per_job' => $applicantsPerJob,
         ];
     }

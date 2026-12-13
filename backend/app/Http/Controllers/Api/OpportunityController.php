@@ -21,15 +21,19 @@ class OpportunityController extends Controller
             'major' => ['sometimes', Rule::exists('majors', 'code')],
             'career_path' => ['sometimes', Rule::exists('career_paths', 'slug')],
             'company_id' => ['sometimes', 'integer', 'min:1'],
+            'search' => ['sometimes', 'string', 'max:100'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
         $posts = $opportunities->matching(
             $filters['provider_type'] ?? null,
             $filters['major'] ?? null,
             $filters['career_path'] ?? null,
+            $filters['search'] ?? null,
         )->when(isset($filters['company_id']), function ($query) use ($filters): void {
             $query->where('company_id', $filters['company_id']);
-        })->orderByDesc('is_featured')->orderByDesc('created_at')->orderByDesc('post_id')->paginate(15);
+        })->orderByDesc('is_featured')->orderByDesc('created_at')->orderByDesc('post_id')->paginate($filters['per_page'] ?? 15);
 
         $items = [];
         foreach ($posts as $post) {

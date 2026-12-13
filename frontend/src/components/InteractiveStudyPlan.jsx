@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
@@ -97,7 +97,7 @@ export default function InteractiveStudyPlan() {
   const calculatedHours = getCompletedCredits(courses, selected);
   const hoursError = editing && catalog && calculatedHours < 9 ? t('academic.hoursBelow')
     : editing && catalog && calculatedHours > 132 ? t('academic.hoursAbove') : '';
-  const groups = arrangeCourses(courses);
+  const groups = useMemo(() => arrangeCourses(courses), [courses]);
   const filtered = (items) => items.filter((course) => `${course.code} ${course.name_ar} ${course.name_en}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   function changeMajor(value) {

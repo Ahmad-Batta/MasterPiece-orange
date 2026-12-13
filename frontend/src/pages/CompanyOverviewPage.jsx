@@ -34,7 +34,7 @@ export default function CompanyOverviewPage() {
       .then(async ([profileResponse, statsResponse]) => {
         const nextStats = getApiData(statsResponse);
         setProfile(getApiData(profileResponse)); setStats(nextStats);
-        const posts = nextStats.applicants_per_job || [];
+        const posts = (nextStats.applicants_per_job || []).filter((post) => Number(post.applicants_count) > 0);
         const pages = await Promise.all(posts.map((post) => api.get(`/company/jobs/${post.job_post_id}/applicants`, { params: { sort: 'latest' }, signal: controller.signal }).then((response) => getApiItems(getApiData(response))).catch(() => [])));
         if (!controller.signal.aborted) setRecent(pages.flat().sort((a, b) => new Date(b.applied_at) - new Date(a.applied_at)).slice(0, 5));
       })
