@@ -10,6 +10,7 @@ import { useToast } from '../context/ToastContext';
 import ModalShell from '../components/ModalShell';
 import StatusPill from '../components/StatusPill';
 import PaginationBar from '../components/PaginationBar';
+import PasswordStrength from '../components/PasswordStrength';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { getValidationErrors } from '../utils/validationErrors';
 import { isStrongPassword } from '../utils/passwordValidation';
@@ -161,6 +162,7 @@ function AccountModal({ mode, account, defaultRole, defaultProviderType, allowed
           {field('name', t('admin.usersCompanies.modal.nameLabel'), { required: true, placeholder: t('admin.usersCompanies.modal.namePlaceholder'), autoComplete: 'name' })}
           {field('email', t('admin.usersCompanies.modal.emailLabel'), { required: true, type: 'email', placeholder: t('admin.usersCompanies.modal.emailPlaceholder'), autoComplete: 'email' })}
           {field('password', t(isEditing ? 'admin.usersCompanies.modal.newPasswordLabel' : 'admin.usersCompanies.modal.passwordLabel'), { required: !isEditing, type: 'password', placeholder: t(isEditing ? 'admin.usersCompanies.modal.newPasswordPlaceholder' : 'admin.usersCompanies.modal.passwordPlaceholder'), autoComplete: isEditing ? 'new-password' : 'new-password' })}
+          <PasswordStrength value={values.password} />
 
           {values.role === 'company' ? (
             <>

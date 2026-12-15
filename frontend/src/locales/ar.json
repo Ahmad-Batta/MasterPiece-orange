@@ -151,6 +151,10 @@
     "exploreOpportunities": "استكشاف الفرص",
     "editCourses": "تعديل المواد",
     "coursePages": "صفحات المواد",
+    "years": {"1": "السنة الدراسية الأولى", "2": "السنة الدراسية الثانية", "3": "السنة الدراسية الثالثة", "4": "السنة الدراسية الرابعة"},
+    "suggestedPlan": "توزيع دراسي مقترح مستند إلى مخططات التخصص، وليس جدولًا جامعيًا إلزاميًا. ساعات متطلبات الجامعة غير المدرجة في كتالوج المواد غير محسوبة هنا، ولا تحدد السنة المقترحة أهلية التسجيل.",
+    "yearCount": "{{total}} مواد · {{completed}} مكتملة",
+    "yearCredits": "ساعات مطلوبة من المواد المعروضة: {{hours}} ({{electiveHours}} اختيارية) · الخيارات الاختيارية المتاحة: {{options}}",
     "hoursBelow": "حدد مواد منجزة إضافية. يجب ألا يقل المجموع عن 9 ساعات معتمدة.",
     "hoursAbove": "تتجاوز المواد المحددة 132 ساعة معتمدة. أزل بعض المواد للمتابعة.",
     "hoursAutomatic": "تُحسب تلقائيًا من المواد التي حددتها.",
@@ -164,6 +168,8 @@
     "locked": "مقفلة",
     "guidance": "ربط المواد بالمسارات المهنية إرشاد من CareerHub، ولا يعني طرح المادة حاليًا أو اعتماد المسار رسميًا من الجامعة.",
     "completedCount": "{{count}} مواد مكتملة",
+    "groupCount": "عدد المواد في هذه المجموعة: {{count}}",
+    "internalReference": "المعرّف الداخلي للمادة",
     "searchPlaceholder": "ابحث باسم المادة بالعربية أو الإنجليزية",
     "creditHours": "الساعات المعتمدة: {{count}}",
     "prerequisitesLabel": "المتطلبات السابقة",
@@ -371,7 +377,7 @@
       "fields": {"country": "البلد"}
     },
     "applications": {
-      "intro": "تابع طلباتك ومواعيد مقابلاتك في مكان واحد.", "history": "سجل الطلبات", "resultCount": "{{count}} طلب", "allStatuses": "كل الحالات", "loadError": "تعذّر تحميل طلباتك.", "emptyTitle": "لا توجد طلبات بعد", "emptyBody": "استكشف الوظائف أو جهّز سيرتك الذاتية قبل التقديم.", "unavailableJob": "الوظيفة لم تعد متاحة", "unknownStatus": "حالة غير معروفة", "unknownDate": "التاريخ غير متاح", "appliedDate": "تاريخ التقديم: {{date}}", "interviewDate": "المقابلة: {{date}}", "interviewLink": "فتح رابط المقابلة", "match": "تطابق بالذكاء الاصطناعي {{value}}%",
+      "intro": "تابع طلباتك ومواعيد مقابلاتك في مكان واحد.", "history": "سجل الطلبات", "resultCount_zero": "لا توجد طلبات", "resultCount_one": "طلب واحد", "resultCount_two": "طلبان", "resultCount_few": "{{count}} طلبات", "resultCount_many": "{{count}} طلبًا", "resultCount_other": "{{count}} طلب", "allStatuses": "كل الحالات", "loadError": "تعذّر تحميل طلباتك.", "emptyTitle": "لا توجد طلبات بعد", "emptyBody": "استكشف الوظائف أو جهّز سيرتك الذاتية قبل التقديم.", "unavailableJob": "الوظيفة لم تعد متاحة", "unknownStatus": "حالة غير معروفة", "unknownDate": "التاريخ غير متاح", "appliedDate": "تاريخ التقديم: {{date}}", "interviewDate": "المقابلة: {{date}}", "interviewLink": "فتح رابط المقابلة", "match": "تطابق بالذكاء الاصطناعي {{value}}%",
       "counters": { "total": "إجمالي الطلبات", "review": "قيد المراجعة / المقابلة", "shortlisted": "القائمة المختصرة / العروض" },
       "status": { "Applied": "تم التقديم", "Pending": "قيد الانتظار", "pending": "قيد الانتظار", "Reviewed": "تمت المراجعة", "Shortlisted": "القائمة المختصرة", "Interview Scheduled": "مقابلة مجدولة", "Offered": "عرض وظيفي", "Accepted": "مقبول", "Rejected": "مرفوض", "Interview": "مقابلة" }
     },

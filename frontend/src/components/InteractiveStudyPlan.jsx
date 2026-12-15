@@ -1,38 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Circle, LockKeyhole } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import { useToast } from '../context/ToastContext';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import Button from './Button';
+import CourseReference from './CourseReference';
 import FormField from './FormField';
 import PaginationBar from './PaginationBar';
 import { getCompletedCredits, getCourseCredits, normalizeCompletedCourseCodes } from '../utils/courseCredits';
-
-function arrangeCourses(courses) {
-  const byCode = new Map(courses.map((course) => [course.code, course]));
-  const levels = new Map();
-  function levelOf(code, visiting = new Set()) {
-    if (levels.has(code)) return levels.get(code);
-    if (visiting.has(code)) return 1;
-    const course = byCode.get(code);
-    if (!course) return 0;
-    const next = new Set(visiting);
-    next.add(code);
-    const prerequisites = (course.prerequisites || []).filter((item) => byCode.has(item));
-    const level = prerequisites.length ? 1 + Math.max(...prerequisites.map((item) => levelOf(item, next))) : 1;
-    levels.set(code, level);
-    return level;
-  }
-  const groups = {};
-  courses.forEach((course) => {
-    const level = levelOf(course.code);
-    const key = course.min_credit_hours >= 80 ? 'milestone' : level;
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(course);
-  });
-  return groups;
-}
+import { organizeStudyPlanYears, requiredElectiveCreditsByYear } from '../utils/studyPlanYears';
 
 export default function InteractiveStudyPlan() {
   const { t, i18n } = useTranslation();
@@ -97,7 +74,7 @@ export default function InteractiveStudyPlan() {
   const calculatedHours = getCompletedCredits(courses, selected);
   const hoursError = editing && catalog && calculatedHours < 9 ? t('academic.hoursBelow')
     : editing && catalog && calculatedHours > 132 ? t('academic.hoursAbove') : '';
-  const groups = useMemo(() => arrangeCourses(courses), [courses]);
+  const plan = useMemo(() => organizeStudyPlanYears(courses, major?.code), [courses, major?.code]);
   const filtered = (items) => items.filter((course) => `${course.code} ${course.name_ar} ${course.name_en}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   function changeMajor(value) {
@@ -146,15 +123,18 @@ export default function InteractiveStudyPlan() {
     }
   }
 
-  function renderCourseGroup(key, items, title) {
-    if (!items.length) return null;
-    const pageCount = Math.max(1, Math.ceil(items.length / 9));
-    const page = Math.min(groupPages[key] || 1, pageCount);
-    const visible = items.slice((page - 1) * 9, page * 9);
-    return <div key={key} className="surface-card space-y-4">
-      <h3 className="text-lg font-semibold text-[#2B362E]">{title}</h3>
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{visible.map((course) => <CourseCard key={course.code} course={course} checked={completed.includes(course.code)} locked={!completed.includes(course.code) && ((course.prerequisites || []).some((code) => !completed.includes(code)) || Number(course.min_credit_hours || 0) > Number(calculatedHours))} editing={editing} onToggle={toggleCourse} language={i18n.language} byCode={byCode} t={t} />)}</div>
-      <PaginationBar page={page} lastPage={pageCount} onChange={(next) => changeGroupPage(key, next)} label={t('academic.coursePages')} />
+  function renderAcademicYear(index) {
+    const allCourses = plan.years[index];
+    const items = filtered(allCourses);
+    const pageCount = Math.max(1, Math.ceil(items.length / 4));
+    const page = Math.min(groupPages[index] || 1, pageCount);
+    const visible = items.slice((page - 1) * 4, page * 4);
+    const completedCount = allCourses.filter((course) => completed.includes(course.code)).length;
+    const electiveOptions = allCourses.filter((course) => course.type === 'major_elective').length;
+    return <div key={index} className="surface-card space-y-4">
+      <div className="border-b border-[#E5E2D9] pb-4"><h3 className="text-lg font-semibold text-[#2B362E]">{t(`academic.years.${index + 1}`)}</h3><p className="mt-1 text-xs tabular-nums text-[#1C221E]/70">{t('academic.yearCount', { total: allCourses.length, completed: completedCount })}</p><p className="mt-1 text-xs tabular-nums text-[#1C221E]/70">{t('academic.yearCredits', { hours: plan.requiredHours[index], options: electiveOptions, electiveHours: requiredElectiveCreditsByYear[index] })}</p></div>
+      <div className="grid gap-3 xl:grid-cols-2">{visible.map((course) => <CourseCard key={course.code} course={course} checked={completed.includes(course.code)} locked={!completed.includes(course.code) && ((course.prerequisites || []).some((code) => !completed.includes(code)) || Number(course.min_credit_hours || 0) > Number(calculatedHours))} editing={editing} onToggle={toggleCourse} language={i18n.language} byCode={byCode} t={t} />)}</div>
+      {pageCount > 1 && <PaginationBar page={page} lastPage={pageCount} onChange={(next) => changeGroupPage(index, next)} label={t('academic.coursePages')} />}
     </div>;
   }
 
@@ -162,7 +142,7 @@ export default function InteractiveStudyPlan() {
   if (error) return <section className="surface-card space-y-4"><p role="alert">{t('academic.loadError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></section>;
 
   return <section className="space-y-6" aria-labelledby="study-plan-title">
-    <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="study-plan-title" className="section-title">{t('academic.title')}</h2><p className="mt-2 text-sm leading-relaxed text-[#1C221E]/75">{t('academic.intro')}</p></div>{!editing && <Button variant="secondary" onClick={() => setEditing(true)}>{t('academic.editCourses')}</Button>}</div>
+    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E2D9] pb-4"><div><h2 id="study-plan-title" className="section-title">{t('academic.title')}</h2><p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t('academic.intro')}</p></div>{!editing && <Button variant="secondary" onClick={() => setEditing(true)}>{t('academic.editCourses')}</Button>}</div>
     <div className="surface-card grid gap-4 sm:grid-cols-2">
       <FormField as="select" label={t('academic.major')} value={majorId} onChange={(event) => changeMajor(event.target.value)} disabled={!editing}>
         <option value="">{t('academic.selectMajor')}</option>
@@ -172,23 +152,21 @@ export default function InteractiveStudyPlan() {
         <option value="">{t('academic.selectPath')}</option>
         {paths.map((item) => <option key={item.id} value={item.id}>{names(item)}</option>)}
       </FormField>
-      <FormField type="number" label={t('academic.hours')} value={calculatedHours} disabled error={hoursError} />
+      <FormField type="number" label={t('academic.hours')} value={calculatedHours} disabled error={hoursError} inputClassName="tabular-nums" dir="ltr" />
       {editing && <div className="flex items-end"><Button onClick={save} loading={saving} disabled={!majorId || !pathId || !catalog}>{t('common.save')}</Button></div>}
       <p className="text-sm text-[#1C221E]/70 sm:col-span-2">{t('academic.hoursAutomatic')}</p>
     </div>
     {major && (courseError ? <div className="surface-card space-y-4"><p role="alert">{t('academic.courseError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></div>
       : catalog ? <>
         <div className="surface-card space-y-4">
-          <div className="flex flex-wrap gap-3 text-sm"><span className="rounded-full border border-[#2B362E] bg-[#2B362E]/15 px-3 py-1">{t('academic.completed')}</span><span className="rounded-full border border-[#2B362E]/40 bg-[#FAF9F5] px-3 py-1">{t('academic.unlocked')}</span><span className="rounded-full border border-[#E5E2D9] bg-[#E5E2D9]/70 px-3 py-1">{t('academic.locked')}</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-base font-semibold tabular-nums text-[#2B362E]">{t('academic.completedCount', { count: selected.length })}</p><p className="mt-1 text-sm tabular-nums text-[#1C221E]/70">{t('academic.creditHours', { count: calculatedHours })}</p></div><div className="flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-[#15803D]"><Check className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />{t('academic.completed')}</span><span className="inline-flex items-center gap-1 rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-[#8E6B4D]"><Circle className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />{t('academic.unlocked')}</span><span className="inline-flex items-center gap-1 rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-[#1C221E]/70"><LockKeyhole className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />{t('academic.locked')}</span></div></div>
+          <p className="text-xs leading-relaxed text-[#1C221E]/70">{t('academic.suggestedPlan')}</p>
           <p className="text-xs leading-relaxed text-[#1C221E]/70">{t('academic.guidance')}</p>
-          <p className="text-sm tabular-nums">{t('academic.completedCount', { count: selected.length })}</p>
           <FormField label={t('common.search')} value={search} onChange={(event) => { setSearch(event.target.value); setGroupPages({}); }} placeholder={t('academic.searchPlaceholder')} />
           {editing && <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={autoPrerequisites} onChange={(event) => setAutoPrerequisites(event.target.checked)} className="h-4 w-4 accent-[#2B362E]" />{t('academic.autoPrerequisites')}</label>}
         </div>
-        {Object.keys(groups).filter((key) => key !== 'milestone').sort((a, b) => Number(a) - Number(b)).map((key) => renderCourseGroup(key, filtered(groups[key]), t('academic.level', { level: key })))}
-        {renderCourseGroup('milestone', filtered(groups.milestone || []), t('academic.milestone'))}
-        {search && !Object.values(groups).some((items) => filtered(items).length) && <p className="surface-card text-sm">{t('academic.noSearchResults')}</p>}
-        <p className="text-xs leading-relaxed text-[#1C221E]/70" dir="auto">{t('academic.source', { source: catalog.source || '—', edition: catalog.study_plan_edition || t('academic.editionUnknown') })}</p>
+        {[0, 1, 2, 3].map(renderAcademicYear)}
+        {search && !plan.years.some((items) => filtered(items).length) && <p className="surface-card text-sm">{t('academic.noSearchResults')}</p>}
       </> : <div className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60" aria-busy="true" aria-label={t('common.loading')} />)}
   </section>;
 }
@@ -196,13 +174,20 @@ export default function InteractiveStudyPlan() {
 function CourseCard({ course, checked, locked, editing, onToggle, language, byCode, t }) {
   const Container = editing ? 'label' : 'div';
   const state = checked ? 'completed' : locked ? 'locked' : 'unlocked';
-  const background = checked
-    ? 'border-[#2B362E] bg-[#2B362E]/15'
-    : locked ? 'border-[#E5E2D9] bg-[#E5E2D9]/70' : 'border-[#2B362E]/40 bg-[#FAF9F5]';
-
+  const tone = checked ? 'border-[#BBF7D0] bg-[#F0FDF4]' : locked ? 'border-[#E5E2D9] bg-[#FAF9F5]' : 'border-[#E6D7C8] bg-[#F5EFEA]';
+  const statusTone = checked ? 'text-[#15803D]' : locked ? 'text-[#1C221E]/65' : 'text-[#8E6B4D]';
+  const StatusIcon = checked ? Check : locked ? LockKeyhole : Circle;
   const prerequisiteNames = (course.prerequisites || []).map((code) => byCode.get(code)).filter(Boolean);
-  return <Container className={`flex min-w-0 gap-2 rounded-xl border p-6 text-start text-xs leading-relaxed ${background} ${editing ? 'cursor-pointer transition-colors duration-150 hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]' : ''}`}>
-    {editing && <input type="checkbox" checked={checked} onChange={() => onToggle(course.code)} className="mt-1 h-4 w-4 shrink-0 accent-[#2B362E]" />}
-    <span className="min-w-0 space-y-1"><span className="flex items-start gap-2 font-semibold leading-relaxed text-[#2B362E]">{checked && <Check className="h-4 w-4 shrink-0 text-[#2B362E]" strokeWidth={1.75} aria-hidden="true" />}<span dir={language === 'ar' ? 'rtl' : 'ltr'} className="min-w-0 text-start">{language === 'ar' ? course.name_ar : course.name_en}</span></span><span className="block text-xs text-[#1C221E]/80" dir={language === 'ar' ? 'ltr' : 'rtl'}>{language === 'ar' ? course.name_en : course.name_ar}</span><span className="block font-medium text-[#1C221E]/80">{t(`academic.${state}`)} · {t(`academic.types.${course.type}`)}</span><span className="block tabular-nums text-[#1C221E]/80">{t('academic.creditHours', { count: getCourseCredits(course) })}</span>{prerequisiteNames.length > 0 && <span className="block text-[#1C221E]/80">{t('academic.prerequisitesLabel')}: {prerequisiteNames.map((prerequisite, index) => <span key={prerequisite.code}>{index > 0 && '، '}<bdi dir={language === 'ar' ? 'rtl' : 'ltr'}>{language === 'ar' ? prerequisite.name_ar : prerequisite.name_en}</bdi></span>)}</span>}{course.min_credit_hours >= 80 && <span className="block tabular-nums text-[#1C221E]/80">{t('academic.minHours', { hours: course.min_credit_hours })}</span>}</span>
+  return <Container className={`block min-w-0 rounded-lg border p-4 text-start transition-colors duration-150 ${tone} ${editing ? 'cursor-pointer hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]' : ''}`}>
+    <span className="flex min-w-0 items-start gap-3">
+      {editing && <input type="checkbox" checked={checked} onChange={() => onToggle(course.code)} className="mt-1 h-5 w-5 shrink-0 accent-[#15803D]" />}
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-start justify-between gap-2"><span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-relaxed text-[#2B362E]" dir={language === 'ar' ? 'rtl' : 'ltr'}>{language === 'ar' ? course.name_ar : course.name_en}</span><span className="block text-xs text-[#1C221E]/70" dir={language === 'ar' ? 'ltr' : 'rtl'}>{language === 'ar' ? course.name_en : course.name_ar}</span></span><span className={`inline-flex items-center gap-1 text-xs font-semibold ${statusTone}`}><StatusIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t(`academic.${state}`)}</span></span>
+        <span className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#1C221E]/80"><span>{t(`academic.types.${course.type}`)}</span><span className="tabular-nums">{t('academic.creditHours', { count: getCourseCredits(course) })}</span></span>
+        {prerequisiteNames.length > 0 && <span className="mt-2 block text-xs leading-relaxed text-[#1C221E]/80">{t('academic.prerequisitesLabel')}: {prerequisiteNames.map((prerequisite, index) => <span key={prerequisite.code}>{index > 0 && '، '}<bdi dir={language === 'ar' ? 'rtl' : 'ltr'}>{language === 'ar' ? prerequisite.name_ar : prerequisite.name_en}</bdi></span>)}</span>}
+        {course.min_credit_hours >= 80 && <span className="mt-1 block text-xs tabular-nums text-[#1C221E]/80">{t('academic.minHours', { hours: course.min_credit_hours })}</span>}
+      </span>
+    </span>
+    <span className="mt-2 block"><CourseReference code={course.code} /></span>
   </Container>;
 }

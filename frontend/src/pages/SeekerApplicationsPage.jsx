@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BriefcaseBusiness, CalendarDays, ClipboardList, Search, Star } from 'lucide-react';
+import { BriefcaseBusiness, CalendarDays, ClipboardList, ExternalLink, MapPin, Search, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
@@ -33,7 +33,8 @@ export default function SeekerApplicationsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError(false);
+    setLoading(true);
+    setError(false);
     api.get('/seeker/applications', {
       params: { page, status: status === 'all' ? undefined : status },
       signal: controller.signal,
@@ -45,11 +46,11 @@ export default function SeekerApplicationsPage() {
       setItems(getApiItems(payload));
       setPagination(payload.pagination);
       setSummary(payload.summary);
-    }).catch((reason) => { if (reason.code !== 'ERR_CANCELED') setError(true); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    }).catch((reason) => { if (reason.code !== 'ERR_CANCELED') setError(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [attempt, page, status]);
 
-  const visible = items;
   const date = (value) => value ? new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar-JO' : 'en-US', { dateStyle: 'medium' }).format(new Date(value)) : t('seeker.applications.unknownDate');
   const statusLabel = (value) => t(`seeker.applications.status.${value}`, { defaultValue: value || t('seeker.applications.unknownStatus') });
   const counters = [
@@ -60,13 +61,19 @@ export default function SeekerApplicationsPage() {
 
   return <section className="space-y-6">
     <header className="flex items-center gap-4 border-b border-[#E5E2D9] pb-4"><IconBadge icon={BriefcaseBusiness} compact tone="bronze" /><div><h1 className="section-title">{t('seeker.navigation.applications')}</h1><p className="mt-1 text-sm text-[#1C221E]/70">{t('seeker.applications.intro')}</p></div></header>
-    {loading ? <div className="grid gap-6 sm:grid-cols-3" role="status" aria-label={t('common.loading')}>{[0, 1, 2].map((item) => <div key={item} className="surface-card animate-pulse"><div className="h-12 w-12 rounded-2xl bg-[#E5E2D9]/60" /><div className="mt-4 h-8 w-1/3 rounded-lg bg-[#E5E2D9]/60" /></div>)}</div> : error ? <div className="surface-card text-center" role="alert"><p>{t('seeker.applications.loadError')}</p><Button className="mt-4" onClick={() => setAttempt((value) => value + 1)}>{t('seeker.retry')}</Button></div> : <>
-      <div className="grid gap-6 sm:grid-cols-3">{counters.map(({ key, value, Icon }) => <div key={key} className="surface-card"><IconBadge icon={Icon} compact tone={key === 'shortlisted' ? 'bronze' : 'olive'} /><p className="mt-3 text-2xl font-semibold text-[#2B362E] tabular-nums" dir="ltr">{value ?? 0}</p><p className="mt-1 text-sm text-[#1C221E]/70">{t(`seeker.applications.counters.${key}`)}</p></div>)}</div>
-      <div className="surface-card"><div className="flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-lg font-semibold text-[#2B362E]">{t('seeker.applications.history')}</h2><p className="mt-1 text-xs text-[#1C221E]/70">{t('seeker.applications.resultCount', { count: pagination.total })}</p></div><div><label htmlFor="application-status" className="mb-2 block text-sm font-semibold text-[#2B362E]">{t('common.status')}</label><select id="application-status" className="control-input min-w-40" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="all">{t('seeker.applications.allStatuses')}</option>{['Applied', 'Pending', 'Shortlisted', 'Interview Scheduled', 'Offered', 'Rejected'].map((value) => <option key={value} value={value}>{statusLabel(value)}</option>)}</select></div></div>
-        {visible.length ? <div className="mt-6 space-y-4">{visible.map((item) => <article key={item.id} className="rounded-xl border border-[#E5E2D9] bg-white p-6"><div className="flex flex-wrap items-start gap-4"><ProfileAvatar src={item.job?.company?.image_url || item.job?.company?.logo_url} name={item.job?.company?.name || t('jobs.companyFallback')} className="h-12 w-12 rounded-xl" /><div className="min-w-0 flex-1"><h3 className="text-base font-semibold text-[#2B362E]" dir="auto">{item.job?.title || t('seeker.applications.unavailableJob')}</h3><p className="mt-1 text-sm text-[#1C221E]/70" dir="auto">{item.job?.company?.name || t('jobs.companyFallback')}</p>{item.job?.company?.location && <p className="mt-1 text-xs text-[#1C221E]/70" dir="auto">{displayCompanyLocation(item.job.company.location, t)}</p>}</div><span className={`rounded-full border px-3 py-1 text-xs font-medium ${statusStyles[item.status] || 'border-[#E5E2D9] bg-white text-[#2B362E]'}`}>{statusLabel(item.status)}</span></div><div className="mt-4 flex flex-wrap gap-4 border-t border-[#E5E2D9] pt-4 text-xs text-[#1C221E]/70"><span>{t('seeker.applications.appliedDate', { date: date(item.applied_at) })}</span>{item.interview_date && <span>{t('seeker.applications.interviewDate', { date: date(item.interview_date) })}</span>}</div>{item.interview_link && <a className="mt-4 inline-flex text-sm font-medium text-[#2B362E] underline decoration-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" href={item.interview_link} target="_blank" rel="noopener noreferrer">{t('seeker.applications.interviewLink')}</a>}</article>)}</div> : <div className="mt-6 flex flex-col items-center gap-3 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6 text-center"><IconBadge icon={Search} large /><h3 className="text-base font-semibold text-[#2B362E]">{t('seeker.applications.emptyTitle')}</h3><p className="text-sm text-[#1C221E]/70">{t('seeker.applications.emptyBody')}</p><div className="flex flex-wrap justify-center gap-3"><Link className="button-primary" to="/seeker/trainings">{t('seeker.navigation.trainings')}</Link><Link className="button-secondary" to="/seeker/profile">{t('seeker.navigation.profile')}</Link></div></div>}
-        <div className="mt-6"><PaginationBar page={page} lastPage={pagination.last_page} onChange={setPage} /></div>
-      </div>
-    </>}
+    {loading ? <div className="space-y-4" role="status" aria-label={t('common.loading')}><div className="surface-card h-24 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-32 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-32 animate-pulse bg-[#E5E2D9]/60" /></div>
+      : error ? <div className="surface-card text-center" role="alert"><p>{t('seeker.applications.loadError')}</p><Button className="mt-4" onClick={() => setAttempt((value) => value + 1)}>{t('seeker.retry')}</Button></div>
+        : <>
+          <div className="surface-card grid gap-4 sm:grid-cols-3">{counters.map(({ key, value, Icon }) => <div key={key} className="flex items-center gap-3 border-b border-[#E5E2D9] pb-4 last:border-b-0 last:pb-0 sm:border-b-0 sm:border-s sm:pb-0 sm:ps-4 sm:first:border-s-0 sm:first:ps-0"><Icon className="h-5 w-5 shrink-0 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><div><p className="text-xl font-semibold tabular-nums text-[#2B362E]" dir="ltr">{value ?? 0}</p><p className="text-xs text-[#1C221E]/70">{t(`seeker.applications.counters.${key}`)}</p></div></div>)}</div>
+          <section className="surface-card" aria-labelledby="applications-history-title">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E2D9] pb-4"><div><h2 id="applications-history-title" className="text-lg font-semibold text-[#2B362E]">{t('seeker.applications.history')}</h2><p className="mt-1 text-sm tabular-nums text-[#1C221E]/70">{t('seeker.applications.resultCount', { count: pagination.total ?? 0 })}</p></div><div><label htmlFor="application-status" className="mb-2 block text-sm font-semibold text-[#2B362E]">{t('common.status')}</label><select id="application-status" className="control-input min-w-40" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="all">{t('seeker.applications.allStatuses')}</option>{['Applied', 'Pending', 'Shortlisted', 'Interview Scheduled', 'Offered', 'Rejected'].map((value) => <option key={value} value={value}>{statusLabel(value)}</option>)}</select></div></div>
+            {items.length ? <div className="mt-4 divide-y divide-[#E5E2D9]">{items.map((item) => <article key={item.id} className="py-4 first:pt-0 last:pb-0">
+              <div className="flex min-w-0 flex-wrap items-start gap-3"><ProfileAvatar src={item.job?.company?.image_url || item.job?.company?.logo_url} name={item.job?.company?.name || t('jobs.companyFallback')} className="h-10 w-10 shrink-0 rounded-lg" /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="min-w-0 text-sm font-semibold text-[#2B362E]" dir="auto">{item.job?.title || t('seeker.applications.unavailableJob')}</h3><span className={`rounded-full border px-3 py-1 text-xs font-medium ${statusStyles[item.status] || 'border-[#E5E2D9] bg-white text-[#2B362E]'}`}>{statusLabel(item.status)}</span></div><p className="mt-1 text-sm text-[#1C221E]/75" dir="auto">{item.job?.company?.name || t('jobs.companyFallback')}</p></div></div>
+              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#1C221E]/70">{item.job?.company?.location && <span className="inline-flex items-center gap-1" dir="auto"><MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{displayCompanyLocation(item.job.company.location, t)}</span>}<span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{t('seeker.applications.appliedDate', { date: date(item.applied_at) })}</span>{item.interview_date && <span className="inline-flex items-center gap-1"><CalendarDays className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{t('seeker.applications.interviewDate', { date: date(item.interview_date) })}</span>}</div>
+              {item.interview_link && <a className="button-secondary mt-3 inline-flex text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2" href={item.interview_link} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('seeker.applications.interviewLink')}</a>}
+            </article>)}</div> : <div className="mt-6 flex flex-col items-center gap-3 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6 text-center"><IconBadge icon={Search} large /><h3 className="text-base font-semibold text-[#2B362E]">{t('seeker.applications.emptyTitle')}</h3><p className="text-sm text-[#1C221E]/70">{t('seeker.applications.emptyBody')}</p><div className="flex flex-wrap justify-center gap-3"><Link className="button-primary" to="/seeker/trainings">{t('seeker.navigation.trainings')}</Link><Link className="button-secondary" to="/seeker/profile">{t('seeker.navigation.profile')}</Link></div></div>}
+            <div className="mt-6"><PaginationBar page={page} lastPage={pagination.last_page} onChange={setPage} /></div>
+          </section>
+        </>}
   </section>;
 }
-

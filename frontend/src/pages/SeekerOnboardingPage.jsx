@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import api from '../api/axios';
 import Button from '../components/Button';
+import CourseReference from '../components/CourseReference';
 import CroppedImageDropzone from '../components/CroppedImageDropzone';
 import FormField from '../components/FormField';
 import PaginationBar from '../components/PaginationBar';
@@ -235,8 +236,8 @@ export default function SeekerOnboardingPage() {
 
   const name = (item) => i18n.language === 'ar' ? item.name_ar : item.name_en;
   return <div className="mx-auto max-w-4xl min-w-0 space-y-6">
-    <header className="space-y-2"><h1 className="section-title">{t('seekerOnboarding.title')}</h1><p className="text-sm leading-relaxed text-[#1C221E]/75">{t('seekerOnboarding.intro')}</p><p className="text-sm font-medium tabular-nums">{t('seekerOnboarding.stepOf', { step })} · {t(`seekerOnboarding.steps.${step}`)}</p></header>
-    <ol className="grid grid-cols-4 gap-2" aria-label={t('seekerOnboarding.progress')}>{[1, 2, 3, 4].map((number) => <li key={number} aria-current={step === number ? 'step' : undefined} className={`flex h-10 items-center justify-center rounded-lg border text-xs font-semibold tabular-nums ${step === number ? 'border-[#2B362E] bg-[#2B362E] text-white' : 'border-[#E5E2D9] bg-white text-[#2B362E]'}`}>{number}</li>)}</ol>
+    <header className="space-y-2 border-b border-[#E5E2D9] pb-4"><h1 className="section-title">{t('seekerOnboarding.title')}</h1><p className="max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t('seekerOnboarding.intro')}</p><p className="text-sm font-medium tabular-nums">{t('seekerOnboarding.stepOf', { step })} · {t(`seekerOnboarding.steps.${step}`)}</p></header>
+    <ol className="grid grid-cols-4 gap-2 sm:gap-4" aria-label={t('seekerOnboarding.progress')}>{[1, 2, 3, 4].map((number) => <li key={number} aria-current={step === number ? 'step' : undefined} className={`flex min-h-16 min-w-0 flex-col items-center justify-center rounded-lg border px-2 py-2 text-center text-xs font-semibold tabular-nums sm:flex-row sm:gap-2 ${number < step ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]' : number === step ? 'border-[#2B362E] bg-[#2B362E] text-white' : 'border-[#E5E2D9] bg-white text-[#1C221E]/70'}`}><span>{number}</span><span className="w-full min-w-0 break-words leading-tight sm:w-auto">{t(`seekerOnboarding.steps.${number}`)}</span></li>)}</ol>
     <form onSubmit={step === 4 ? finish : (event) => { event.preventDefault(); nextStep(); }} noValidate className="space-y-6">
       <fieldset disabled={saving} className="surface-card space-y-6"><legend className="sr-only">{t(`seekerOnboarding.steps.${step}`)}</legend><h2 className="text-lg font-semibold text-[#2B362E]">{t(`seekerOnboarding.steps.${step}`)}</h2>
         {step === 1 && <div className="grid gap-4 sm:grid-cols-2">
@@ -250,19 +251,28 @@ export default function SeekerOnboardingPage() {
           <FormField label={t('seekerOnboarding.githubUrl')} type="url" maxLength={255} value={form.githubUrl} onChange={(event) => change('githubUrl', event.target.value)} error={errors.githubUrl} />
           <FormField label={t('seekerOnboarding.linkedinUrl')} type="url" maxLength={255} value={form.linkedinUrl} onChange={(event) => change('linkedinUrl', event.target.value)} error={errors.linkedinUrl} />
           <FormField label={t('seekerOnboarding.bio')} as="textarea" rows={4} value={form.bio} onChange={(event) => change('bio', event.target.value)} error={errors.bio} className="sm:col-span-2" inputClassName="h-auto min-h-24 py-2" />
-          <div className="space-y-4 sm:col-span-2">
-            <ProfileAvatar src={photoPreview || savedPhotoUrl} name={form.fullName} className="h-20 w-20 text-xl" />
-            <CroppedImageDropzone label={t('seeker.profile.changePhoto')} hint={t('uploads.photoHint')} accept="image/jpeg,image/png,image/webp" file={photo} onSelect={(file) => { setPhoto(file); setPhotoError(''); }} error={photoError} invalidMessage={t('seeker.profile.photoInvalid')} disabled={saving} />
-            <p className="text-xs leading-relaxed text-[#1C221E]/75">{t('seeker.profile.photoPublic')}</p>
+          <div className="flex min-w-0 flex-col gap-4 border-t border-[#E5E2D9] pt-4 sm:col-span-2 sm:flex-row sm:items-start">
+            <ProfileAvatar src={photoPreview || savedPhotoUrl} name={form.fullName} className="h-20 w-20 shrink-0 text-xl" />
+            <div className="min-w-0 flex-1 space-y-2"><CroppedImageDropzone label={t('seeker.profile.changePhoto')} hint={t('uploads.photoHint')} accept="image/jpeg,image/png,image/webp" file={photo} onSelect={(file) => { setPhoto(file); setPhotoError(''); }} error={photoError} invalidMessage={t('seeker.profile.photoInvalid')} disabled={saving} /><p className="text-xs leading-relaxed text-[#1C221E]/75">{t('seeker.profile.photoPublic')}</p></div>
           </div>
         </div>}
         {step === 2 && <FormField as="select" label={t('academic.major')} value={form.majorId} onChange={(event) => changeMajor(event.target.value)} error={errors.majorId} required><option value="">{t('academic.selectMajor')}</option>{majors.map((item) => <option key={item.id} value={item.id}>{name(item)}</option>)}</FormField>}
         {step === 3 && <FormField as="select" label={t('academic.path')} value={form.pathId} onChange={(event) => change('pathId', event.target.value)} error={errors.pathId} required><option value="">{t('academic.selectPath')}</option>{paths.map((item) => <option key={item.id} value={item.id}>{name(item)}</option>)}</FormField>}
         {step === 4 && <div className="space-y-4">
           <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('seekerOnboarding.coursesHint')}</p>
-          <FormField label={t('academic.hours')} type="number" value={completedHours} disabled error={errors.hours || (courseLoading ? '' : hoursError)} />
+          <FormField label={t('academic.hours')} type="number" value={completedHours} disabled error={errors.hours || (courseLoading ? '' : hoursError)} dir="ltr" inputClassName="tabular-nums" />
           <p className="text-sm text-[#1C221E]/70">{t('academic.hoursAutomatic')}</p>
-          {courseLoading ? <div className="h-40 animate-pulse rounded-lg bg-[#E5E2D9]/60" role="status" aria-label={t('common.loading')} /> : courseError ? <div className="space-y-3"><p role="alert" className="text-sm text-[#B91C1C]">{t('academic.courseError')}</p><Button variant="secondary" onClick={() => setCourseAttempt((value) => value + 1)}>{t('seeker.retry')}</Button></div> : <><div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{visibleCourses.map((course) => <label key={course.code} className="flex min-w-0 cursor-pointer gap-2 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6 text-start text-xs leading-relaxed transition-colors duration-150 hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]"><input type="checkbox" className="h-4 w-4 shrink-0 accent-[#2B362E]" checked={form.completed.includes(course.code)} onChange={() => toggleCourse(course.code)} /><span className="min-w-0 space-y-1"><span className="block font-semibold" dir={i18n.language === 'ar' ? 'rtl' : 'ltr'}>{name(course)}</span><span className="block text-xs text-[#1C221E]/70" dir={i18n.language === 'ar' ? 'ltr' : 'rtl'}>{i18n.language === 'ar' ? course.name_en : course.name_ar}</span><span className="block tabular-nums text-[#1C221E]/70">{t('academic.creditHours', { count: getCourseCredits(course) })}</span></span></label>)}</div><PaginationBar page={coursePage} lastPage={coursePageCount} onChange={setCoursePage} label={t('academic.coursePages')} /></>}
+          {courseLoading ? <div className="h-40 animate-pulse rounded-lg bg-[#E5E2D9]/60" role="status" aria-label={t('common.loading')} /> : courseError ? <div className="space-y-3"><p role="alert" className="text-sm text-[#B91C1C]">{t('academic.courseError')}</p><Button variant="secondary" onClick={() => setCourseAttempt((value) => value + 1)}>{t('seeker.retry')}</Button></div> : <>
+            <p className="text-sm font-medium tabular-nums text-[#2B362E]">{t('academic.completedCount', { count: form.completed.filter((code) => courses.some((course) => course.code === code)).length })}</p>
+            <div className="space-y-2">{visibleCourses.map((course) => {
+              const selected = form.completed.includes(course.code);
+              return <label key={course.code} className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border p-4 text-start transition-colors duration-150 hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E] ${selected ? 'border-[#BBF7D0] bg-[#F0FDF4]' : 'border-[#E5E2D9] bg-white'}`}>
+                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#15803D]" checked={selected} onChange={() => toggleCourse(course.code)} />
+                <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-[#2B362E]" dir={i18n.language === 'ar' ? 'rtl' : 'ltr'}>{name(course)}</span><span className="block text-xs text-[#1C221E]/70" dir={i18n.language === 'ar' ? 'ltr' : 'rtl'}>{i18n.language === 'ar' ? course.name_en : course.name_ar}</span><span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#1C221E]/75"><span>{t(`academic.types.${course.type}`)}</span><span className="tabular-nums">{t('academic.creditHours', { count: getCourseCredits(course) })}</span><CourseReference code={course.code} /></span></span>
+              </label>;
+            })}</div>
+            <PaginationBar page={coursePage} lastPage={coursePageCount} onChange={setCoursePage} label={t('academic.coursePages')} />
+          </>}
           {errors.courses && <p role="alert" className="text-sm text-[#B91C1C]">{errors.courses}</p>}
         </div>}
       </fieldset>

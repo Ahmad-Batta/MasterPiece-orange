@@ -205,15 +205,15 @@ export default function SeekerProfilePage() {
 
   return (
     <div className="space-y-6">
-      <header>
+      <header className="border-b border-[#E5E2D9] pb-4">
         <h1 className="section-title">{t('seeker.navigation.profile')}</h1>
         <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t('seeker.profile.intro')}</p>
       </header>
       <SeekerProfileView profile={profile} own onEdit={() => setEditing(true)} />
       <InteractiveStudyPlan />
-      {editing && <section id="profile-edit" className="space-y-4 scroll-mt-24" aria-label={t('profileView.editProfile')}>
+      {editing && <section id="profile-edit" className="space-y-6 scroll-mt-24" aria-label={t('profileView.editProfile')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-[#2B362E]">{t('profileView.editProfile')}</h2>
+          <h2 className="text-xl font-semibold text-[#2B362E]">{t('profileView.editProfile')}</h2>
           <Button variant="secondary" onClick={() => setEditing(false)}>{t('common.close')}</Button>
         </div>
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-3">
@@ -253,7 +253,7 @@ export default function SeekerProfilePage() {
           </fieldset>
           {formError && <p role="alert" className="text-sm text-[#B91C1C]">{t('seeker.profile.saveError')}</p>}
           {saved && <p role="status" className="flex items-center gap-2 text-sm text-[#2B362E]"><Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('seeker.profile.saved')}</p>}
-          <Button type="submit" loading={saving} disabled={!Object.keys(changes).length}>{t('common.save')}</Button>
+          <div className="flex flex-wrap gap-3 border-t border-[#E5E2D9] pt-4"><Button type="submit" loading={saving} disabled={!Object.keys(changes).length}>{t('common.save')}</Button><Button variant="secondary" onClick={() => setEditing(false)} disabled={saving}>{t('common.cancel')}</Button></div>
         </form>
       </div>
       </section>}

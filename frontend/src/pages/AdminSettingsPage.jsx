@@ -5,6 +5,7 @@ import api from '../api/axios';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
 import LanguageSwitcher from '../components/LanguageSwitcher';
+import PasswordStrength from '../components/PasswordStrength';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData } from '../utils/apiResponse';
@@ -293,6 +294,7 @@ export default function AdminSettingsPage() {
                   <h3 className="text-sm font-semibold text-[#2B362E]">{t('admin.settings.passwordTitle')}</h3>
                   <PasswordField name="current_password" label={t('admin.settings.currentPassword')} placeholder={t('admin.settings.currentPasswordPlaceholder')} value={passwordValues.current_password} onChange={updatePasswordField('current_password')} error={passwordErrors.current_password} autoComplete="current-password" disabled={savingPassword} />
                   <PasswordField name="password" label={t('admin.settings.newPassword')} placeholder={t('admin.settings.newPasswordPlaceholder')} value={passwordValues.password} onChange={updatePasswordField('password')} error={passwordErrors.password} autoComplete="new-password" disabled={savingPassword} />
+                  <PasswordStrength value={passwordValues.password} />
                   <PasswordField name="password_confirmation" label={t('admin.settings.confirmNewPassword')} placeholder={t('admin.settings.confirmNewPasswordPlaceholder')} value={passwordValues.password_confirmation} onChange={updatePasswordField('password_confirmation')} error={passwordErrors.password_confirmation} autoComplete="new-password" disabled={savingPassword} />
                   {passwordFeedback && <p className={`rounded-lg border p-3 text-sm ${passwordFeedback.kind === 'success' ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]' : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'}`} role={passwordFeedback.kind === 'error' ? 'alert' : 'status'}>{passwordFeedback.message}</p>}
                   <Button type="submit" loading={savingPassword} className="h-10 px-4 text-sm">{t('admin.settings.changePassword')}</Button>
