@@ -20,7 +20,6 @@ const studentSteps = [
 
 const metrics = ['courses', 'free', 'turnaround', 'satisfaction'];
 const stories = ['training', 'courses', 'planning'];
-const marqueeItems = ['tech', 'courses', 'freeTraining', 'studyPlan'];
 const specializations = ['ai', 'cs', 'se', 'cyber', 'data_ml', 'cis'];
 
 export default function LandingPage() {
@@ -57,7 +56,7 @@ export default function LandingPage() {
 
   function scrollToContent() {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById('landing-next')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    document.getElementById('landing-metrics')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
   }
 
   useEffect(() => {
@@ -98,20 +97,7 @@ export default function LandingPage() {
         </div>
       </div>
     </section>
-    <section id="landing-next" className="overflow-hidden border-y border-[#E5E2D9] bg-[#FAF9F5] py-4" aria-label={t('landing.marquee.label')}>
-      <div className="marquee-track flex w-max" dir="ltr">
-        {[0, 1].map((copy) => <div key={copy} className="flex w-max shrink-0 items-center gap-4 pe-4" aria-hidden={copy === 1}>
-          {marqueeItems.map((key) => <span key={key} className="shrink-0 whitespace-nowrap px-2.5 py-1.5 text-sm font-semibold text-[#2B362E]" dir="auto">
-            <span className="me-2 inline-block h-1 w-1 rounded-full bg-[#A37E5E] align-middle" aria-hidden="true" />
-            {key === 'freeTraining' && <><bdi dir="ltr" className="tabular-nums">100%</bdi>{' '}</>}
-            {t(`landing.marquee.${key}`).trim()}
-            {key === 'tech' && <>{' '}<bdi dir="ltr">CareerHub</bdi></>}
-            {key === 'studyPlan' && <>{' '}<bdi dir="ltr">IT</bdi></>}
-          </span>)}
-        </div>)}
-      </div>
-    </section>
-    <section aria-label={t('landing.metrics.label')} className="border-y border-[#E5E2D9] bg-white">
+    <section id="landing-metrics" aria-label={t('landing.metrics.label')} className="border-y border-[#E5E2D9] bg-white">
       <div className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 lg:grid-cols-4 lg:px-8">
         {metrics.map((key) => <div key={key} className="border-b border-[#E5E2D9] px-4 py-8 text-center even:border-s sm:py-10 lg:border-b-0 lg:border-s lg:first:border-s-0">
           <p className="text-3xl font-bold tabular-nums text-[#2B362E] sm:text-4xl" dir="ltr">{t(`landing.metrics.${key}.value`)}</p>

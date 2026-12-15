@@ -10,35 +10,6 @@
   color: #1C221E;
 }
 
-@keyframes careerhub-marquee {
-  to { transform: translateX(-50%); }
-}
-
-.marquee-track {
-  animation: careerhub-marquee 30s linear infinite;
-}
-
-.marquee-track:hover {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track {
-    animation: none;
-    flex-wrap: wrap;
-    width: auto;
-  }
-
-  .marquee-track > [aria-hidden='true'] {
-    display: none;
-  }
-
-  .marquee-track > div {
-    flex-wrap: wrap;
-    white-space: normal;
-  }
-}
-
 html,
 body,
 #root {
