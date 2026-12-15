@@ -5,6 +5,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
+import AuthLayout from '../components/AuthLayout';
 import { dashboardPath, useAuth } from '../context/AuthContext';
 
 export default function EmailOtpPage() {
@@ -151,12 +152,12 @@ export default function EmailOtpPage() {
 
   if (session?.user?.email_verified !== false) return <Navigate to={dashboardPath(session.role)} replace />;
 
-  return <main id="main-content" className="mx-auto w-full max-w-7xl min-w-0 px-4 py-8 sm:px-6 lg:px-8">
-    <section className="surface-card mx-auto w-full max-w-md min-w-0 space-y-6">
+  return <AuthLayout>
+    <div className="w-full min-w-0 space-y-6">
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2B362E]/10 text-[#2B362E]"><MailCheck className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" /></div>
       <div className="space-y-2"><h1 className="font-display text-2xl font-semibold text-[#2B362E]">{t('emailOtp.title')}</h1><p className="break-words text-sm leading-relaxed text-[#1C221E]/75">{t('emailOtp.intro')} <bdi dir="ltr" className="font-semibold">{session.user.email}</bdi></p><button type="button" onClick={() => { setEditingEmail((value) => !value); setNewEmail(''); setEmailError(''); }} className="text-sm font-medium text-[#2B362E] underline underline-offset-4 transition-colors hover:text-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" aria-expanded={editingEmail}>{t('emailOtp.changeEmail')}</button></div>
-      {editingEmail && <form onSubmit={changeEmail} noValidate className="space-y-4 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
-        <FormField type="email" dir="ltr" autoComplete="email" label={t('emailOtp.newEmail')} value={newEmail} onChange={(event) => { setNewEmail(event.target.value); setEmailError(''); }} error={emailError} required />
+      {editingEmail && <form onSubmit={changeEmail} noValidate className="space-y-4 border-s-2 border-[#A37E5E] ps-4">
+        <FormField inputClassName="h-12" type="email" dir="ltr" autoComplete="email" label={t('emailOtp.newEmail')} value={newEmail} onChange={(event) => { setNewEmail(event.target.value); setEmailError(''); }} error={emailError} required />
         <Button type="submit" loading={changingEmail} disabled={verifying || sending}>{t('emailOtp.saveAndSend')}</Button>
       </form>}
       <form onSubmit={verify} className="space-y-4" noValidate>
@@ -179,15 +180,15 @@ export default function EmailOtpPage() {
               onFocus={(event) => event.target.select()}
               onKeyDown={(event) => handleKeyDown(event, index)}
               onPaste={(event) => { event.preventDefault(); distributeDigits(event.clipboardData.getData('text'), index); }}
-              className={`h-10 w-full min-w-0 rounded-lg border bg-white p-0 text-center text-lg font-semibold tabular-nums text-[#1C221E] transition-colors duration-150 focus:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 ${error ? 'border-[#B91C1C]' : 'border-[#E5E2D9]'}`}
+              className={`h-12 w-full min-w-0 rounded-lg border bg-white p-0 text-center text-lg font-semibold tabular-nums text-[#1C221E] transition-colors duration-150 focus:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 ${error ? 'border-[#B91C1C]' : 'border-[#E5E2D9]'}`}
             />)}
           </div>
           {error && <p id="email-otp-error" role="alert" className="mt-2 text-sm text-[#B91C1C]">{error}</p>}
         </div>
         {notice && <p role="status" className="text-sm text-[#15803D]">{notice}</p>}
-        <Button type="submit" loading={verifying} className="w-full">{t('emailOtp.verify')}</Button>
+        <Button type="submit" loading={verifying} className="h-12 w-full">{t('emailOtp.verify')}</Button>
       </form>
       <div className="flex min-w-0 flex-wrap items-center gap-3"><Button variant="secondary" onClick={sendCode} loading={sending} disabled={cooldown > 0}>{t('emailOtp.resend')}</Button>{cooldown > 0 && <span className="text-sm tabular-nums text-[#1C221E]/70" role="status">{t('emailOtp.cooldownBefore')} <bdi dir="ltr">{cooldown}</bdi> {t('emailOtp.cooldownAfter')}</span>}</div>
-    </section>
-  </main>;
+    </div>
+  </AuthLayout>;
 }

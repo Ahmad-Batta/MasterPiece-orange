@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import Button from '../components/Button';
 import FormField from '../components/FormField';
 import GoogleAuthLink from '../components/GoogleAuthLink';
-import AuthVisualPanel from '../components/AuthVisualPanel';
+import AuthLayout from '../components/AuthLayout';
 import { dashboardPath, useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { usePlatformConfig } from '../context/PlatformConfigContext';
@@ -92,16 +92,14 @@ export default function LoginPage() {
   };
 
   return (
-    <main id="main-content" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <section className="flex items-center rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm">
-          <motion.div className="mx-auto w-full max-w-md" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-            <div className="mb-8 text-center">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#2B362E] text-white"><LockKeyhole className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></span>
-              <h1 className="auth-heading mt-6 font-display text-3xl font-semibold tracking-tight text-[#2B362E] sm:text-4xl">{t('auth.loginTitle')}</h1>
-              <p className="mx-auto mt-3 max-w-prose text-sm leading-relaxed text-[#1C221E] sm:text-base">{t('auth.loginBody')}</p>
+    <AuthLayout>
+          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+            <div className="mb-6 text-start">
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#2B362E]/10 text-[#2B362E]"><LockKeyhole className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></span>
+              <h1 className="auth-heading mt-5 font-display text-3xl font-semibold tracking-tight text-[#2B362E] sm:text-4xl">{t('auth.loginTitle')}</h1>
+              <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/75 sm:text-base">{t('auth.loginBody')}</p>
             </div>
-            <p className="mb-6 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4 text-sm leading-relaxed text-[#1C221E]">{t('auth.unifiedNote')}</p>
+            <p className="mb-5 border-s-2 border-[#A37E5E] ps-3 text-sm leading-relaxed text-[#1C221E]/75">{t('auth.unifiedNote')}</p>
             <AnimatePresence initial={false}>
               {accountSuspended && (
                 <motion.section
@@ -121,10 +119,10 @@ export default function LoginPage() {
               )}
             </AnimatePresence>
             <form className="flex flex-col space-y-3.5" onSubmit={submit} noValidate>
-              <FormField label={t('auth.email')} name="email" type="email" autoComplete="email" placeholder={t('auth.emailPlaceholder')} value={values.email} onChange={update('email')} error={errors.email} required />
-              <FormField label={t('auth.password')} name="password" type="password" autoComplete="current-password" placeholder={t('auth.passwordPlaceholder')} value={values.password} onChange={update('password')} error={errors.password} required />
+              <FormField inputClassName="h-12" dir="ltr" label={t('auth.email')} name="email" type="email" autoComplete="email" placeholder={t('auth.emailPlaceholder')} value={values.email} onChange={update('email')} error={errors.email} required />
+              <FormField inputClassName="h-12" label={t('auth.password')} name="password" type="password" autoComplete="current-password" placeholder={t('auth.passwordPlaceholder')} value={values.password} onChange={update('password')} error={errors.password} required />
               <AnimatePresence initial={false}>{message && <motion.p key="login-alert" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4 text-sm leading-relaxed text-[#1C221E]" role="alert">{message}</motion.p>}</AnimatePresence>
-              <Button type="submit" loading={submitting} className="w-full">{t('auth.loginSubmit')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></Button>
+              <Button type="submit" loading={submitting} className="h-12 w-full">{t('auth.loginSubmit')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></Button>
             </form>
             <div className="my-6 flex items-center gap-4" aria-hidden="true">
               <span className="h-px flex-1 bg-[#E5E2D9]" /><span className="text-xs font-medium tracking-wide text-[#1C221E]/70">{t('common.or')}</span><span className="h-px flex-1 bg-[#E5E2D9]" />
@@ -133,9 +131,6 @@ export default function LoginPage() {
             <p className="mt-4 text-center text-sm"><Link className="font-medium text-[#2B362E] underline decoration-[#A37E5E] underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to="/opportunities">{t('auth.browseOpportunities')}</Link></p>
             <p className="mt-6 text-center text-sm leading-relaxed text-[#1C221E]">{t('auth.noAccount')} <Link className="font-semibold text-[#2B362E] underline decoration-[#A37E5E] underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to="/register">{t('auth.registerLink')}</Link></p>
           </motion.div>
-        </section>
-        <AuthVisualPanel />
-      </div>
-    </main>
+    </AuthLayout>
   );
 }

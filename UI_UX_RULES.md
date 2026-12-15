@@ -83,3 +83,19 @@ Respect `prefers-reduced-motion`: disable or simplify non-essential movement, wh
 - **Large tinted icon containers in moderation.** Use a single focal `w-12 h-12` or `w-14 h-14 rounded-2xl` badge per onboarding choice, feature highlight, KPI card, or empty state. Use `w-6 h-6` to `w-7 h-7` Lucide icons at stroke width 1.75. Prefer bronze (`bg-[#A37E5E]/[0.12] text-[#A37E5E]`) or olive (`bg-[#2B362E]/10 text-[#2B362E]`). Restrained emerald or amber tints are reserved for semantic status badges. Keep compact action and navigation icons at their existing sizes.
 - **Custom upload controls.** Hide the native file input behind a keyboard-operable dashed dropzone. Include a large upload badge, a bilingual prompt and format/size hint, and a selected-file chip with a labelled remove button. Keep validation feedback next to the control and preserve the existing upload limits and submit behavior.
 - **Balanced cards.** Use `flex flex-col justify-between` on equal-height choice or feature cards so actions align at the bottom. Use quiet category or AI pills where they help users distinguish paths, and subtle border or `shadow-sm` hover transitions.
+
+### Visual-Only Redesign Policy
+
+External design references, including Google Stitch screenshots and generated code, are strictly visual references, not sources of content or functionality.
+
+- The existing application is the sole source of truth for content, data, features, translations, routes, and behavior.
+- Adopt only visual properties: layout, typography, spacing, colors, icons, borders, shadows, and component styling.
+- Adapt reference designs to existing content, never adapt existing content to fit reference designs.
+- Preserve all existing Arabic and English text, translation keys, functionality, and business rules.
+- Never copy reference text, mock data, statistics, testimonials, fictional features, or unsupported UI controls.
+- Never add, remove, or replace existing sections without explicit approval.
+- If a visual reference contains unsupported elements, omit them and adapt the layout accordingly.
+- When visual references conflict with existing application content or behavior, the existing application takes precedence.
+- Verify that every redesign preserves functional and content parity with the original page.
+
+Arabic RTL is the primary visual design priority, while English LTR must remain fully supported.

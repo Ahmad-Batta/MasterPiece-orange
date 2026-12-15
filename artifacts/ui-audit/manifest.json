@@ -1,0 +1,270 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "results": [
+    {
+      "role": "guest",
+      "name": "landing",
+      "url": "/",
+      "image": "guest/landing.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "guest",
+      "name": "opportunities",
+      "url": "/opportunities",
+      "image": "guest/opportunities.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "guest",
+      "name": "training-opportunities",
+      "url": "/opportunities?type=internship",
+      "image": "guest/training-opportunities.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "guest",
+      "name": "course-opportunities",
+      "url": "/opportunities?type=course",
+      "image": "guest/course-opportunities.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "guest",
+      "name": "login",
+      "url": "/login",
+      "image": "guest/login.png",
+      "title": "Welcome back to CareerHub"
+    },
+    {
+      "role": "guest",
+      "name": "register",
+      "url": "/register",
+      "image": "guest/register.png",
+      "title": "Join the HU IT guidance community"
+    },
+    {
+      "role": "guest",
+      "name": "not-found",
+      "url": "/page-that-does-not-exist",
+      "image": "guest/not-found.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "guest",
+      "name": "opportunity-detail",
+      "url": "/opportunities/14",
+      "image": "guest/opportunity-detail.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "guest",
+      "name": "provider-profile",
+      "url": "/companies/4",
+      "image": "guest/provider-profile.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "admin",
+      "name": "overview",
+      "url": "/admin/overview",
+      "image": "admin/overview.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "admin",
+      "name": "users",
+      "url": "/admin/users",
+      "image": "admin/users.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "admin",
+      "name": "training-providers",
+      "url": "/admin/training-providers",
+      "image": "admin/training-providers.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "admin",
+      "name": "course-providers",
+      "url": "/admin/course-providers",
+      "image": "admin/course-providers.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "admin",
+      "name": "opportunities",
+      "url": "/admin/jobs",
+      "image": "admin/opportunities.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "admin",
+      "name": "payments",
+      "url": "/admin/payments",
+      "image": "admin/payments.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "admin",
+      "name": "settings",
+      "url": "/admin/settings",
+      "image": "admin/settings.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "admin",
+      "name": "opportunity-detail",
+      "url": "/admin/jobs/18",
+      "image": "admin/opportunity-detail.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "seeker",
+      "name": "email-verification",
+      "url": "/verify-email",
+      "image": "seeker/email-verification.png",
+      "title": "Welcome back to CareerHub"
+    },
+    {
+      "role": "provider",
+      "name": "email-verification",
+      "url": "/verify-email",
+      "image": "provider/email-verification.png",
+      "title": "Welcome back to CareerHub"
+    },
+    {
+      "role": "admin",
+      "name": "seeker-detail",
+      "url": "/admin/seekers/4",
+      "image": "admin/seeker-detail.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "admin",
+      "name": "provider-detail",
+      "url": "/admin/companies/5",
+      "image": "admin/provider-detail.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "seeker",
+      "name": "dashboard",
+      "url": "/seeker/dashboard",
+      "image": "seeker/dashboard.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "seeker",
+      "name": "onboarding",
+      "url": "/seeker/onboarding",
+      "image": "seeker/onboarding.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "seeker",
+      "name": "profile",
+      "url": "/seeker/profile",
+      "image": "seeker/profile.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "seeker",
+      "name": "courses",
+      "url": "/seeker/courses",
+      "image": "seeker/courses.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "seeker",
+      "name": "trainings",
+      "url": "/seeker/trainings",
+      "image": "seeker/trainings.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "seeker",
+      "name": "course-offerings",
+      "url": "/seeker/course-offerings",
+      "image": "seeker/course-offerings.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "seeker",
+      "name": "applications",
+      "url": "/seeker/applications",
+      "image": "seeker/applications.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "seeker",
+      "name": "settings",
+      "url": "/seeker/settings",
+      "image": "seeker/settings.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "seeker",
+      "name": "training-detail",
+      "url": "/seeker/opportunities/18",
+      "image": "seeker/training-detail.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "seeker",
+      "name": "course-detail",
+      "url": "/seeker/opportunities/14",
+      "image": "seeker/course-detail.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "provider",
+      "name": "dashboard",
+      "url": "/company/dashboard",
+      "image": "provider/dashboard.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "provider",
+      "name": "onboarding",
+      "url": "/company/onboarding",
+      "image": "provider/onboarding.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "provider",
+      "name": "profile",
+      "url": "/company/profile",
+      "image": "provider/profile.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "provider",
+      "name": "opportunities",
+      "url": "/company/jobs",
+      "image": "provider/opportunities.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "provider",
+      "name": "applicants",
+      "url": "/company/applicants",
+      "image": "provider/applicants.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    },
+    {
+      "role": "provider",
+      "name": "settings",
+      "url": "/company/settings",
+      "image": "provider/settings.png",
+      "title": "CareerHub — HU IT study plans and opportunities"
+    }
+  ],
+  "blockers": [
+    "provider/applicant-detail: dedicated test providers have no applications; existing applications belong to other accounts"
+  ]
+}
