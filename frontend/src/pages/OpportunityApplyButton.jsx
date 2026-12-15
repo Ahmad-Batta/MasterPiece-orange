@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import Button from '../components/Button';
 
-export default function OpportunityApplyButton({ opportunityId, isUniversityRequirement = false, completedCredits = null }) {
+export default function OpportunityApplyButton({ opportunityId, isUniversityRequirement = false, completedCredits = null, fullWidth = false }) {
   const { t } = useTranslation();
   const { role } = useAuth();
   const { notify } = useToast();
@@ -43,7 +44,7 @@ export default function OpportunityApplyButton({ opportunityId, isUniversityRequ
     }
   }
 
-  return <div className="space-y-2"><button type="button" onClick={apply} disabled={loading || applied || creditsLocked} className="inline-flex h-10 items-center justify-center rounded-lg bg-[#2B362E] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+  return <div className={`${fullWidth ? 'w-full' : ''} space-y-2`}><Button className={fullWidth ? 'w-full' : ''} onClick={apply} loading={loading} disabled={applied || creditsLocked}>
     {loading ? t('opportunities.applying') : applied ? t('opportunities.appliedButton') : t('opportunities.apply')}
-  </button>{creditsLocked && <p className="text-sm text-[#8E6B4D]">{t('opportunities.creditRequirement')}</p>}</div>;
+  </Button>{creditsLocked && <p className="text-sm text-[#8E6B4D]">{t('opportunities.creditRequirement')}</p>}</div>;
 }

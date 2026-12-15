@@ -12,32 +12,34 @@ import { useAdminPreferences } from '../utils/adminPreferences';
 import { openBilling } from '../utils/seekerProfile';
 
 const adminNavigation = [
-  { to: '/admin/overview', key: 'overview', Icon: LayoutDashboard, end: true },
-  { to: '/admin/users', key: 'users', Icon: Users },
-  { to: '/admin/training-providers', key: 'trainingProviders', Icon: Building2 },
-  { to: '/admin/course-providers', key: 'courseProviders', Icon: BookOpen },
-  { to: '/admin/jobs', key: 'jobs', Icon: BriefcaseBusiness },
-  { to: '/admin/settings', key: 'settings', Icon: Settings2 },
-  { to: '/admin/payments', key: 'payments', Icon: CreditCard },
+  { to: '/admin/overview', key: 'overview', Icon: LayoutDashboard, end: true, group: 'workspace' },
+  { to: '/admin/users', key: 'users', Icon: Users, group: 'workspace' },
+  { to: '/admin/training-providers', key: 'trainingProviders', Icon: Building2, group: 'opportunities' },
+  { to: '/admin/course-providers', key: 'courseProviders', Icon: BookOpen, group: 'opportunities' },
+  { to: '/admin/jobs', key: 'jobs', Icon: BriefcaseBusiness, group: 'opportunities' },
+  { to: '/admin/settings', key: 'settings', Icon: Settings2, group: 'account' },
+  { to: '/admin/payments', key: 'payments', Icon: CreditCard, group: 'account' },
 ];
 
 const seekerNavigation = [
-  { to: '/seeker/dashboard', key: 'overview', Icon: LayoutDashboard, end: true },
-  { to: '/seeker/profile', key: 'profile', Icon: UserRound },
-  { to: '/seeker/courses', key: 'courses', Icon: BookOpen },
-  { to: '/seeker/trainings', key: 'trainings', Icon: Search },
-  { to: '/seeker/course-offerings', key: 'courseOfferings', Icon: BookOpen },
-  { to: '/seeker/applications', key: 'applications', Icon: BriefcaseBusiness },
-  { to: '/seeker/settings', key: 'settings', Icon: Settings2 },
+  { to: '/seeker/dashboard', key: 'overview', Icon: LayoutDashboard, end: true, group: 'workspace' },
+  { to: '/seeker/profile', key: 'profile', Icon: UserRound, group: 'workspace' },
+  { to: '/seeker/courses', key: 'courses', Icon: BookOpen, group: 'workspace' },
+  { to: '/seeker/trainings', key: 'trainings', Icon: Search, group: 'opportunities' },
+  { to: '/seeker/course-offerings', key: 'courseOfferings', Icon: BookOpen, group: 'opportunities' },
+  { to: '/seeker/applications', key: 'applications', Icon: BriefcaseBusiness, group: 'opportunities' },
+  { to: '/seeker/settings', key: 'settings', Icon: Settings2, group: 'account' },
 ];
 
 const companyNavigation = [
-  { to: '/company/dashboard', key: 'overview', Icon: LayoutDashboard, end: true },
-  { to: '/company/profile', key: 'profile', Icon: Building2 },
-  { to: '/company/jobs', key: 'jobs', Icon: BriefcaseBusiness },
-  { to: '/company/applicants', key: 'applicants', Icon: Users },
-  { to: '/company/settings', key: 'settings', Icon: Settings2 },
+  { to: '/company/dashboard', key: 'overview', Icon: LayoutDashboard, end: true, group: 'workspace' },
+  { to: '/company/profile', key: 'profile', Icon: Building2, group: 'workspace' },
+  { to: '/company/jobs', key: 'jobs', Icon: BriefcaseBusiness, group: 'opportunities' },
+  { to: '/company/applicants', key: 'applicants', Icon: Users, group: 'opportunities' },
+  { to: '/company/settings', key: 'settings', Icon: Settings2, group: 'account' },
 ];
+
+const navigationGroups = ['workspace', 'opportunities', 'account'];
 
 export default function DashboardLayout() {
   const { t } = useTranslation();
@@ -60,6 +62,7 @@ export default function DashboardLayout() {
   const [profileError, setProfileError] = useState(false);
   const displayName = profile?.name || profile?.company_name || user?.name || user?.username || user?.email || '';
   const imageUrl = profile?.image_url || profile?.logo_url || user?.image_url;
+  const navigation = isSeeker ? seekerNavigation : isCompany ? companyNavigation : adminNavigation;
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
@@ -191,29 +194,29 @@ export default function DashboardLayout() {
   return (
     <div className="min-h-screen bg-[#FAF9F5] lg:flex">
       {mobileSidebarOpen && <button type="button" className="fixed inset-0 z-40 bg-[#161D19]/50 lg:hidden" onClick={closeMobileSidebar} aria-label={t('common.closeNavigation')} />}
-      <aside id="dashboard-sidebar" ref={sidebarRef} inert={!sidebarVisible} role={mobileSidebarOpen ? 'dialog' : undefined} aria-modal={mobileSidebarOpen ? 'true' : undefined} className={`fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-[#E5E2D9] bg-white transition-transform duration-200 lg:z-30 ${sidebarPosition}`} aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
-        <div className="flex items-center gap-3 px-4 py-3 lg:px-6 lg:py-6">
-          {isSeeker || isCompany
-            ? <ProfileAvatar src={imageUrl} name={displayName} className="h-9 w-9 text-xs" />
-            : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2B362E] text-xs font-semibold text-white" aria-hidden="true">CH</span>}
+      <aside id="dashboard-sidebar" ref={sidebarRef} inert={!sidebarVisible} role={mobileSidebarOpen ? 'dialog' : undefined} aria-modal={mobileSidebarOpen ? 'true' : undefined} className={`fixed inset-y-0 start-0 z-50 flex w-60 flex-col border-e border-[#E5E2D9] bg-white transition-transform duration-200 lg:z-30 ${sidebarPosition}`} aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
+        <div className="flex min-h-16 items-center gap-3 border-b border-[#E5E2D9] px-4">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2B362E] text-xs font-semibold text-white" aria-hidden="true">CH</span>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[#2B362E]">{t('nav.brand')}</p>
-            <p className="mt-0.5 text-[10px] font-medium tracking-wide text-[#A37E5E]">{t(isSeeker ? 'seeker.workspace' : isCompany ? 'companyOverview.workspace' : 'admin.shell.label')}</p>
+            <p className="text-xs text-[#1C221E]/65">{t(isSeeker ? 'seeker.workspace' : isCompany ? 'companyOverview.workspace' : 'admin.shell.label')}</p>
           </div>
           {!isSeeker && !isCompany && <ShieldCheck className="ms-auto h-4 w-4 shrink-0 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />}
           <button type="button" className="ms-auto inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#2B362E] hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] lg:hidden" onClick={closeMobileSidebar} aria-label={t('common.closeNavigation')}><X className="h-5 w-5" aria-hidden="true" /></button>
         </div>
 
-        <nav className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-4" aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
-          {(isSeeker ? seekerNavigation : isCompany ? companyNavigation : adminNavigation).map(({ to, key, Icon, end }) => (
+        <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-4" aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
+          {navigationGroups.map((group) => <div key={group} className="mb-6 space-y-1">
+            <p className="px-3 pb-1 text-xs font-semibold text-[#1C221E]/60">{t(`dashboardGroups.${group}`)}</p>
+            {navigation.filter((item) => item.group === group).map(({ to, key, Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               onClick={() => setMobileSidebarOpen(false)}
-              className={({ isActive }) => `inline-flex min-h-10 w-full shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 ${isActive ? 'bg-[#2B362E] text-white' : 'text-[#1C221E] hover:bg-[#FAF9F5]'}`}
+              className={({ isActive }) => `inline-flex min-h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 ${isActive ? 'bg-[#2B362E] text-white' : 'text-[#1C221E] hover:bg-[#FAF9F5] hover:text-[#2B362E]'}`}
             >
-              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               {t(isCompany ? `companyOverview.navigation.${key}` : `${isSeeker ? 'seeker' : 'admin'}.navigation.${key}`)}
               {!isCompany && (key === 'trainingProviders' || key === 'courseProviders') && preferences.showPendingVerificationBadge && pendingVerifications[key] > 0 && (
                 <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#8E6B4D]" dir="ltr" aria-label={t('admin.navigation.pendingVerifications', { count: pendingVerifications[key] })}>
@@ -221,24 +224,27 @@ export default function DashboardLayout() {
                 </span>
               )}
             </NavLink>
-          ))}
-          {isSeeker || isCompany ? <button type="button" className="button-secondary mt-auto w-full shrink-0" onClick={() => { setMobileSidebarOpen(false); openBilling(); }}>
-            <CreditCard className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('billing.title')}
-          </button> : <div className="mt-auto border-t border-[#E5E2DC] pt-4">
+          ))}</div>)}
+          {!isSeeker && !isCompany && <div className="mt-auto border-t border-[#E5E2DC] pt-4">
             <p className="px-3 text-[10px] leading-relaxed text-[#1C221E]/60">{t('admin.shell.sidebarNote')}</p>
           </div>}
         </nav>
+        {(isSeeker || isCompany) && <div className="border-t border-[#E5E2D9] p-3">
+          <button type="button" className="button-secondary w-full justify-start" onClick={() => { setMobileSidebarOpen(false); openBilling(); }}>
+            <CreditCard className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('billing.title')}
+          </button>
+        </div>}
       </aside>
 
-      <div className={`min-w-0 flex-1 ${isDesktop && desktopSidebarOpen ? 'lg:ms-64' : ''}`}>
+      <div className={`min-w-0 flex-1 ${isDesktop && desktopSidebarOpen ? 'lg:ms-60' : ''}`}>
         <header className="sticky top-0 z-20 border-b border-[#E5E2DC] bg-white/95 backdrop-blur">
           <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
               <button ref={menuButtonRef} type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E5E2D9] bg-white text-[#2B362E] hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={toggleSidebar} aria-label={sidebarButtonLabel} aria-expanded={sidebarVisible} aria-controls="dashboard-sidebar"><Menu className="h-5 w-5" aria-hidden="true" /></button>
-              {(isSeeker || isCompany) && !sidebarVisible && <ProfileAvatar src={imageUrl} name={displayName} className="h-8 w-8 text-xs" />}
+              {(isSeeker || isCompany) && <ProfileAvatar src={imageUrl} name={displayName} className="h-8 w-8 text-xs" />}
               <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#2B362E]" dir="auto">{displayName}</p>
-              <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#E5E2DC] bg-[#FAF9F5] px-2 py-0.5 text-[10px] font-medium text-[#2B362E]">
+              <p className="truncate text-sm font-semibold text-[#2B362E]" dir="auto">{displayName}</p>
+              <span className="inline-flex items-center gap-1 text-xs text-[#1C221E]/65">
                 {isSeeker ? t('profileView.seekerRole') : isCompany ? t('admin.usersCompanies.roles.company') : <><ShieldCheck className="h-3 w-3 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />{t('admin.shell.roleBadge')}</>}
               </span>
               </div>

@@ -1,4 +1,11 @@
 {
+  "dashboardGroups": { "workspace": "Workspace", "opportunities": "Opportunities", "account": "Account" },
+  "workspaceOverview": { "subtitle": "Keep your profile current and explore training and courses from providers in Jordan.", "aiRemainingLabel": "AI uses remaining" },
+  "opportunityResults": {
+    "all_zero": "No opportunities", "all_one": "{{formattedCount}} opportunity", "all_other": "{{formattedCount}} opportunities",
+    "training_zero": "No training opportunities", "training_one": "{{formattedCount}} training opportunity", "training_other": "{{formattedCount}} training opportunities",
+    "course_zero": "No courses", "course_one": "{{formattedCount}} course", "course_other": "{{formattedCount}} courses"
+  },
   "seekerOnboarding": {
     "title": "Set up your study plan",
     "intro": "Add your details in four steps to get guidance for your HU IT major.",

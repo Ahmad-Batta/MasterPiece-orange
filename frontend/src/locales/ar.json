@@ -1,4 +1,11 @@
 {
+  "dashboardGroups": { "workspace": "مساحة العمل", "opportunities": "الفرص", "account": "الحساب" },
+  "workspaceOverview": { "subtitle": "حدّث ملفك واستكشف التدريب والدورات من جهات مقدمة في الأردن.", "aiRemainingLabel": "استخدامات الذكاء الاصطناعي المتبقية" },
+  "opportunityResults": {
+    "all_zero": "لا توجد فرص", "all_one": "فرصة واحدة", "all_two": "فرصتان", "all_few": "{{formattedCount}} فرص", "all_many": "{{formattedCount}} فرصة", "all_other": "{{formattedCount}} فرصة",
+    "training_zero": "لا توجد فرص تدريب", "training_one": "فرصة تدريب واحدة", "training_two": "فرصتا تدريب", "training_few": "{{formattedCount}} فرص تدريب", "training_many": "{{formattedCount}} فرصة تدريب", "training_other": "{{formattedCount}} فرصة تدريب",
+    "course_zero": "لا توجد دورات", "course_one": "دورة واحدة", "course_two": "دورتان", "course_few": "{{formattedCount}} دورات", "course_many": "{{formattedCount}} دورة", "course_other": "{{formattedCount}} دورة"
+  },
   "seekerOnboarding": {
     "title": "أكمل خطتك الدراسية",
     "intro": "أضف بياناتك في أربع خطوات لتحصل على إرشاد يناسب تخصصك في كلية تكنولوجيا المعلومات بالجامعة الهاشمية.",

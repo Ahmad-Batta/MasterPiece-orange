@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { getApiData } from '../utils/apiResponse';
 import Button from './Button';
 
-export default function CourseCheckoutButton({ courseId, amount, currency }) {
+export default function CourseCheckoutButton({ courseId, amount, currency, fullWidth = false }) {
   const { t } = useTranslation();
   const { role } = useAuth();
   const location = useLocation();
@@ -77,12 +77,12 @@ export default function CourseCheckoutButton({ courseId, amount, currency }) {
     }
   }
 
-  return <div className="space-y-3">
+  return <div className={`${fullWidth ? 'w-full' : ''} space-y-3`}>
     {message && <p role={error ? 'alert' : 'status'} className={`text-sm leading-relaxed ${error ? 'text-[#B91C1C]' : 'text-[#2B362E]'}`}>{message}</p>}
     {currency !== 'JOD' ? <p className="text-sm text-[#B91C1C]" role="alert">{t('courseCheckout.jodOnly')}</p>
-      : status === 'paid' ? <Link to="/seeker/applications" className="button-secondary">{t('courseCheckout.viewEnrollment')}</Link>
-        : <Button onClick={checkout} loading={busy} disabled={loading}>
-          {t('courseCheckout.pay')} <bdi dir="ltr" className="tabular-nums">{Number(amount).toFixed(2)} JOD</bdi>
+      : status === 'paid' ? <Link to="/seeker/applications" className={`button-secondary ${fullWidth ? 'w-full' : ''}`}>{t('courseCheckout.viewEnrollment')}</Link>
+        : <Button className={fullWidth ? 'w-full' : ''} onClick={checkout} loading={busy} disabled={loading}>
+          {loading ? t('common.loading') : <>{t('courseCheckout.pay')} <bdi dir="ltr" className="tabular-nums">{Number(amount).toFixed(2)} JOD</bdi></>}
         </Button>}
   </div>;
 }

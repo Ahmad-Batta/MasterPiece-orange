@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { ArrowUpRight, Clock3, Coins, MapPin, MonitorPlay } from 'lucide-react';
 import ProfileAvatar from './ProfileAvatar';
+import StatusPill from './StatusPill';
 import { displayCompanyLocation } from '../utils/profileOptions';
 import { opportunitySpecialization } from '../utils/opportunitySpecialization';
 
@@ -9,7 +11,7 @@ function courseField(details, label) {
   return line ? line.slice(label.length + 2).split(' / ')[0].trim() : '';
 }
 
-export default function OpportunityCardInfo({ item }) {
+export default function OpportunityCardInfo({ item, compact = false, showAction = true }) {
   const { t } = useTranslation();
   const isCourse = item.provider_type === 'course_provider';
   const company = item.company;
@@ -25,6 +27,32 @@ export default function OpportunityCardInfo({ item }) {
   const number = duration !== '' && duration != null ? Number(duration) : null;
   const showDuration = number != null && Number.isFinite(number) && number > 0;
   const modality = delivery ? t(`provider.deliveryModes.${delivery}`, { defaultValue: '' }) : '';
+
+  if (compact) return <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 text-sm">
+    <div className="flex min-w-0 items-start gap-3">
+      <ProfileAvatar src={company?.image_url} name={company?.name || item.title} className="h-10 w-10 rounded-lg text-xs" />
+      <div className="min-w-0 flex-1">
+        {company?.name && <p className="break-words text-xs font-medium text-[#1C221E]/70" dir="auto">{company.name}</p>}
+        <h3 className="mt-1 break-words text-base font-semibold leading-snug text-[#2B362E]" dir="auto">{item.title}</h3>
+      </div>
+      {company?.verification_status === 'verified' && <StatusPill tone="success">{t('jobs.verified')}</StatusPill>}
+    </div>
+    {(item.is_featured || item.provider_type || item.is_university_requirement) && <div className="flex flex-wrap gap-2">
+      {item.is_featured && <StatusPill tone="warning">{t('opportunities.featured')}</StatusPill>}
+      {item.provider_type && <StatusPill>{t(isCourse ? 'provider.course' : 'provider.internship')}</StatusPill>}
+      {item.is_university_requirement && <StatusPill tone="warning">{t('opportunities.universityBadge')}</StatusPill>}
+    </div>}
+    {specialization && <p className="min-w-0 break-words text-xs text-[#1C221E]/75">{t('companyInfo.specialization')}: <span dir="auto">{specialization}</span></p>}
+    {(location || modality || showDuration) && <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-[#1C221E]/75">
+      {location && <span className="inline-flex min-w-0 items-center gap-1.5"><MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span>{t('opportunities.location')}: <span dir="auto">{location}</span></span></span>}
+      {showDuration && <span className="inline-flex min-w-0 items-center gap-1.5"><Clock3 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span>{t('opportunities.duration')}: <bdi dir="ltr">{new Intl.NumberFormat('en-US').format(number)}</bdi> {t(isCourse ? 'opportunities.hoursUnit' : 'provider.weeksUnit')}</span></span>}
+      {modality && <span className="inline-flex min-w-0 items-center gap-1.5"><MonitorPlay className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span>{t('opportunities.courseDelivery')}: {modality}</span></span>}
+    </div>}
+    {(showFee || showAction) && <div className="mt-auto space-y-3">
+      {showFee && <span className="inline-flex items-center gap-1.5 font-semibold text-[#2B362E]"><Coins className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{t('opportunities.price')}: {fee === 0 ? t('provider.free') : <bdi dir="ltr">{new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(fee)} {currency}</bdi>}</span>}
+      {showAction && <span className="inline-flex w-full items-center gap-1 border-t border-[#E5E2D9] pt-3 font-medium text-[#2B362E] group-hover:text-[#A37E5E]">{t('opportunities.viewDetails')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></span>}
+    </div>}
+  </div>;
 
   return <div className="space-y-5 text-sm">
     <header className="space-y-3">
