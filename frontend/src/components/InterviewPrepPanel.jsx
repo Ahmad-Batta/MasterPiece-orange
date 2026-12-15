@@ -103,18 +103,18 @@ export default function InterviewPrepPanel({ opportunityId, role, onClose }) {
 
   const question = questions[current];
 
-  return <ModalShell onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B362E]/70 px-4 py-8" >
-    <section role="dialog" aria-modal="true" aria-labelledby="interview-prep-title" className="max-h-full w-full max-w-2xl overflow-y-auto rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+  return <ModalShell onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B362E]/70 p-4" >
+    <section role="dialog" aria-modal="true" aria-labelledby="interview-prep-title" className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#E5E2D9] bg-white p-4 shadow-sm sm:p-6" dir={language === 'ar' ? 'rtl' : 'ltr'}>
       <div className="flex items-start justify-between gap-4">
         <div><h2 id="interview-prep-title" className="text-xl font-semibold text-[#2B362E]">{t('interviewPrep.title')}</h2><p className="mt-2 text-sm text-[#1C221E]/75">{t('interviewPrep.intro')}</p></div>
         <button type="button" onClick={onClose} aria-label={t('common.close')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]"><X className="h-4 w-4" strokeWidth={1.75} /></button>
       </div>
 
-      {role === 'seeker' && !loading && access && <div className="mt-6 space-y-4">
-        <p className="text-sm text-[#1C221E]/75" role="status">
+      {role === 'seeker' && !loading && access && <div className="mt-4 space-y-3">
+        <p className="rounded-lg border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-2 text-sm text-[#2B362E]" role="status">
           {access.access_active ? t('interviewPrep.passActive') : access.free_uses_remaining > 0 ? t('interviewPrep.freeRemaining') : t('interviewPrep.freeUsed')}
         </p>
-        {!access.access_active && access.free_uses_remaining === 0 && <div className="rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
+        {!access.access_active && access.free_uses_remaining === 0 && <div className="rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-4">
           <h3 className="font-semibold text-[#2B362E]">{t('interviewPrep.passTitle')}</h3>
             <p className="mt-2 text-xl font-semibold tabular-nums text-[#2B362E]"><bdi dir="ltr">5.00 JOD</bdi> {t('interviewPrep.passPeriod')} <bdi dir="ltr">30</bdi> {t('interviewPrep.days')}</p>
           <p className="mt-2 text-sm leading-relaxed text-[#1C221E]/75">{t('interviewPrep.passDetails')}</p>

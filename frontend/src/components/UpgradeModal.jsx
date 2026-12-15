@@ -211,7 +211,7 @@ function BillingPanel({ request, onClose }) {
     <ModalShell className="fixed inset-0 z-[80] flex items-center justify-center bg-[#1C221E]/45 p-4"
       onClose={onClose} canClose={!busy}>
       <section role="dialog" aria-modal="true" aria-labelledby="billing-title"
-        className="surface-card mx-auto max-h-[90dvh] w-full min-w-0 max-w-2xl space-y-6 overflow-auto">
+        className="surface-card mx-auto max-h-[90dvh] w-full min-w-0 max-w-2xl space-y-5 overflow-auto">
         <header className="flex items-start justify-between gap-4">
           <div>
             <h2 id="billing-title" className="section-title">{t('billing.title')}</h2>
@@ -246,11 +246,11 @@ function BillingPanel({ request, onClose }) {
             {role !== 'company' && (plansLoading && !visiblePlans.length ? <div className="h-32 animate-pulse rounded-xl bg-[#E5E2D9]/60" aria-busy="true" aria-label={t('common.loading')} />
               : !visiblePlans.length && <p className="text-sm">{t(plansError ? 'billing.plansError' : 'billing.noPlans')}</p>)}
             {visiblePlans.map((plan) => (
-              <article key={plan.id} className="min-w-0 rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6">
-                <div className="flex min-w-0 flex-col items-center gap-4 text-center">
-                  <div>
+              <article key={plan.id} className="min-w-0 rounded-xl border border-[#E6D7C8] bg-[#F5EFEA] p-4 sm:p-5">
+                <div className="flex min-w-0 flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                  <div className="min-w-0">
                     <h3 className="flex items-center gap-2 font-semibold text-[#2B362E]"><Sparkles className="h-4 w-4 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><span dir="auto">{plan.slug === 'student-interview-30-day' ? t('interviewPrep.passTitle') : plan.name}</span></h3>
-                    <p className="mt-2 text-xl font-semibold tabular-nums text-[#2B362E]"><bdi dir="ltr">{money(plan.price, plan.currency)}</bdi> {t('billing.durationPrefix')} <bdi dir="ltr">{plan.duration_days}</bdi> {t('billing.durationDays')}</p>
+                    <p className="mt-2 text-lg font-semibold tabular-nums text-[#2B362E]"><bdi dir="ltr">{money(plan.price, plan.currency)}</bdi> {t('billing.durationPrefix')} <bdi dir="ltr">{plan.duration_days}</bdi> {t('billing.durationDays')}</p>
                   </div>
                   <Button onClick={() => checkout(plan)} loading={busy === plan.id} disabled={Boolean(busy)}>
                     <CreditCard className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('billing.checkout')}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Circle, LockKeyhole } from 'lucide-react';
+import { Check, Circle, LockKeyhole, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import { useToast } from '../context/ToastContext';
@@ -159,10 +159,9 @@ export default function InteractiveStudyPlan() {
     {major && (courseError ? <div className="surface-card space-y-4"><p role="alert">{t('academic.courseError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></div>
       : catalog ? <>
         <div className="surface-card space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-base font-semibold tabular-nums text-[#2B362E]">{t('academic.completedCount', { count: selected.length })}</p><p className="mt-1 text-sm tabular-nums text-[#1C221E]/70">{t('academic.creditHours', { count: calculatedHours })}</p></div><div className="flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-[#15803D]"><Check className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />{t('academic.completed')}</span><span className="inline-flex items-center gap-1 rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-[#8E6B4D]"><Circle className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />{t('academic.unlocked')}</span><span className="inline-flex items-center gap-1 rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-[#1C221E]/70"><LockKeyhole className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />{t('academic.locked')}</span></div></div>
-          <p className="text-xs leading-relaxed text-[#1C221E]/70">{t('academic.suggestedPlan')}</p>
-          <p className="text-xs leading-relaxed text-[#1C221E]/70">{t('academic.guidance')}</p>
-          <FormField label={t('common.search')} value={search} onChange={(event) => { setSearch(event.target.value); setGroupPages({}); }} placeholder={t('academic.searchPlaceholder')} />
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E2D9] pb-4"><div className="flex flex-wrap gap-6"><p className="text-base font-semibold tabular-nums text-[#2B362E]">{t('academic.completedCount', { count: selected.length })}</p><p className="text-base font-semibold tabular-nums text-[#2B362E]">{t('academic.creditHours', { count: calculatedHours })}</p></div><div className="flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-[#15803D]"><Check className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />{t('academic.completed')}</span><span className="inline-flex items-center gap-1 rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-[#8E6B4D]"><Circle className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />{t('academic.unlocked')}</span><span className="inline-flex items-center gap-1 rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-[#1C221E]/70"><LockKeyhole className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />{t('academic.locked')}</span></div></div>
+          <div className="border-s-2 border-[#A37E5E] ps-3 text-xs leading-relaxed text-[#1C221E]/70"><p>{t('academic.suggestedPlan')}</p><p className="mt-1">{t('academic.guidance')}</p></div>
+          <div><label htmlFor="study-plan-search" className="mb-2 block text-sm font-medium text-[#2B362E]">{t('common.search')}</label><div className="relative"><Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-[#1C221E]/60" aria-hidden="true" /><input id="study-plan-search" type="search" value={search} onChange={(event) => { setSearch(event.target.value); setGroupPages({}); }} placeholder={t('academic.searchPlaceholder')} dir={i18n.language === 'ar' ? 'rtl' : 'ltr'} className="h-10 w-full rounded-lg border border-[#E5E2D9] bg-white ps-10 pe-4 text-start text-sm text-[#1C221E] placeholder:text-[#1C221E]/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" /></div></div>
           {editing && <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={autoPrerequisites} onChange={(event) => setAutoPrerequisites(event.target.checked)} className="h-4 w-4 accent-[#2B362E]" />{t('academic.autoPrerequisites')}</label>}
         </div>
         {[0, 1, 2, 3].map(renderAcademicYear)}
@@ -178,16 +177,25 @@ function CourseCard({ course, checked, locked, editing, onToggle, language, byCo
   const statusTone = checked ? 'text-[#15803D]' : locked ? 'text-[#1C221E]/65' : 'text-[#8E6B4D]';
   const StatusIcon = checked ? Check : locked ? LockKeyhole : Circle;
   const prerequisiteNames = (course.prerequisites || []).map((code) => byCode.get(code)).filter(Boolean);
-  return <Container className={`block min-w-0 rounded-lg border p-4 text-start transition-colors duration-150 ${tone} ${editing ? 'cursor-pointer hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]' : ''}`}>
-    <span className="flex min-w-0 items-start gap-3">
+  const titleAlignment = language === 'ar' ? 'text-right' : 'text-left';
+  return <Container className={`block min-w-0 rounded-lg border p-4 transition-colors duration-150 ${tone} ${editing ? 'cursor-pointer hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]' : ''}`}>
+    <div className="flex min-w-0 items-start gap-3">
       {editing && <input type="checkbox" checked={checked} onChange={() => onToggle(course.code)} className="mt-1 h-5 w-5 shrink-0 accent-[#15803D]" />}
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-start justify-between gap-2"><span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-relaxed text-[#2B362E]" dir={language === 'ar' ? 'rtl' : 'ltr'}>{language === 'ar' ? course.name_ar : course.name_en}</span><span className="block text-xs text-[#1C221E]/70" dir={language === 'ar' ? 'ltr' : 'rtl'}>{language === 'ar' ? course.name_en : course.name_ar}</span></span><span className={`inline-flex items-center gap-1 text-xs font-semibold ${statusTone}`}><StatusIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t(`academic.${state}`)}</span></span>
-        <span className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#1C221E]/80"><span>{t(`academic.types.${course.type}`)}</span><span className="tabular-nums">{t('academic.creditHours', { count: getCourseCredits(course) })}</span></span>
-        {prerequisiteNames.length > 0 && <span className="mt-2 block text-xs leading-relaxed text-[#1C221E]/80">{t('academic.prerequisitesLabel')}: {prerequisiteNames.map((prerequisite, index) => <span key={prerequisite.code}>{index > 0 && '، '}<bdi dir={language === 'ar' ? 'rtl' : 'ltr'}>{language === 'ar' ? prerequisite.name_ar : prerequisite.name_en}</bdi></span>)}</span>}
-        {course.min_credit_hours >= 80 && <span className="mt-1 block text-xs tabular-nums text-[#1C221E]/80">{t('academic.minHours', { hours: course.min_credit_hours })}</span>}
-      </span>
-    </span>
-    <span className="mt-2 block"><CourseReference code={course.code} /></span>
+      <div className="min-w-0 flex-1 space-y-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className={`flex min-w-0 flex-1 flex-col items-stretch gap-1 ${titleAlignment}`}>
+            <span className="block break-words text-base font-semibold leading-snug text-[#2B362E]" dir={language === 'ar' ? 'rtl' : 'ltr'}>{language === 'ar' ? course.name_ar : course.name_en}</span>
+            <span className="block break-words text-xs leading-relaxed text-[#1C221E]/65" dir={language === 'ar' ? 'ltr' : 'rtl'}>{language === 'ar' ? course.name_en : course.name_ar}</span>
+          </div>
+          <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold ${statusTone}`}><StatusIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t(`academic.${state}`)}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#1C221E]/80"><span>{t(`academic.types.${course.type}`)}</span><span className="tabular-nums">{t('academic.creditHours', { count: getCourseCredits(course) })}</span></div>
+        <div className="space-y-1 border-t border-[#2B362E]/10 pt-3 text-xs leading-relaxed text-[#1C221E]/75">
+          {prerequisiteNames.length > 0 && <p>{t('academic.prerequisitesLabel')}: {prerequisiteNames.map((prerequisite, index) => <span key={prerequisite.code}>{index > 0 && '، '}<bdi dir={language === 'ar' ? 'rtl' : 'ltr'}>{language === 'ar' ? prerequisite.name_ar : prerequisite.name_en}</bdi></span>)}</p>}
+          {course.min_credit_hours >= 80 && <p className="tabular-nums">{t('academic.minHours', { hours: course.min_credit_hours })}</p>}
+          <CourseReference code={course.code} />
+        </div>
+      </div>
+    </div>
   </Container>;
 }
