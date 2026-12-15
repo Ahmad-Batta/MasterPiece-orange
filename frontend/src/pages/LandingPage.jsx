@@ -4,8 +4,12 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import api from '../api/axios';
+import Button from '../components/Button';
 import Footer from '../components/Footer';
+import OpportunityCardInfo from '../components/OpportunityCardInfo';
 import { dashboardPath, useAuth } from '../context/AuthContext';
+import { getApiData, getApiItems } from '../utils/apiResponse';
 import studentsTechWorkshop from '../assets/students-tech-workshop-wide.jpg';
 import studentsTechWorkshopMobile from '../assets/students-tech-workshop-mobile.jpg';
 
@@ -28,6 +32,78 @@ const specializations = [
   { key: 'data_ml', Icon: BarChart3 },
   { key: 'cis', Icon: Network },
 ];
+
+function LandingOpportunities({ providerType }) {
+  const { t } = useTranslation();
+  const isCourse = providerType === 'course_provider';
+  const Icon = isCourse ? BookOpen : BriefcaseBusiness;
+  const titleKey = isCourse ? 'opportunities.coursesTitle' : 'opportunities.trainingsTitle';
+  const bodyKey = isCourse ? 'opportunities.coursesIntro' : 'opportunities.trainingsIntro';
+  const viewAllKey = isCourse ? 'seeker.overview.viewAllCourses' : 'seeker.overview.viewAllInternships';
+  const listingPath = isCourse ? '/opportunities?type=course' : '/opportunities?type=internship';
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(false);
+    api.get('/opportunities', { signal: controller.signal, params: { provider_type: providerType, per_page: 3 } })
+      .then((response) => {
+        if (!controller.signal.aborted) setItems(getApiItems(getApiData(response)));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [providerType, attempt]);
+
+  let content;
+  if (loading) {
+    content = <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label={t('common.loading')}>
+      {[0, 1, 2].map((index) => <div key={index} className="surface-card state-skeleton h-52" />)}
+    </div>;
+  } else if (error) {
+    content = <div className="surface-card mt-8 flex flex-col items-start gap-4" role="alert">
+      <p>{t('opportunities.loadError')}</p>
+      <Button onClick={() => setAttempt((value) => value + 1)}>{t('jobs.retry')}</Button>
+    </div>;
+  } else if (items.length === 0) {
+    content = <div className="empty-state mt-8">
+      <Icon className="h-6 w-6 shrink-0 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />
+      <p>{t('opportunities.emptyTitle')}</p>
+    </div>;
+  } else {
+    content = <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+      {items.map((item) => <article key={item.id} className="surface-card flex min-w-0 flex-col gap-4">
+        <OpportunityCardInfo item={item} compact showAction={false} />
+        {item.description && <p className="line-clamp-3 text-sm leading-[1.75] text-[#1C221E]/75" dir="auto">{item.description}</p>}
+        <Link className="button-secondary mt-auto self-start" to={`/opportunities/${item.id}`} state={{ opportunity: item }}>
+          {t('opportunities.viewDetails')}
+          <ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
+        </Link>
+      </article>)}
+    </div>;
+  }
+
+  return <section className={`py-12 sm:py-16 ${isCourse ? 'bg-[#FAF9F5]' : 'bg-white'}`} aria-labelledby={`landing-${providerType}-title`}>
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-prose">
+          <h2 id={`landing-${providerType}-title`} className="section-title font-display">{t(titleKey)}</h2>
+          <p className="mt-2 text-sm leading-[1.75] text-[#1C221E]/75 sm:text-base">{t(bodyKey)}</p>
+        </div>
+        <Link className="button-secondary" to={listingPath}>{t(viewAllKey)}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></Link>
+      </div>
+      {content}
+    </div>
+  </section>;
+}
 
 export default function LandingPage() {
   const { t, i18n } = useTranslation();
@@ -161,6 +237,8 @@ export default function LandingPage() {
         </div>
       </div>
     </section>
+    <LandingOpportunities providerType="internship_provider" />
+    <LandingOpportunities providerType="course_provider" />
     <section id="companies" className="bg-[#2B362E] py-12 text-[#FAF9F5] sm:py-16">
       <div className="gsap-reveal mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-4 sm:px-6 lg:flex-row lg:items-end lg:gap-12 lg:px-8">
         <div className="max-w-prose border-s-2 border-[#A37E5E] ps-6 text-start">
