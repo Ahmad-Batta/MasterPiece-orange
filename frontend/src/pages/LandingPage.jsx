@@ -161,7 +161,7 @@ export default function LandingPage() {
     <section className="photo-hero relative min-h-[calc(100svh-4rem)] overflow-hidden bg-[#2B362E] text-[#FAF9F5]">
       <picture className="pointer-events-none absolute inset-0 block h-full w-full">
         <source media="(max-width: 639px)" srcSet={studentsTechWorkshopMobile} />
-        <img ref={photoRef} className="photo-hero__image h-full w-full object-cover object-center" src={studentsTechWorkshop} alt="" aria-hidden="true" fetchPriority="high" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
+        <img ref={photoRef} className="photo-hero__image h-full w-full object-cover object-center" src={studentsTechWorkshop} alt="" aria-hidden="true" fetchpriority="high" onError={(event) => { event.currentTarget.style.display = 'none'; }} />
       </picture>
       {!videoFailed && <video ref={videoRef} className="pointer-events-none absolute inset-0 h-full w-full object-cover" autoPlay muted loop playsInline preload="metadata" poster={studentsTechWorkshop} aria-hidden="true" onPlay={() => setVideoPlaying(true)} onPause={() => setVideoPlaying(false)} onError={() => setVideoFailed(true)}><source src="/videos/hero-bg.mp4" type="video/mp4" /></video>}
       <div className="hero-video-overlay pointer-events-none absolute inset-0" style={{ background: `linear-gradient(${i18n.language === 'ar' ? '270deg' : '90deg'}, rgba(22, 29, 25, 0.88) 0%, rgba(43, 54, 46, 0.62) 55%, rgba(22, 29, 25, 0.28) 100%)`, backdropFilter: 'blur(1.3px)' }} aria-hidden="true" />

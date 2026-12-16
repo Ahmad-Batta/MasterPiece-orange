@@ -324,6 +324,7 @@
         "first_name": "First name",
         "last_name": "Last name",
         "headline": "Professional headline",
+        "major": "University major",
         "category_id": "Academic category",
         "city": "City or location",
         "phone": "Phone number",

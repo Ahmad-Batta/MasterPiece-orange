@@ -60,4 +60,11 @@ class OpportunityController extends Controller
 
         return ApiResponse::success((new PublicCompanyResource($company))->resolve());
     }
+
+    public function show(int $id, OpportunityService $opportunities): JsonResponse
+    {
+        $post = $opportunities->matching(null, null, null)->findOrFail($id);
+
+        return ApiResponse::success((new JobPostResource($post))->resolve());
+    }
 }

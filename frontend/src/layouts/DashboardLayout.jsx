@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, BriefcaseBusiness, Building2, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound, Users, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -262,7 +262,9 @@ export default function DashboardLayout() {
         </header>
 
         <main id="main-content" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8" aria-live="polite">
-          <Outlet context={{ profile, setProfile, profileLoading, profileError, reloadProfile }} />
+          <Suspense fallback={<div className="grid gap-6" role="status" aria-label={t('common.loading')}><div className="h-10 w-1/3 rounded-lg bg-[#E5E2D9]/60" /><div className="surface-card h-64 animate-pulse bg-[#E5E2D9]/60" /></div>}>
+            <Outlet context={{ profile, setProfile, profileLoading, profileError, reloadProfile }} />
+          </Suspense>
         </main>
       </div>
     </div>

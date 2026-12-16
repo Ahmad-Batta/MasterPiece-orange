@@ -26,6 +26,7 @@ Route::get('/majors', [AcademicCatalogController::class, 'majors']);
 Route::get('/career-paths', [AcademicCatalogController::class, 'careerPaths']);
 Route::get('/majors/{code}/courses', [AcademicCatalogController::class, 'courses']);
 Route::get('/opportunities', [OpportunityController::class, 'index']);
+Route::get('/opportunities/{id}', [OpportunityController::class, 'show'])->whereNumber('id');
 Route::get('/companies/{id}', [OpportunityController::class, 'company'])->whereNumber('id');
 Route::get('/plans', [PaymentController::class, 'plans'])->name('api.plans.index');
 Route::get('/categories', [JobController::class, 'categories']);

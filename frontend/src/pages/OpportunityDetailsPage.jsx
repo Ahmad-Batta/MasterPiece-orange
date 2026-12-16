@@ -66,6 +66,9 @@ export default function OpportunityDetailsPage() {
   if (location.pathname.startsWith('/seeker/')) {
     backPath = opportunity?.provider_type === 'course_provider' ? '/seeker/course-offerings' : '/seeker/trainings';
   }
+  if (location.state?.from?.startsWith('/opportunities') || location.state?.from?.startsWith('/seeker/')) {
+    backPath = location.state.from;
+  }
 
   useEffect(() => {
     if (role !== 'seeker') return undefined;
@@ -96,19 +99,8 @@ export default function OpportunityDetailsPage() {
 
     async function loadOpportunity() {
       try {
-        let page = 1;
-        let lastPage = 1;
-        while (page <= lastPage && !controller.signal.aborted) {
-          const response = await api.get('/opportunities', { signal: controller.signal, params: { page } });
-          const data = getApiData(response);
-          const found = getApiItems(data).find((item) => item.id === Number(id));
-          if (found) {
-            setOpportunity(found);
-            break;
-          }
-          lastPage = data.pagination?.last_page || 1;
-          page += 1;
-        }
+        const response = await api.get(`/opportunities/${encodeURIComponent(id)}`, { signal: controller.signal });
+        if (!controller.signal.aborted) setOpportunity(getApiData(response));
       } catch {
         if (!controller.signal.aborted) setError(true);
       } finally {
@@ -152,7 +144,7 @@ export default function OpportunityDetailsPage() {
               <div className="flex items-center gap-4">
                 <ProfileAvatar src={opportunity.company?.image_url} name={opportunity.company?.name || opportunity.company_name || opportunity.title} className="h-10 w-10 rounded-lg border border-[#E5E2D9] text-xs" />
                 {companyId
-                  ? <Link to={providerPath} state={{ from: location.pathname }} className="font-medium text-[#2B362E] underline underline-offset-4 transition-colors duration-150 hover:text-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" dir="auto">{opportunity.company?.name || opportunity.company_name}</Link>
+                  ? <Link to={providerPath} state={{ from: location.pathname, listingFrom: backPath }} className="font-medium text-[#2B362E] underline underline-offset-4 transition-colors duration-150 hover:text-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" dir="auto">{opportunity.company?.name || opportunity.company_name}</Link>
                   : <p className="font-medium" dir="auto">{opportunity.company?.name}</p>}
                 {opportunity.company?.verification_status === 'verified' && <StatusPill tone="success">{t('jobs.verified')}</StatusPill>}
               </div>

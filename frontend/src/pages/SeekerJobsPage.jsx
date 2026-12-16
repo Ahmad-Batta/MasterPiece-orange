@@ -168,7 +168,7 @@ export default function SeekerJobsPage({ providerType = '' }) {
                 <OpportunityCardInfo item={item} compact showAction={false} />
                 {item.description && <p className="line-clamp-3 text-sm leading-relaxed text-[#1C221E]/75" dir="auto">{item.description}</p>}
                 <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-[#E5E2D9] pt-4">
-                  <Link to={`${detailsBase}/${item.id}`} state={{ opportunity: item }} className="button-secondary">{t('opportunities.viewDetails')}</Link>
+                  <Link to={`${detailsBase}/${item.id}`} state={{ opportunity: item, from: location.pathname + location.search }} className="button-secondary">{t('opportunities.viewDetails')}</Link>
                   {!(item.provider_type === 'course_provider' && Number(item.course_fee_amount) > 0) && <OpportunityApplyButton opportunityId={item.id} isUniversityRequirement={item.is_university_requirement} completedCredits={completedCredits} />}
                 </div>
               </article>;

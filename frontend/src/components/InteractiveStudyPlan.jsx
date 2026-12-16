@@ -138,7 +138,15 @@ export default function InteractiveStudyPlan() {
     </div>;
   }
 
-  if (loading) return <section className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60" aria-busy="true" aria-label={t('common.loading')} />;
+  if (loading) {
+    return <section className="space-y-6" aria-labelledby="study-plan-title">
+      <header className="border-b border-[#E5E2D9] pb-4">
+        <h2 id="study-plan-title" className="section-title">{t('academic.title')}</h2>
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/75">{t('academic.intro')}</p>
+      </header>
+      <div className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60" aria-busy="true" aria-label={t('common.loading')} />
+    </section>;
+  }
   if (error) return <section className="surface-card space-y-4"><p role="alert">{t('academic.loadError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></section>;
 
   return <section className="space-y-6" aria-labelledby="study-plan-title">
@@ -177,7 +185,7 @@ function CourseCard({ course, checked, locked, editing, onToggle, language, byCo
   const statusTone = checked ? 'text-[#15803D]' : locked ? 'text-[#1C221E]/65' : 'text-[#8E6B4D]';
   const StatusIcon = checked ? Check : locked ? LockKeyhole : Circle;
   const prerequisiteNames = (course.prerequisites || []).map((code) => byCode.get(code)).filter(Boolean);
-  const titleAlignment = language === 'ar' ? 'text-right' : 'text-left';
+  const titleAlignment = 'text-start';
   return <Container className={`block min-w-0 rounded-lg border p-4 transition-colors duration-150 ${tone} ${editing ? 'cursor-pointer hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]' : ''}`}>
     <div className="flex min-w-0 items-start gap-3">
       {editing && <input type="checkbox" checked={checked} onChange={() => onToggle(course.code)} className="mt-1 h-5 w-5 shrink-0 accent-[#15803D]" />}

@@ -39,6 +39,38 @@ class PhaseTwoAcademicApiTest extends TestCase
         $this->getJson('/api/majors/UNKNOWN/courses')->assertNotFound();
     }
 
+    public function test_opportunity_details_follow_public_listing_visibility(): void
+    {
+        $company = $this->company('verified');
+        $company->update(['provider_type' => 'internship_provider', 'is_active' => true]);
+        $post = JobPost::create([
+            'company_id' => $company->company_id,
+            'title' => 'Practical Training',
+            'content' => 'Learn with the team',
+            'post_type' => 'internship',
+            'status' => 'active',
+        ]);
+
+        $listing = $this->getJson('/api/opportunities')->assertOk();
+        $details = $this->getJson('/api/opportunities/'.$post->post_id)->assertOk();
+        $this->assertSame($listing->json('data.items.0'), $details->json('data'));
+        $this->assertArrayNotHasKey('email', $details->json('data.company'));
+
+        Sanctum::actingAs($this->student(), ['role:seeker']);
+        $this->getJson('/api/opportunities/'.$post->post_id)->assertOk();
+        $this->getJson('/api/opportunities/999999')->assertNotFound();
+
+        $post->update(['status' => 'closed']);
+        $this->getJson('/api/opportunities/'.$post->post_id)->assertNotFound();
+        $post->update(['status' => 'active', 'post_type' => 'course']);
+        $this->getJson('/api/opportunities/'.$post->post_id)->assertNotFound();
+        $post->update(['post_type' => 'internship']);
+        $company->update(['verification_status' => 'unverified']);
+        $this->getJson('/api/opportunities/'.$post->post_id)->assertNotFound();
+        $company->update(['verification_status' => 'verified', 'is_active' => false]);
+        $this->getJson('/api/opportunities/'.$post->post_id)->assertNotFound();
+    }
+
     public function test_academic_profile_validates_major_courses_and_recommends_without_cv(): void
     {
         $student = $this->student();

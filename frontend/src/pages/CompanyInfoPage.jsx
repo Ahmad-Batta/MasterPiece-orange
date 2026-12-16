@@ -81,7 +81,7 @@ export default function CompanyInfoPage() {
   const highlights = (company?.highlights || []).map((value) => displayCompanyHighlight(value, t));
 
   return <div id={inDashboard ? undefined : 'main-content'} className={`${inDashboard ? '' : 'mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8'} space-y-8`}>
-    <Link to={returnTo} className="button-secondary">{t(returnTo.includes('/opportunities/') ? 'companyInfo.backToOpportunity' : 'companyInfo.backToOpportunities')}</Link>
+    <Link to={returnTo} state={{ from: location.state?.listingFrom }} className="button-secondary">{t(returnTo.includes('/opportunities/') ? 'companyInfo.backToOpportunity' : 'companyInfo.backToOpportunities')}</Link>
     {loading ? <div className="surface-card state-skeleton h-64" role="status" aria-label={t('common.loading')} />
       : error ? <div className="surface-card space-y-4"><p role="alert">{t('companyInfo.loadError')}</p><Button onClick={() => setAttempt((value) => value + 1)}>{t('seeker.retry')}</Button></div>
         : !company ? <div className="surface-card text-center"><BriefcaseBusiness className="mx-auto h-8 w-8 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><p className="mt-4">{t('companyInfo.notFound')}</p></div>
