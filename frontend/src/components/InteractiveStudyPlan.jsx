@@ -185,7 +185,8 @@ function CourseCard({ course, checked, locked, editing, onToggle, language, byCo
   const statusTone = checked ? 'text-[#15803D]' : locked ? 'text-[#1C221E]/65' : 'text-[#8E6B4D]';
   const StatusIcon = checked ? Check : locked ? LockKeyhole : Circle;
   const prerequisiteNames = (course.prerequisites || []).map((code) => byCode.get(code)).filter(Boolean);
-  const titleAlignment = 'text-start';
+  // Both title lines share one physical edge even though their text directions differ.
+  const titleAlignment = language === 'ar' ? 'text-right' : 'text-left';
   return <Container className={`block min-w-0 rounded-lg border p-4 transition-colors duration-150 ${tone} ${editing ? 'cursor-pointer hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]' : ''}`}>
     <div className="flex min-w-0 items-start gap-3">
       {editing && <input type="checkbox" checked={checked} onChange={() => onToggle(course.code)} className="mt-1 h-5 w-5 shrink-0 accent-[#15803D]" />}

@@ -1,5 +1,5 @@
 {
-  "dashboardGroups": { "workspace": "مساحة العمل", "opportunities": "الفرص", "account": "الحساب" },
+  "dashboardGroups": { "workspace": "مساحة العمل", "management": "الإدارة", "opportunities": "الفرص", "account": "الحساب" },
   "workspaceOverview": { "subtitle": "حدّث ملفك واستكشف التدريب والدورات من جهات مقدمة في الأردن.", "aiRemainingLabel": "استخدامات الذكاء الاصطناعي المتبقية" },
   "opportunityResults": {
     "all_zero": "لا توجد فرص", "all_one": "فرصة واحدة", "all_two": "فرصتان", "all_few": "{{formattedCount}} فرص", "all_many": "{{formattedCount}} فرصة", "all_other": "{{formattedCount}} فرصة",

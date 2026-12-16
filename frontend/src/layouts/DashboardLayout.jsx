@@ -34,8 +34,8 @@ const seekerNavigation = [
 const companyNavigation = [
   { to: '/company/dashboard', key: 'overview', Icon: LayoutDashboard, end: true, group: 'workspace' },
   { to: '/company/profile', key: 'profile', Icon: Building2, group: 'workspace' },
-  { to: '/company/jobs', key: 'jobs', Icon: BriefcaseBusiness, group: 'opportunities' },
-  { to: '/company/applicants', key: 'applicants', Icon: Users, group: 'opportunities' },
+  { to: '/company/jobs', key: 'jobs', Icon: BriefcaseBusiness, group: 'management' },
+  { to: '/company/applicants', key: 'applicants', Icon: Users, group: 'management' },
   { to: '/company/settings', key: 'settings', Icon: Settings2, group: 'account' },
 ];
 
@@ -63,6 +63,7 @@ export default function DashboardLayout() {
   const displayName = profile?.name || profile?.company_name || user?.name || user?.username || user?.email || '';
   const imageUrl = profile?.image_url || profile?.logo_url || user?.image_url;
   const navigation = isSeeker ? seekerNavigation : isCompany ? companyNavigation : adminNavigation;
+  const groups = isCompany ? ['workspace', 'management', 'account'] : navigationGroups;
 
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1024px)');
@@ -196,7 +197,7 @@ export default function DashboardLayout() {
       {mobileSidebarOpen && <button type="button" className="fixed inset-0 z-40 bg-[#161D19]/50 lg:hidden" onClick={closeMobileSidebar} aria-label={t('common.closeNavigation')} />}
       <aside id="dashboard-sidebar" ref={sidebarRef} inert={!sidebarVisible} role={mobileSidebarOpen ? 'dialog' : undefined} aria-modal={mobileSidebarOpen ? 'true' : undefined} className={`fixed inset-y-0 start-0 z-50 flex w-60 flex-col border-e border-[#E5E2D9] bg-white transition-transform duration-200 lg:z-30 ${sidebarPosition}`} aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
         <div className="flex min-h-16 items-center gap-3 border-b border-[#E5E2D9] px-4">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2B362E] text-xs font-semibold text-white" aria-hidden="true">CH</span>
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${isCompany ? 'bg-[#F5EFEA] text-[#2B362E]' : 'bg-[#2B362E] text-white'}`} aria-hidden="true">CH</span>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[#2B362E]">{t('nav.brand')}</p>
             <p className="text-xs text-[#1C221E]/65">{t(isSeeker ? 'seeker.workspace' : isCompany ? 'companyOverview.workspace' : 'admin.shell.label')}</p>
@@ -205,9 +206,9 @@ export default function DashboardLayout() {
           <button type="button" className="ms-auto inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#2B362E] hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] lg:hidden" onClick={closeMobileSidebar} aria-label={t('common.closeNavigation')}><X className="h-5 w-5" aria-hidden="true" /></button>
         </div>
 
-        <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-4" aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
-          {navigationGroups.map((group) => <div key={group} className="mb-6 space-y-1">
-            <p className="px-3 pb-1 text-xs font-semibold text-[#1C221E]/60">{t(`dashboardGroups.${group}`)}</p>
+        <nav className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-3 ${isCompany ? 'py-3' : 'py-4'}`} aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
+          {groups.map((group) => <div key={group} className={isCompany ? 'mb-3 space-y-1 border-b border-[#E5E2D9] pb-3 last:border-0' : 'mb-6 space-y-1'}>
+            <p className={`px-3 pb-1 text-xs font-semibold text-[#1C221E]/60 ${isCompany ? 'text-[10px] uppercase tracking-wide' : ''}`}>{t(`dashboardGroups.${group}`)}</p>
             {navigation.filter((item) => item.group === group).map(({ to, key, Icon, end }) => (
             <NavLink
               key={to}
@@ -238,7 +239,7 @@ export default function DashboardLayout() {
 
       <div className={`min-w-0 flex-1 ${isDesktop && desktopSidebarOpen ? 'lg:ms-60' : ''}`}>
         <header className="sticky top-0 z-20 border-b border-[#E5E2DC] bg-white/95 backdrop-blur">
-          <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
+          <div className={`mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 ${isCompany ? 'min-h-14 py-1' : 'min-h-16 py-2'}`}>
             <div className="flex min-w-0 items-center gap-2">
               <button ref={menuButtonRef} type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E5E2D9] bg-white text-[#2B362E] hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={toggleSidebar} aria-label={sidebarButtonLabel} aria-expanded={sidebarVisible} aria-controls="dashboard-sidebar"><Menu className="h-5 w-5" aria-hidden="true" /></button>
               {(isSeeker || isCompany) && <ProfileAvatar src={imageUrl} name={displayName} className="h-8 w-8 text-xs" />}
