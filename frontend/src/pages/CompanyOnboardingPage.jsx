@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, GraduationCap, MapPin, ShieldCheck, Building2 } from 'lucide-react';
+import { ArrowRight, Check, Circle, BookOpen, GraduationCap, MapPin, ShieldCheck, Building2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import Button from '../components/Button';
-import CroppedImageDropzone from '../components/CroppedImageDropzone';
+import CompanyLogoField from '../components/CompanyLogoField';
+import CompanyProviderChoices from '../components/CompanyProviderChoices';
+import CompanyVerificationStatus from '../components/CompanyVerificationStatus';
 import FileDropzone from '../components/FileDropzone';
 import FormField from '../components/FormField';
-import ProfileAvatar from '../components/ProfileAvatar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData } from '../utils/apiResponse';
@@ -54,7 +55,7 @@ function isUrl(value) {
 }
 
 export default function CompanyOnboardingPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, updateCurrentUser, updateProfileImage } = useAuth();
@@ -64,23 +65,12 @@ export default function CompanyOnboardingPage() {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [logo, setLogo] = useState(null);
-  const [logoPreview, setLogoPreview] = useState('');
   const [document, setDocument] = useState(null);
-  const [step, setStep] = useState(() => Math.min(5, Math.max(1, Number(searchParams.get('step')) || 1)));
+  const [step, setStep] = useState(() => Math.min(5, Math.max(1, Math.trunc(Number(searchParams.get('step'))) || 1)));
 
   useEffect(() => {
     if (profile && !form) setForm(startingForm(profile));
   }, [profile, form]);
-
-  useEffect(() => {
-    if (!logo) {
-      setLogoPreview('');
-      return undefined;
-    }
-    const url = URL.createObjectURL(logo);
-    setLogoPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [logo]);
 
   function change(name, value) {
     setForm((current) => ({ ...current, [name]: value }));
@@ -250,79 +240,161 @@ export default function CompanyOnboardingPage() {
     {profileError ? <><p>{t('companyOnboarding.loadError')}</p><Button onClick={reloadProfile}>{t('seeker.retry')}</Button></> : <div className="h-48 animate-pulse rounded-lg bg-[#E5E2D9]/60" aria-label={t('common.loading')} aria-busy={profileLoading} />}
   </section>;
 
-  const field = (name, props = {}) => <FormField label={t(`companyOnboarding.fields.${name}`)} value={form[name]}
-    onChange={(event) => change(name, event.target.value)} error={errors[name]} {...props} />;
+  function field(name, props = {}) {
+    const alignEnd = props.dir === 'ltr' && i18n.dir() === 'rtl';
+    return (
+      <FormField label={t(`companyOnboarding.fields.${name}`)} value={form[name]}
+        onChange={(event) => change(name, event.target.value)} error={errors[name]}
+        dir={i18n.dir()} {...props}
+        inputClassName={`${alignEnd ? 'text-end' : 'text-start'} ${props.inputClassName || ''}`} />
+    );
+  }
+
   const choice = (name, options) => field(name, { as: 'select', required: true, children: <>
     <option value="">{t('companyOnboarding.selectOption')}</option>
     {options.map((option) => <option key={option} value={option}>{t(`companyOnboarding.options.${name}.${option}`)}</option>)}
   </> });
+  function courseChoice(name, options, group) {
+    const saved = form[name];
+    return field(name, {
+      as: 'select',
+      children: <>
+        <option value="">{t('companyOnboarding.selectOption')}</option>
+        {saved && !options.includes(saved) && <option value={saved}>{saved}</option>}
+        {options.map((value) => <option key={value} value={value}>{displayCourseValue(value, group, t)}</option>)}
+      </>,
+    });
+  }
+
   const course = form.provider_type === 'course_provider';
   const selectedDomains = form.domains.split(',').map((item) => item.trim()).filter(Boolean);
   const icons = [Building2, BookOpen, MapPin, GraduationCap, ShieldCheck];
   const Icon = icons[step - 1];
 
-  return <section className="space-y-8">
-    <header className="flex flex-wrap items-center gap-4">
-      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2B362E]/10 text-[#2B362E]"><Icon className="h-7 w-7" strokeWidth={1.75} aria-hidden="true" /></span>
-      <div><p className="text-xs font-medium text-[#A37E5E]">{t('companyOnboarding.stepOf', { step })}</p><h1 className="section-title">{t('companyOnboarding.title')}</h1><p className="mt-1 text-sm text-[#1C221E]/70">{t(`companyOnboarding.steps.${step}`)}</p></div>
+  return <section className="mx-auto min-w-0 max-w-5xl space-y-6">
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <h1 className="section-title">{t('companyOnboarding.title')}</h1>
+      <p className="text-sm font-semibold tabular-nums text-[#2B362E]">{t('companyOnboarding.stepOf', { step })}</p>
     </header>
-    <ol className="grid grid-cols-5 gap-2 sm:gap-4" aria-label={t('companyOnboarding.progress')}>
-      {[1, 2, 3, 4, 5].map((number) => <li key={number} aria-current={step === number ? 'step' : undefined}
-        className={`flex min-h-10 items-center justify-center rounded-lg border px-2 text-xs font-semibold tabular-nums ${step === number ? 'border-[#2B362E] bg-[#2B362E] text-white' : 'border-[#E5E2D9] bg-white text-[#2B362E]'}`}>
-        <span dir="ltr">{number}</span><span className="ms-2 hidden sm:inline">{t(`companyOnboarding.steps.${number}`)}</span>
-      </li>)}
+    <ol className="flex items-start" aria-label={t('companyOnboarding.progress')}>
+      {[1, 2, 3, 4, 5].map((number) => {
+        const current = step === number;
+        const completed = number < step;
+        const label = t(`companyOnboarding.steps.${number}`);
+        return (
+          <li key={number} aria-current={current ? 'step' : undefined}
+            className="relative flex min-w-0 flex-1 flex-col items-center text-center sm:gap-2">
+            {number < icons.length && <span aria-hidden="true"
+              className={`absolute start-1/2 top-5 h-px w-full ${completed ? 'bg-[#2B362E]' : 'bg-[#E5E2D9]'}`} />}
+            <span className={`relative flex h-10 w-10 items-center justify-center rounded-full border text-sm font-semibold tabular-nums
+              ${current ? 'border-[#2B362E] bg-[#2B362E] text-white ring-4 ring-[#2B362E]/10' : completed ? 'border-[#2B362E] bg-[#FAF9F5] text-[#2B362E]' : 'border-[#E5E2D9] bg-white text-[#1C221E]/65'}`}>
+              {completed ? <Check className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /> : <bdi dir="ltr">{number}</bdi>}
+            </span>
+            <span className={`text-sm ${current ? 'font-semibold text-[#2B362E]' : 'text-[#1C221E]/70'}`}>
+              {completed && <bdi dir="ltr" className="sr-only">{number} </bdi>}
+              <span className="sr-only sm:not-sr-only">{label}</span>
+            </span>
+          </li>
+        );
+      })}
     </ol>
-    <form onSubmit={saveStep} noValidate className="space-y-6">
-      <fieldset disabled={saving} className="surface-card space-y-6">
-        <legend className="sr-only">{t(`companyOnboarding.steps.${step}`)}</legend>
+    <form onSubmit={saveStep} noValidate className="surface-card min-w-0 space-y-4">
+      <div className="flex items-center gap-3 border-b border-[#E5E2D9] pb-4">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F5EFEA] text-[#A37E5E]">
+          <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+        </span>
+        <h2 id="company-step-title" aria-live="polite" className="text-lg font-semibold text-[#2B362E]">{t(`companyOnboarding.steps.${step}`)}</h2>
+      </div>
+      <fieldset disabled={saving} aria-labelledby="company-step-title" className="min-w-0 space-y-6">
         {step === 1 && <>
-          <div><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOnboarding.typeQuestion')}</h2><p className="mt-1 text-sm text-[#1C221E]/70">{t('companyOnboarding.typeHint')}</p></div>
-          <div className="grid gap-6 sm:grid-cols-2">{['course_provider', 'internship_provider'].map((value) => <button key={value} type="button" onClick={() => change('provider_type', value)}
-            className={`flex min-h-24 flex-col items-start justify-between rounded-xl border p-6 text-start transition-colors hover:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] ${form.provider_type === value ? 'border-[#2B362E] bg-[#FAF9F5]' : 'border-[#E5E2D9] bg-white'}`}
-            aria-pressed={form.provider_type === value}><span className="text-base font-semibold text-[#2B362E]">{t(value === 'course_provider' ? 'provider.course' : 'provider.internship')}</span><span className="text-sm text-[#1C221E]/70">{t(`companyOnboarding.typeDescription.${value}`)}</span></button>)}</div>
-          {form.provider_type === 'internship_provider' && <p className="rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6 text-sm leading-relaxed text-[#2B362E]">{t('provider.trainingFree')}</p>}
-          {errors.provider_type && <p role="alert" className="text-xs text-[#B91C1C]">{errors.provider_type}</p>}
-          <div className="grid gap-6 sm:grid-cols-2">{field('company_name', { required: true, maxLength: 255 })}{field('email', { type: 'email', dir: 'ltr', required: true })}{field('phone_number', { type: 'tel', dir: 'ltr', inputMode: 'numeric', maxLength: 10, placeholder: '07XXXXXXXX', required: true })}</div>
-          <p className="text-sm text-[#1C221E]/70">{t('companyOnboarding.phoneHintStart')} <bdi dir="ltr">07XXXXXXXX</bdi> {t('companyOnboarding.phoneHintEnd')}</p>
-          <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 text-center">
-            <ProfileAvatar src={logoPreview || profile.image_url} name={form.company_name} className="h-20 w-20 rounded-xl" />
-            <p className="text-sm text-[#1C221E]/70">{t('companyOnboarding.logoHint')}</p>
-            <div className="w-full"><CroppedImageDropzone accept="image/jpeg,image/png,image/webp" actionAbove={t('companyOnboarding.logoSelect')} label={t('companyOnboarding.logoDropPrompt')} hint={<>{t('uploads.imageFormatsLabel')} <bdi dir="ltr">JPG · PNG · WEBP</bdi> · {t('uploads.maxImageSizeLabel')} <bdi dir="ltr">2MB</bdi></>} file={logo} onSelect={selectLogo} error={errors.logo} invalidMessage={t('companyProfileUploads.logo.invalid')} disabled={saving} /></div>
+          <div className="space-y-3">
+            <h3 className="font-semibold text-[#2B362E]">{t('companyOnboarding.typeQuestion')}</h3>
+            <p className="text-sm text-[#1C221E]/70">{t('companyOnboarding.typeHint')}</p>
+            <CompanyProviderChoices value={form.provider_type} onChange={(value) => change('provider_type', value)} error={errors.provider_type} />
+            {form.provider_type === 'internship_provider' && (
+              <p className="border-s-2 border-[#A37E5E] ps-3 text-sm leading-relaxed text-[#2B362E]">{t('provider.trainingFree')}</p>
+            )}
+          </div>
+          <div className="grid min-w-0 gap-6 border-t border-[#E5E2D9] pt-4 lg:grid-cols-2">
+            <div className="min-w-0 space-y-4">
+              {field('company_name', { required: true, maxLength: 255 })}
+              {field('email', { type: 'email', dir: 'ltr', required: true })}
+              <div>
+                {field('phone_number', { type: 'tel', dir: 'ltr', inputMode: 'numeric', maxLength: 10, placeholder: '07XXXXXXXX', required: true })}
+                <p className="mt-1 text-xs text-[#1C221E]/70">{t('companyOnboarding.phoneHintStart')} <bdi dir="ltr">07XXXXXXXX</bdi> {t('companyOnboarding.phoneHintEnd')}</p>
+              </div>
+            </div>
+            <CompanyLogoField onboarding accept="image/jpeg,image/png,image/webp" src={profile.image_url || profile.logo_url} name={form.company_name}
+              file={logo} onSelect={selectLogo} error={errors.logo} disabled={saving} />
           </div>
         </>}
         {step === 2 && <div className="space-y-6">
-          {field('specialization', { as: 'select', required: true, children: <>{form.specialization && !courseDomains.includes(form.specialization) && <option value={form.specialization}>{form.specialization}</option>}{courseDomains.map((domain) => <option key={domain} value={domain}>{displayCourseValue(domain, 'domains', t)}</option>)}</> })}
-          <div><p className="mb-2 text-sm font-semibold text-[#2B362E]">{t('companyOnboarding.fields.domains')}</p><div className="flex flex-wrap gap-2" role="group" aria-label={t('companyOnboarding.fields.domains')}>
-            {[...new Set([...courseDomains, ...selectedDomains])].map((domain) => <button key={domain} type="button" aria-pressed={selectedDomains.includes(domain)} onClick={() => toggleDomain(domain)} className={`min-h-10 rounded-full border px-4 py-2 text-sm transition-colors duration-150 hover:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] disabled:cursor-not-allowed disabled:opacity-50 ${selectedDomains.includes(domain) ? 'border-[#2B362E] bg-[#2B362E] text-white' : 'border-[#E5E2D9] bg-white text-[#2B362E]'}`}>{displayCourseValue(domain, 'domains', t)}</button>)}
-          </div>{errors.domains && <p role="alert" className="mt-2 text-xs text-[#B91C1C]">{errors.domains}</p>}<p className="mt-2 text-sm text-[#1C221E]/70">{t('companyOnboarding.domainsHint')}</p></div>
+          {field('specialization', { as: 'select', inputClassName: form.specialization && !errors.specialization ? 'border-[#2B362E] bg-[#FAF9F5] font-semibold' : '', required: true, children: <>{form.specialization && !courseDomains.includes(form.specialization) && <option value={form.specialization}>{form.specialization}</option>}{courseDomains.map((domain) => <option key={domain} value={domain}>{displayCourseValue(domain, 'domains', t)}</option>)}</> })}
+          <div>
+            <p className="text-sm font-semibold text-[#2B362E]">{t('companyOnboarding.fields.domains')}</p>
+            <p className="mb-3 text-sm text-[#1C221E]/70">{t('companyOnboarding.domainsHint')}</p>
+            <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label={t('companyOnboarding.fields.domains')} aria-invalid={Boolean(errors.domains)}>
+              {[...new Set([...courseDomains, ...selectedDomains])].map((domain) => {
+                const selected = selectedDomains.includes(domain);
+                return (
+                  <button key={domain} type="button" aria-pressed={selected} onClick={() => toggleDomain(domain)}
+                    className={`flex min-h-12 min-w-0 items-center gap-3 rounded-lg border px-4 py-2 text-start text-sm transition-colors duration-150 hover:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[#2B362E] bg-[#2B362E] text-white' : 'border-[#E5E2D9] bg-white text-[#2B362E]'}`}>
+                    {selected ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Circle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />}
+                    <span className="min-w-0 break-words"><bdi>{displayCourseValue(domain, 'domains', t)}</bdi></span>
+                  </button>
+                );
+              })}
+            </div>
+            {errors.domains && <p role="alert" className="mt-2 text-xs text-[#B91C1C]">{errors.domains}</p>}
+          </div>
         </div>}
-        {step === 3 && <div className="grid gap-6 sm:grid-cols-2">
+        {step === 3 && <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
           {field('governorate', { as: 'select', required: true, children: <><option value="">{t('companyOnboarding.selectOption')}</option>{governorates.map((name) => <option key={name} value={name}>{t(`companyOnboarding.governorates.${name}`)}</option>)}</> })}
           {field('area', { required: true, maxLength: 80, placeholder: t('companyOnboarding.areaExample') })}
         </div>}
-        {step === 4 && <div className="grid gap-6 sm:grid-cols-2">
-          {choice('mode', course ? ['onsite', 'remote', 'hybrid'] : ['onsite', 'remote', 'hybrid'])}
-          {course ? <>{field('level', { as: 'select', children: <><option value="">{t('companyOnboarding.selectOption')}</option>{form.level && !courseLevels.includes(form.level) && <option value={form.level}>{form.level}</option>}{courseLevels.map((level) => <option key={level} value={level}>{displayCourseValue(level, 'levels', t)}</option>)}</> })}{field('highlight', { as: 'select', children: <><option value="">{t('companyOnboarding.selectOption')}</option>{form.highlight && !courseOutcomes.includes(form.highlight) && <option value={form.highlight}>{form.highlight}</option>}{courseOutcomes.map((outcome) => <option key={outcome} value={outcome}>{displayCourseValue(outcome, 'outcomes', t)}</option>)}</> })}</>
-            : <>{field('duration', { placeholder: t('companyOnboarding.durationExample') })}{choice('compensation', ['paid', 'unpaid', 'stipend'])}</>}
-          {field('about', { as: 'textarea', rows: 4, inputClassName: 'h-auto min-h-28 py-2 sm:col-span-2', className: 'sm:col-span-2', required: true, placeholder: t(course ? 'companyOnboarding.courseSummaryHint' : 'companyOnboarding.trainingSummaryHint') })}
+        {step === 4 && <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
+          {choice('mode', ['onsite', 'remote', 'hybrid'])}
+          {course ? (
+            <>
+              {courseChoice('level', courseLevels, 'levels')}
+              {courseChoice('highlight', courseOutcomes, 'outcomes')}
+            </>
+          ) : (
+            <>
+              {field('duration', { placeholder: t('companyOnboarding.durationExample') })}
+              {choice('compensation', ['paid', 'unpaid', 'stipend'])}
+            </>
+          )}
+          {field('about', { as: 'textarea', rows: 4, inputClassName: 'h-auto min-h-28 py-2', className: 'sm:col-span-2 xl:col-span-3', required: true, placeholder: t(course ? 'companyOnboarding.courseSummaryHint' : 'companyOnboarding.trainingSummaryHint') })}
         </div>}
-        {step === 5 && <div className="space-y-6">
+        {step === 5 && <div className="space-y-4">
           <p className="text-sm text-[#1C221E]/70">{t('companyOnboarding.verificationHint')}</p>
-          <div className="grid gap-6 sm:grid-cols-2">
-            {field('registration_number', { placeholder: t('companyOnboarding.registrationExample') })}
+          <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            {field('registration_number', { dir: 'ltr', placeholder: t('companyOnboarding.registrationExample') })}
             {field('contact_name', { required: true, maxLength: 100 })}
             {field('website', { type: 'url', dir: 'ltr', placeholder: 'https://example.com' })}
             {field('linkedin_url', { type: 'url', dir: 'ltr', placeholder: 'https://linkedin.com/company/example' })}
           </div>
-          <FileDropzone accept=".pdf,.jpg,.jpeg,.png" label={t('companyOnboarding.documentSelect')} hint={t('companyProfileUploads.document.hint')} file={document} onSelect={selectDocument} error={errors.document} disabled={saving} />
-          {errors.registration_number && <p role="alert" className="text-xs text-[#B91C1C]">{errors.registration_number}</p>}
-          {course && <div className="rounded-xl border border-[#E5E2D9] bg-[#FAF9F5] p-6"><label className="flex items-start gap-3 text-sm leading-relaxed text-[#1C221E]"><input type="checkbox" checked={form.agreement} onChange={(event) => change('agreement', event.target.checked)} className="mt-1 accent-[#2B362E]" /><span>{t('companyOnboarding.agreementStart')} <bdi dir="ltr">20%</bdi> {t('companyOnboarding.agreementEnd')}</span></label>{errors.agreement && <p role="alert" className="mt-2 text-xs text-[#B91C1C]">{errors.agreement}</p>}</div>}
+          <div className="space-y-3 border-t border-[#E5E2D9] pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold text-[#2B362E]">{t('companyProfileUploads.document.title')}</h3>
+              <CompanyVerificationStatus profile={profile} showDocument />
+            </div>
+            <FileDropzone compact accept=".pdf,.jpg,.jpeg,.png" label={t('companyOnboarding.documentSelect')} hint={<bdi>{t('companyProfileUploads.document.hint')}</bdi>} file={document} onSelect={selectDocument} error={errors.document} disabled={saving} />
+          </div>
+          {course && <div className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><label className="flex items-start gap-3 text-sm leading-relaxed text-[#1C221E]"><input type="checkbox" checked={form.agreement} onChange={(event) => change('agreement', event.target.checked)} aria-invalid={Boolean(errors.agreement)} className="mt-1 h-4 w-4 shrink-0 accent-[#2B362E] focus-visible:ring-2 focus-visible:ring-[#A37E5E]" /><span>{t('companyOnboarding.agreementStart')} <bdi dir="ltr">20%</bdi> {t('companyOnboarding.agreementEnd')}</span></label>{errors.agreement && <p role="alert" className="mt-2 text-xs text-[#B91C1C]">{errors.agreement}</p>}</div>}
         </div>}
       </fieldset>
       {errors.form && <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]">{errors.form}</p>}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        {step > 1 ? <Button variant="secondary" onClick={() => moveTo(step - 1)} disabled={saving}>{t('companyOnboarding.back')}</Button> : <span />}
-        <Button type="submit" loading={saving}>{t(step === 5 ? 'companyOnboarding.submit' : 'companyOnboarding.next')}</Button>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E2D9] pt-4">
+        {step > 1 ? <Button variant="secondary" onClick={() => moveTo(step - 1)} disabled={saving}>
+          <ArrowRight className="h-4 w-4 ltr:rotate-180" strokeWidth={1.75} aria-hidden="true" />
+          {t('companyOnboarding.back')}
+        </Button> : <span />}
+        <Button type="submit" loading={saving}>
+          {t(step === 5 ? 'companyOnboarding.submit' : 'companyOnboarding.next')}
+          {step < 5 && <ArrowRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />}
+        </Button>
       </div>
     </form>
   </section>;

@@ -1,0 +1,52 @@
+/* Keep the shared account forms and password checks scoped to the company workspace. */
+.company-settings > section {
+  @apply space-y-6;
+}
+
+.company-settings form {
+  @apply grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-4;
+}
+
+.company-settings form > :not(h2):not(:first-child) {
+  @apply col-span-2 mt-0;
+}
+
+.company-settings form > h2 {
+  @apply mt-0;
+}
+
+.company-settings form > button {
+  @apply w-full sm:w-auto sm:justify-self-end;
+}
+
+.company-settings form input {
+  @apply text-start;
+}
+
+[dir='rtl'] .company-settings form input:dir(ltr),
+[dir='ltr'] .company-settings form input:dir(rtl) {
+  @apply text-end;
+}
+
+.company-settings form input[type='email'],
+.company-settings form input[autocomplete$='password'] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+[dir='rtl'] .company-settings form input[type='email'],
+[dir='rtl'] .company-settings form input[autocomplete$='password'] {
+  @apply text-end;
+}
+
+[dir='rtl'] .company-settings form input[autocomplete$='password'] {
+  @apply ps-12 pe-4;
+}
+
+.company-settings form [aria-live='polite'] {
+  @apply rounded-lg bg-[#FAF9F5] p-3;
+}
+
+.company-settings form [aria-live='polite'] ul {
+  @apply grid gap-x-3 gap-y-1 sm:grid-cols-2;
+}

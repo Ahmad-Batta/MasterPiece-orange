@@ -195,7 +195,7 @@ export default function DashboardLayout() {
   return (
     <div className="min-h-screen bg-[#FAF9F5] lg:flex">
       {mobileSidebarOpen && <button type="button" className="fixed inset-0 z-40 bg-[#161D19]/50 lg:hidden" onClick={closeMobileSidebar} aria-label={t('common.closeNavigation')} />}
-      <aside id="dashboard-sidebar" ref={sidebarRef} inert={!sidebarVisible} role={mobileSidebarOpen ? 'dialog' : undefined} aria-modal={mobileSidebarOpen ? 'true' : undefined} className={`fixed inset-y-0 start-0 z-50 flex w-60 flex-col border-e border-[#E5E2D9] bg-white transition-transform duration-200 lg:z-30 ${sidebarPosition}`} aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
+      <aside id="dashboard-sidebar" ref={sidebarRef} inert={sidebarVisible ? undefined : ''} role={mobileSidebarOpen ? 'dialog' : undefined} aria-modal={mobileSidebarOpen ? 'true' : undefined} className={`fixed inset-y-0 start-0 z-50 flex w-60 flex-col border-e border-[#E5E2D9] bg-white transition-transform duration-200 lg:z-30 ${sidebarPosition}`} aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
         <div className="flex min-h-16 items-center gap-3 border-b border-[#E5E2D9] px-4">
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${isCompany ? 'bg-[#F5EFEA] text-[#2B362E]' : 'bg-[#2B362E] text-white'}`} aria-hidden="true">CH</span>
           <div className="min-w-0">

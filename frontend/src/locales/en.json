@@ -398,6 +398,7 @@
     "quota": "You’ve used all free AI requests for this feature. The interview plan covers interview practice only.",
     "returned": "Verifying your payment now. If it stays pending, use Refresh billing.",
     "activated": "Payment confirmed. Pro is active.",
+    "companyPaymentConfirmed": "Payment confirmed. Refresh billing to see your updated account.",
     "interviewActivated": "Payment confirmed. Interview practice is active for 30 days.",
     "paymentFailed": "Payment was not completed. Please try checkout again.",
     "cancelled": "Checkout was cancelled.",

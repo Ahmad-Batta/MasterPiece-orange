@@ -1,3 +1,4 @@
+import FeaturedCreditPack, { FeaturedPackLabel } from '../components/FeaturedCreditPack';
 import { Fragment, useEffect, useState } from 'react';
 import { BriefcaseBusiness, MoreHorizontal, Plus, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -198,6 +199,29 @@ export default function CompanyJobsPage() {
   function toggleDetails(id) {
     setExpandedIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
   }
+
+  function toggleActions(event) {
+    const button = event.currentTarget;
+    const menu = button.nextElementSibling;
+
+    if (menu.matches(':popover-open')) {
+      menu.hidePopover();
+      return;
+    }
+
+    menu.showPopover();
+    const buttonBox = button.getBoundingClientRect();
+    const menuBox = menu.getBoundingClientRect();
+    const below = buttonBox.bottom + 8;
+    const above = buttonBox.top - menuBox.height - 8;
+    const top = below + menuBox.height <= window.innerHeight - 8 ? below : Math.max(8, above);
+    const edge = document.documentElement.dir === 'rtl' ? buttonBox.left : window.innerWidth - buttonBox.right;
+    const end = Math.max(8, Math.min(edge, window.innerWidth - menuBox.width - 8));
+
+    menu.style.insetBlockStart = `${top}px`;
+    menu.style.insetInlineEnd = `${end}px`;
+  }
+
   const refresh = () => setRetry((value) => value + 1);
 
   function open(item = null) {
@@ -357,14 +381,13 @@ export default function CompanyJobsPage() {
   return <section className="min-w-0 space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-4"><IconBadge icon={BriefcaseBusiness} large /><div><h1 className="section-title">{t('provider.opportunitiesTitle')}</h1><p className="mt-1 text-sm text-[#1C221E]/70">{t('provider.opportunitiesIntro')}</p></div></div><Button onClick={() => open()} disabled={loading || !profile}><Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('provider.create')}</Button></header>
     {profile && <div className="surface-card flex flex-wrap items-center justify-between gap-3 py-3"><div className="space-y-1 text-sm"><p>{t('provider.currentType')}: <strong>{profile.provider_type ? providerLabel(profile.provider_type) : t('provider.selectType')}</strong></p>{profile.provider_type === 'course_provider' && <p className="text-[#1C221E]/75">{t('provider.courseShareHint')} <bdi dir="ltr">20%</bdi></p>}{profile.provider_type === 'internship_provider' && <p className="text-[#1C221E]/75">{t('provider.trainingFree')}</p>}</div><Link className="button-secondary" to="/company/profile">{t('provider.changeType')}</Link></div>}
-    {profile && <section className="surface-card flex flex-wrap items-center justify-between gap-2 py-3" aria-labelledby="feature-title"><div className="space-y-1">
-      <h2 id="feature-title" className="text-lg font-semibold text-[#2B362E]">{t('provider.featureTitle')}</h2>
-      <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('provider.featureHint')}</p>
-      <p className="text-sm">{t('provider.featureCreditsBalance')}: <bdi dir="ltr" className="tabular-nums">{featuredCredits ?? '—'}</bdi></p>
+    {profile && <FeaturedCreditPack compact credits={featuredCredits}>
+      <Button className="w-full sm:w-auto" onClick={openBilling}>
+        <FeaturedPackLabel credits={featuredCredits} />
+      </Button>
       {creditsLoadError && <p className="text-sm text-[#B91C1C]" role="alert">{t('provider.featureBalanceError')}</p>}
       {promotionMessage && <p role={promotionError ? 'alert' : 'status'} className={`text-sm leading-relaxed ${promotionError ? 'text-[#B91C1C]' : 'text-[#2B362E]'}`}>{promotionMessage}</p>}
-      </div><Button variant="secondary" onClick={openBilling}>{t(featuredCredits !== null && featuredCredits <= 1 ? 'provider.featureRenew' : 'provider.featureBuy')} <bdi dir="ltr">5</bdi> {t('provider.featureCreditsUnit')}: <bdi dir="ltr">10 JOD</bdi></Button>
-    </section>}
+    </FeaturedCreditPack>}
     {!verified && profile && <p className="surface-card text-sm text-[#8E6B4D]" role="status">{t('provider.draftOnly')}</p>}
     {loading ? <div className="grid gap-6 md:grid-cols-2" aria-busy="true" aria-label={t('common.loading')}><div className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60" /></div>
       : loadError ? <div className="surface-card space-y-4"><p role="alert">{t('provider.loadError')}</p><Button onClick={refresh}>{t('seeker.retry')}</Button></div>
@@ -391,7 +414,21 @@ export default function CompanyJobsPage() {
                   <td className="px-4 py-3"><StatusPill tone={isDraft(item) ? 'warning' : item.status === 'active' ? 'success' : 'neutral'}>{isDraft(item) ? t('provider.draft') : t(`companyWorkspace.status.${item.status}`, { defaultValue: t('provider.statusUnknown') })}</StatusPill></td>
                   <td className="px-4 py-3 tabular-nums" dir="ltr">{number.format(item.applicants_count ?? 0)}</td>
                   <td className="px-4 py-3 tabular-nums" dir="ltr">{recordDate(item.created_at)}</td>
-                  <td className="px-2 py-3"><details><summary className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-[#E5E2D9] text-[#2B362E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" aria-label={t('common.actions')}><MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></summary><div className="mt-2 flex min-w-36 flex-col gap-1 rounded-lg border border-[#E5E2D9] bg-white p-2">{item.status === 'active' && !item.is_featured && <Button variant="secondary" onClick={() => featureOpportunity(item)} loading={actionId === item.id} disabled={Boolean(actionId) || loading || loadError || !verified}>{t('provider.featureAction')}</Button>}<Button variant="secondary" onClick={() => open(item)}>{t('common.edit')}</Button><Button variant="secondary" onClick={() => changeStatus(item)} loading={actionId === item.id} disabled={!verified && item.status !== 'active'}>{t(item.status === 'active' ? 'provider.close' : 'provider.publish')}</Button><Button variant="secondary" onClick={() => remove(item)} disabled={actionId === item.id}>{t('common.delete')}</Button>{!verified && item.status === 'closed' && <p className="max-w-40 text-xs text-[#1C221E]/70">{t('provider.publishRequiresVerification')}</p>}</div></details></td>
+                  <td className="px-2 py-3">
+                    <button type="button" onClick={toggleActions} aria-label={t('common.actions')} aria-haspopup="true"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E2D9] text-[#2B362E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">
+                      <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    <div popover="auto" role="group" aria-label={t('common.actions')} style={{ inset: 'auto' }}
+                      onClickCapture={(event) => { if (event.target.closest('button')) event.currentTarget.hidePopover(); }}
+                      className="fixed z-50 m-0 flex w-48 max-h-[calc(100dvh-1rem)] flex-col gap-1 overflow-y-auto rounded-lg border border-[#E5E2D9] bg-white p-2 shadow-sm">
+                      {item.status === 'active' && !item.is_featured && <Button variant="secondary" onClick={() => featureOpportunity(item)} loading={actionId === item.id} disabled={Boolean(actionId) || loading || loadError || !verified}>{t('provider.featureAction')}</Button>}
+                      <Button variant="secondary" onClick={() => open(item)}>{t('common.edit')}</Button>
+                      <Button variant="secondary" onClick={() => changeStatus(item)} loading={actionId === item.id} disabled={!verified && item.status !== 'active'}>{t(item.status === 'active' ? 'provider.close' : 'provider.publish')}</Button>
+                      <Button variant="secondary" onClick={() => remove(item)} disabled={actionId === item.id}>{t('common.delete')}</Button>
+                      {!verified && item.status === 'closed' && <p className="max-w-40 text-xs text-[#1C221E]/70">{t('provider.publishRequiresVerification')}</p>}
+                    </div>
+                  </td>
                 </tr>{expandedIds.includes(item.id) && <tr className="bg-[#FAF9F5]/70"><td colSpan={8} className="px-4 py-4"><dl className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4"><div className="min-w-0 sm:col-span-2"><dt className="font-semibold text-[#2B362E]">{t('admin.jobDetails.description')}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]/75" dir="auto">{item.description || t('admin.jobDetails.notProvided')}</dd></div>{item.target_career_path_slugs?.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('provider.paths')}</dt><dd className="mt-1 break-words" dir="auto">{item.target_career_path_slugs.map((slug) => targetName(paths.find((entry) => entry.slug === slug), slug)).join(' · ')}</dd></div>}{item.required_skills?.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('companyWorkspace.requirements')}</dt><dd className="mt-1 break-words" dir="auto">{item.required_skills.join(' · ')}</dd></div>}{item.course_details && <CourseCardDetails details={item.course_details} t={t} />}{item.internship_details && <div><dt className="font-semibold text-[#2B362E]">{t('provider.internshipDetails')}</dt><dd className="mt-1 whitespace-pre-wrap break-words" dir="auto">{item.internship_details}</dd></div>}{item.internship_duration_weeks && <div><dt className="font-semibold text-[#2B362E]">{t('provider.durationWeeks')}</dt><dd className="mt-1"><bdi dir="ltr">{item.internship_duration_weeks}</bdi> {t('provider.weeksUnit')}</dd></div>}{item.course_fee_amount != null && <div><dt className="font-semibold text-[#2B362E]">{t('provider.feeAmount')}</dt><dd className="mt-1">{Number(item.course_fee_amount) === 0 ? t('provider.free') : <bdi dir="ltr">{t('provider.fee', { amount: Number(item.course_fee_amount).toFixed(2), currency: item.course_fee_currency })}</bdi>}</dd></div>}</dl></td></tr>}</Fragment>)}
               </tbody>
             </table>

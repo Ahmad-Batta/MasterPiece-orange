@@ -1,24 +1,26 @@
 import { useEffect, useState } from 'react';
-import { Building2, ShieldCheck } from 'lucide-react';
+import { Building2, MapPin, PencilLine, ShieldCheck, Upload } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import Button from '../components/Button';
 import FileDropzone from '../components/FileDropzone';
-import CroppedImageDropzone from '../components/CroppedImageDropzone';
+import CompanyLogoField from '../components/CompanyLogoField';
+import CompanyProviderChoices from '../components/CompanyProviderChoices';
+import CompanyVerificationStatus from '../components/CompanyVerificationStatus';
 import IconBadge from '../components/IconBadge';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData } from '../utils/apiResponse';
-import FormField from '../components/FormField';
+import { courseDomains, displayCompanyLocation } from '../utils/profileOptions';
 
 const uploads = {
   logo: { endpoint: '/company/logo', field: 'image', accept: '.jpg,.jpeg,.png,.webp', maxMb: 2 },
   document: { endpoint: '/company/verification-document', field: 'document', accept: '.pdf,.jpg,.jpeg,.png', maxMb: 5 },
 };
 
-function CompanyFileUpload({ kind, onSaved }) {
+function CompanyFileUpload({ kind, profile, onSaved }) {
   const { t } = useTranslation();
   const { notify } = useToast();
   const [file, setFile] = useState(null);
@@ -61,11 +63,18 @@ function CompanyFileUpload({ kind, onSaved }) {
   }
 
   return (
-    <div className="space-y-4">
-      {kind === 'logo'
-        ? <CroppedImageDropzone accept={accept} label={t(`${key}.choose`)} hint={<>{t('uploads.imageFormatsLabel')} <bdi dir="ltr">JPG · PNG · WEBP</bdi> · {t('uploads.maxImageSizeLabel')} <bdi dir="ltr">2MB</bdi></>} file={file} onSelect={select} error={error} invalidMessage={t(`${key}.invalid`)} disabled={busy} />
-        : <FileDropzone accept={accept} label={t(`${key}.choose`)} hint={t(`${key}.hint`)} file={file} onSelect={select} error={error} disabled={busy} />}
-      <Button onClick={upload} loading={busy} disabled={!file}>{t(`${key}.submit`)}</Button>
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
+      {kind === 'logo' ? (
+        <CompanyLogoField accept={accept} src={profile.image_url || profile.logo_url} name={profile.company_name}
+          file={file} onSelect={select} error={error} disabled={busy} />
+      ) : (
+        <FileDropzone compact accept={accept} label={t(`${key}.choose`)} hint={<bdi>{t(`${key}.hint`)}</bdi>}
+          file={file} onSelect={select} error={error} disabled={busy} />
+      )}
+      <Button onClick={upload} loading={busy} disabled={!file} className="mt-auto w-full self-end sm:w-auto">
+        {!busy && <Upload className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+        {t(`${key}.submit`)}
+      </Button>
     </div>
   );
 }
@@ -79,13 +88,9 @@ export default function CompanyProfilePage() {
   const [providerError, setProviderError] = useState('');
   const [savingProvider, setSavingProvider] = useState(false);
 
-  const techDomains = [
-    'Web development', 'Mobile development', 'AI and data',
-    'Cybersecurity', 'Software engineering and QA', 'UI/UX and product design',
-  ];
   function domainLabel(value) {
     if (value === 'Technology') return t('companyWorkspace.technology');
-    if (!techDomains.includes(value)) return t('companyWorkspace.updateSpecialization');
+    if (!courseDomains.includes(value)) return t('companyWorkspace.updateSpecialization');
     return t(`companyOnboarding.courseOptions.domains.${value}`);
   }
 
@@ -110,10 +115,14 @@ export default function CompanyProfilePage() {
     } finally { setSavingProvider(false); }
   }
 
+  const score = profile?.profile_score ?? 0;
+  const course = profile?.provider_type === 'course_provider';
+  const providerLabel = course ? 'provider.course' : 'provider.internship';
+
   return (
-    <section className="space-y-8">
+    <section className="min-w-0 space-y-6">
       <header className="flex items-center gap-4">
-        <IconBadge icon={Building2} large />
+        <IconBadge icon={Building2} />
         <div className="min-w-0">
           <h1 className="section-title">{t('companyWorkspace.profileTitle')}</h1>
           <p className="mt-1 text-sm text-[#1C221E]/70">{t('companyWorkspace.profileIntro')}</p>
@@ -130,87 +139,107 @@ export default function CompanyProfilePage() {
         </div>
       ) : (
         <div className="space-y-6">
-        <form className="surface-card space-y-4" onSubmit={saveProvider}>
-          <h2 className="text-lg font-semibold text-[#2B362E]">{t('provider.profileTitle')}</h2>
-          <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('provider.profileHint')}</p>
-          <FormField as="select" label={t('provider.type')} value={providerType} onChange={(event) => setProviderType(event.target.value)} error={providerError} disabled={savingProvider} required>
-            <option value="">{t('provider.selectType')}</option>
-            <option value="internship_provider">{t('provider.internship')}</option>
-            <option value="course_provider">{t('provider.course')}</option>
-          </FormField>
-          <Button type="submit" loading={savingProvider} disabled={!providerType || providerType === profile.provider_type}>{t('common.save')}</Button>
-        </form>
-        <div className="surface-card space-y-2 text-sm text-[#1C221E]/75">
-          <p>{t('companyWorkspace.profileScore')}: <bdi dir="ltr" className="tabular-nums">{profile.profile_score ?? 0}%</bdi></p>
-          <p>{t('companyWorkspace.verificationStatus', { status: t(`companyWorkspace.status.${profile.verification_status}`, { defaultValue: t('companyWorkspace.status.unverified') }) })}</p>
-          {profile.provider_type === 'course_provider' && <p>{t('companyWorkspace.courseShare')} <bdi dir="ltr">20%</bdi> · {t(profile.courses_commission_agreed_at ? 'companyWorkspace.courseShareAgreed' : 'companyWorkspace.courseSharePending')}</p>}
-        </div>
-        <section className="surface-card min-w-0">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-4 border-b border-[#E5E2D9] pb-6">
-            <div className="min-w-0"><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOnboarding.title')}</h2><p className="mt-1 text-sm text-[#1C221E]/70">{t('companyOnboarding.profileSummary')}</p></div>
-            <Link to="/company/onboarding" className="button-primary">{t('companyOnboarding.editProfile')}</Link>
+          <header className="surface-card flex min-w-0 flex-wrap items-center gap-4">
+            <ProfileAvatar src={profile.image_url || profile.logo_url} name={profile.company_name} className="h-16 w-16 rounded-xl text-xl" />
+            <div className="min-w-0 basis-1/2 grow sm:basis-56">
+              <h2 className="break-words text-lg font-semibold text-[#2B362E] sm:text-xl"><bdi>{profile.company_name}</bdi></h2>
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#1C221E]/75">
+                <span>{t(profile.provider_type ? providerLabel : 'provider.selectType')}</span>
+                {profile.location && <span className="flex min-w-0 items-center gap-1">
+                  <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="min-w-0 break-words"><bdi dir="auto">{displayCompanyLocation(profile.location, t)}</bdi></span>
+                </span>}
+              </div>
+            </div>
+            <CompanyVerificationStatus profile={profile} />
+            <Link to="/company/onboarding" className="button-primary w-full sm:w-auto">
+              <PencilLine className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              {t('companyOnboarding.editProfile')}
+            </Link>
+            <div className="w-full border-t border-[#E5E2D9] pt-4">
+              <div className="mb-2 flex items-center justify-between gap-2 text-sm font-medium text-[#2B362E]">
+                <span>{t('companyWorkspace.profileScore')}</span>
+                <bdi dir="ltr" className="font-semibold tabular-nums">{score}%</bdi>
+              </div>
+              <div role="progressbar" aria-label={t('companyWorkspace.profileScore')} aria-valuenow={score}
+                aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-[#E5E2D9]">
+                <div className="h-full rounded-full bg-[#2B362E]" style={{ width: `${score}%` }} />
+              </div>
+            </div>
+          </header>
+
+          <div className="grid min-w-0 items-start gap-6 xl:grid-cols-3">
+            <section className="surface-card min-w-0 xl:col-span-2">
+              <h2 className="text-lg font-semibold text-[#2B362E]">{t('companyOnboarding.title')}</h2>
+              <p className="text-sm text-[#1C221E]/70">{t('companyOnboarding.profileSummary')}</p>
+              <dl className="mt-4 grid min-w-0 gap-x-6 gap-y-4 border-t border-[#E5E2D9] pt-4 text-sm sm:grid-cols-2">
+                {[
+                  ['specialization', profile.industry ? domainLabel(profile.industry) : ''],
+                  ['mode', profile.master_profile?.work_mode ? t(`companyOnboarding.options.mode.${profile.master_profile.work_mode}`, { defaultValue: t('companyWorkspace.unspecified') }) : ''],
+                  ['about', profile.about],
+                  ['domains', profile.master_profile?.tools?.map(domainLabel).join(' · ')],
+                  [profile.provider_type === 'course_provider' ? 'level' : 'duration', profile.provider_type === 'course_provider' ? savedDetail(profile.master_profile?.benefits?.[0], 'levels') : profile.master_profile?.benefits?.[0]],
+                  [profile.provider_type === 'course_provider' ? 'highlight' : 'compensation', profile.provider_type === 'course_provider' ? savedDetail(profile.master_profile?.benefits?.[1], 'outcomes') : profile.master_profile?.benefits?.[1] ? t(`companyOnboarding.options.compensation.${profile.master_profile.benefits[1]}`, { defaultValue: t('companyWorkspace.unspecified') }) : ''],
+                  ['governorate', profile.master_profile?.headquarters_country ? t(`companyOnboarding.governorates.${profile.master_profile.headquarters_country}`, { defaultValue: t('companyWorkspace.unspecified') }) : ''],
+                  ['area', profile.master_profile?.headquarters_city],
+                  ['contact_name', profile.master_profile?.username],
+                  ['phone_number', profile.master_profile?.phone_number],
+                  ['website', profile.website],
+                  ['linkedin_url', profile.master_profile?.linkedin_url],
+                ].filter(([, value]) => value).map(([key, value]) => (
+                  <div key={key} className={`min-w-0 ${['about', 'domains'].includes(key) ? 'sm:col-span-2' : ''}`}>
+                    <dt className="text-sm text-[#1C221E]/70">{t(`companyOnboarding.fields.${key}`)}</dt>
+                    <dd className={`mt-1 whitespace-pre-wrap break-words text-start ${key === 'specialization' ? 'text-base font-semibold text-[#2B362E]' : 'text-[#1C221E]'}`}>
+                      <bdi dir={['phone_number', 'website', 'linkedin_url'].includes(key) ? 'ltr' : 'auto'}>{value}</bdi>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+
+            <div className="grid min-w-0 gap-6 md:grid-cols-2 xl:grid-cols-1">
+              <form className="surface-card min-w-0 space-y-4" onSubmit={saveProvider}>
+                <h2 className="text-lg font-semibold text-[#2B362E]">{t('provider.profileTitle')}</h2>
+                <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('provider.profileHint')}</p>
+                <fieldset className="min-w-0" disabled={savingProvider}>
+                  <legend className="mb-2 text-sm font-semibold text-[#2B362E]">{t('provider.type')}</legend>
+                  <CompanyProviderChoices compact value={providerType} error={providerError} onChange={(value) => {
+                    setProviderType(value);
+                    setProviderError('');
+                  }} />
+                </fieldset>
+                <Button type="submit" className="w-full" loading={savingProvider} disabled={!providerType || providerType === profile.provider_type}>
+                  {t('common.save')}
+                </Button>
+                {course && <p className="border-t border-[#E5E2D9] pt-4 text-sm text-[#1C221E]/75">
+                  {t('companyWorkspace.courseShare')} <bdi dir="ltr">20%</bdi> · {t(profile.courses_commission_agreed_at ? 'companyWorkspace.courseShareAgreed' : 'companyWorkspace.courseSharePending')}
+                </p>}
+              </form>
+              <section className="surface-card flex min-w-0 flex-col">
+                <CompanyFileUpload kind="logo" profile={profile} onSaved={(saved) => {
+                  setProfile((current) => ({ ...current, logo_url: saved.logo_url, image_url: saved.image_url, profile_score: saved.profile_score ?? current.profile_score }));
+                  updateProfileImage(saved.image_url);
+                }} />
+              </section>
+            </div>
+            <section className="surface-card grid min-w-0 items-center gap-4 md:grid-cols-2 xl:col-span-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <IconBadge icon={ShieldCheck} tone="bronze" />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-base font-semibold text-[#2B362E]">{t('companyProfileUploads.document.title')}</h2>
+                  <CompanyVerificationStatus profile={profile} showDocument />
+                </div>
+              </div>
+              <CompanyFileUpload kind="document" onSaved={(saved) => {
+                setProfile((current) => ({
+                  ...current,
+                  has_verification_document: saved.has_verification_document,
+                  verification_status: saved.verification_status,
+                  profile_score: saved.profile_score ?? current.profile_score,
+                }));
+              }} />
+            </section>
           </div>
-          <dl className="grid min-w-0 gap-4 pt-6 text-sm sm:grid-cols-2">
-            {[
-              ['phone_number', profile.master_profile?.phone_number],
-              ['specialization', profile.industry ? domainLabel(profile.industry) : ''],
-              ['domains', profile.master_profile?.tools?.map(domainLabel).join(' · ')],
-              ['governorate', profile.master_profile?.headquarters_country ? t(`companyOnboarding.governorates.${profile.master_profile.headquarters_country}`, { defaultValue: t('companyWorkspace.unspecified') }) : ''],
-              ['area', profile.master_profile?.headquarters_city],
-              ['website', profile.website],
-              ['linkedin_url', profile.master_profile?.linkedin_url],
-              ['mode', profile.master_profile?.work_mode ? t(`companyOnboarding.options.mode.${profile.master_profile.work_mode}`, { defaultValue: t('companyWorkspace.unspecified') }) : ''],
-              [profile.provider_type === 'course_provider' ? 'level' : 'duration', profile.provider_type === 'course_provider' ? savedDetail(profile.master_profile?.benefits?.[0], 'levels') : profile.master_profile?.benefits?.[0]],
-              [profile.provider_type === 'course_provider' ? 'highlight' : 'compensation', profile.provider_type === 'course_provider' ? savedDetail(profile.master_profile?.benefits?.[1], 'outcomes') : profile.master_profile?.benefits?.[1] ? t(`companyOnboarding.options.compensation.${profile.master_profile.benefits[1]}`, { defaultValue: t('companyWorkspace.unspecified') }) : ''],
-              ['contact_name', profile.master_profile?.username],
-              ['about', profile.about],
-            ].filter(([, value]) => value).map(([key, value]) => (
-              <div key={key} className={`min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4 ${key === 'about' ? 'sm:col-span-2' : ''}`}>
-                <dt className="font-medium text-[#1C221E]/70">{t(`companyOnboarding.fields.${key}`)}</dt>
-                <dd className="mt-2 whitespace-pre-wrap break-words text-[#1C221E]" dir={['phone_number', 'website', 'linkedin_url', 'duration'].includes(key) ? 'ltr' : 'auto'}>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          <section className="surface-card min-w-0 space-y-4">
-            <div className="flex items-center gap-4">
-              <ProfileAvatar src={profile.image_url} name={profile.company_name} className="h-14 w-14" />
-              <div className="min-w-0">
-                <h2 className="break-words text-lg font-semibold text-[#2B362E]" dir="auto">{profile.company_name}</h2>
-                <p className="break-words text-sm text-[#1C221E]/75" dir="auto">
-                  {[profile.provider_type === 'course_provider' ? t('provider.course') : profile.provider_type === 'internship_provider' ? t('provider.internship') : t('provider.selectType'), profile.location].filter(Boolean).join(' · ')}
-                </p>
-              </div>
-            </div>
-            <h3 className="font-semibold text-[#2B362E]">{t('companyProfileUploads.logo.title')}</h3>
-            <CompanyFileUpload kind="logo" onSaved={(saved) => {
-              setProfile((current) => ({ ...current, logo_url: saved.logo_url, image_url: saved.image_url }));
-              updateProfileImage(saved.image_url);
-            }} />
-          </section>
-          <section className="surface-card min-w-0 space-y-4">
-            <div className="flex items-center gap-4">
-              <IconBadge icon={ShieldCheck} large tone="bronze" />
-              <div className="min-w-0">
-                <h2 className="text-lg font-semibold text-[#2B362E]">{t('companyProfileUploads.document.title')}</h2>
-                <p className="text-sm text-[#1C221E]/75" role="status">
-                  {t('companyWorkspace.verificationStatus', { status: t(`companyWorkspace.status.${profile.verification_status}`) })}
-                </p>
-              </div>
-            </div>
-            <p className="text-sm text-[#1C221E]/75" role="status">
-              {t(profile.has_verification_document ? 'companyProfileUploads.document.attached' : 'companyProfileUploads.document.missing')}
-            </p>
-            <CompanyFileUpload kind="document" onSaved={(saved) => {
-              setProfile((current) => ({
-                ...current,
-                has_verification_document: saved.has_verification_document,
-                verification_status: saved.verification_status,
-              }));
-            }} />
-          </section>
-        </div>
         </div>
       )}
     </section>
