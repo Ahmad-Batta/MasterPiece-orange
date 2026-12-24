@@ -62,8 +62,8 @@ export default function AdminCompanyProfilePage() {
   };
 
   return (
-    <section className="mx-auto min-w-0 max-w-7xl space-y-6 px-4 pb-8 sm:px-6 lg:px-8" aria-labelledby="company-profile-page-title">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section className="mx-auto min-w-0 max-w-7xl space-y-8 pb-8" aria-labelledby="company-profile-page-title">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E2D9] pb-6">
         <div className="min-w-0">
           <p className="text-xs font-medium tracking-wide text-[#A37E5E]">{t('admin.companies.eyebrow')}</p>
           <h1 id="company-profile-page-title" className="mt-1 text-xl font-semibold text-[#1C221E] sm:text-2xl">{t('admin.companyProfile.pageTitle')}</h1>
@@ -79,12 +79,12 @@ export default function AdminCompanyProfilePage() {
 
       {loading && !profile && (
         <div className="space-y-6" role="status" aria-label={t('common.loading')}>
-          <div className="h-32 animate-pulse rounded-xl bg-[#E5E2D9]/60" />
+          <div className="h-32 animate-pulse rounded-xl border border-[#E5E2D9] bg-white p-6"><div className="h-12 w-12 rounded-lg bg-[#E5E2D9]/60" /><div className="mt-4 h-5 w-1/3 rounded-lg bg-[#E5E2D9]/60" /></div>
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="h-48 animate-pulse rounded-xl bg-[#E5E2D9]/60 lg:col-span-2" />
-            <div className="h-48 animate-pulse rounded-xl bg-[#E5E2D9]/60" />
+            <div className="h-48 animate-pulse rounded-xl border border-[#E5E2D9] bg-white p-6 lg:col-span-2"><div className="h-5 w-1/3 rounded-lg bg-[#E5E2D9]/60" /><div className="mt-6 h-16 rounded-lg bg-[#E5E2D9]/60" /></div>
+            <div className="h-48 animate-pulse rounded-xl border border-[#E5E2D9] bg-white p-6"><div className="h-5 w-1/2 rounded-lg bg-[#E5E2D9]/60" /><div className="mt-6 h-16 rounded-lg bg-[#E5E2D9]/60" /></div>
           </div>
-          <div className="h-64 animate-pulse rounded-xl bg-[#E5E2D9]/60" />
+          <div className="h-64 animate-pulse rounded-xl border border-[#E5E2D9] bg-white p-6"><div className="h-5 w-1/4 rounded-lg bg-[#E5E2D9]/60" /><div className="mt-6 h-20 rounded-lg bg-[#E5E2D9]/60" /></div>
         </div>
       )}
       {!loading && errorStatus && !profile && (

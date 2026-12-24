@@ -35,7 +35,7 @@ function CompanyJobCard({ job, t, language, number }) {
           {t(`admin.companyProfile.jobStatuses.${job.status}`, { defaultValue: t('admin.catalog.status.unknown') })}
         </StatusPill>
       </div>
-      <dl className="mt-4 grid min-w-0 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="mt-4 grid min-w-0 gap-4 border-t border-[#E5E2D9] pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
         {facts.map(([key, value]) => <div key={key} className="min-w-0">
           <dt className="text-[#1C221E]/65">{t(`admin.companyProfile.${key}`)}</dt>
           <dd className="mt-1 break-words tabular-nums text-[#1C221E]" dir={['salary', 'applicants', 'postedAt'].includes(key) ? 'ltr' : 'auto'}>{value}</dd>
@@ -63,15 +63,17 @@ export default function CompanyProfileView({ profile, onDownload, isDownloading,
 
   return (
     <div className="min-w-0 space-y-6 text-start">
-      <header className={`${card} flex flex-wrap items-center gap-4`}>
+      <header className={`${card} grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start`}>
         <ProfileAvatar src={profile.image_url || profile.logo_url} name={profile.company_name || profile.name} className="h-16 w-16 rounded-2xl text-lg" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0">
           <p className="text-xs font-medium tracking-wide text-[#A37E5E]">{t('admin.companyProfile.companyRole')}</p>
           <h2 className="mt-1 break-words text-xl font-semibold text-[#1C221E] sm:text-2xl" dir="auto">{profile.company_name || profile.name}</h2>
           <p className="mt-1 flex items-center gap-2 break-words text-sm text-[#1C221E]/70"><MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{profile.location || t('admin.companyProfile.notProvided')}</p>
         </div>
-        <StatusPill tone={verificationTone}>{t(`admin.usersCompanies.companyStatuses.${profile.verification_status || 'unverified'}`)}</StatusPill>
-        <StatusPill tone="neutral">{t(`admin.usersCompanies.providerTypes.${profile.provider_type || 'untyped'}`)}</StatusPill>
+        <div className="flex flex-wrap gap-2 sm:col-start-2">
+          <StatusPill tone={verificationTone}>{t(`admin.usersCompanies.companyStatuses.${profile.verification_status || 'unverified'}`)}</StatusPill>
+          <StatusPill tone="neutral">{t(`admin.usersCompanies.providerTypes.${profile.provider_type || 'untyped'}`)}</StatusPill>
+        </div>
       </header>
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-3">
@@ -85,7 +87,7 @@ export default function CompanyProfileView({ profile, onDownload, isDownloading,
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[#1C221E]/70">{t('admin.companyProfile.verificationStatus')}</span><StatusPill tone={verificationTone}>{t(`admin.usersCompanies.companyStatuses.${profile.verification_status || 'unverified'}`)}</StatusPill></div>
             <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[#1C221E]/70">{t('admin.companyProfile.accountStatus')}</span><StatusPill tone={profile.is_active ? 'success' : 'error'}>{t(`admin.usersCompanies.accountStatuses.${profile.is_active ? 'active' : 'inactive'}`)}</StatusPill></div>
-            <div className="border-t border-[#E5E2D9] pt-4"><div className="mb-3 flex items-center gap-2"><FileText className="h-5 w-5 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><span className="break-words">{t(profile.has_verification_document ? 'admin.companyProfile.documentAvailable' : 'admin.companyProfile.documentMissing')}</span></div>{profile.has_verification_document && <button className="button-primary h-10 px-4 text-sm" type="button" onClick={onDownload} disabled={isDownloading}>{isDownloading && <LoaderCircle className="me-2 inline h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />}{t('companyProfileUploads.document.download')}</button>}</div>
+            <div className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><div className="mb-3 flex items-center gap-2"><FileText className="h-5 w-5 shrink-0 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><span className="break-words">{t(profile.has_verification_document ? 'admin.companyProfile.documentAvailable' : 'admin.companyProfile.documentMissing')}</span></div>{profile.has_verification_document && <button className="button-primary h-10 px-4 text-sm" type="button" onClick={onDownload} disabled={isDownloading}>{isDownloading && <LoaderCircle className="me-2 inline h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />}{t('companyProfileUploads.document.download')}</button>}</div>
           </div>
         </section>
       </div>

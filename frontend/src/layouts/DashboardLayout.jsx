@@ -63,6 +63,13 @@ export default function DashboardLayout() {
   const displayName = profile?.name || profile?.company_name || user?.name || user?.username || user?.email || '';
   const imageUrl = profile?.image_url || profile?.logo_url || user?.image_url;
   const navigation = isSeeker ? seekerNavigation : isCompany ? companyNavigation : adminNavigation;
+  const adminDetailSection = location.pathname.startsWith('/admin/seekers/') ? 'users'
+    : location.pathname.startsWith('/admin/jobs/') ? 'jobs'
+      : location.pathname.startsWith('/admin/companies/')
+        ? location.state?.providerType === 'course_provider' || location.state?.returnTo?.startsWith('/admin/course-providers') ? 'courseProviders'
+          : location.state?.providerType === 'internship_provider' || location.state?.returnTo?.startsWith('/admin/training-providers') ? 'trainingProviders'
+            : null
+        : null;
   const groups = isCompany ? ['workspace', 'management', 'account'] : navigationGroups;
 
   useEffect(() => {
@@ -195,8 +202,8 @@ export default function DashboardLayout() {
   return (
     <div className="min-h-screen bg-[#FAF9F5] lg:flex">
       {mobileSidebarOpen && <button type="button" className="fixed inset-0 z-40 bg-[#161D19]/50 lg:hidden" onClick={closeMobileSidebar} aria-label={t('common.closeNavigation')} />}
-      <aside id="dashboard-sidebar" ref={sidebarRef} inert={sidebarVisible ? undefined : ''} role={mobileSidebarOpen ? 'dialog' : undefined} aria-modal={mobileSidebarOpen ? 'true' : undefined} className={`fixed inset-y-0 start-0 z-50 flex w-60 flex-col border-e border-[#E5E2D9] bg-white transition-transform duration-200 lg:z-30 ${sidebarPosition}`} aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
-        <div className="flex min-h-16 items-center gap-3 border-b border-[#E5E2D9] px-4">
+      <aside id="dashboard-sidebar" ref={sidebarRef} inert={sidebarVisible ? undefined : ''} role={mobileSidebarOpen ? 'dialog' : undefined} aria-modal={mobileSidebarOpen ? 'true' : undefined} className={`fixed inset-y-0 start-0 z-50 flex ${role === 'admin' ? 'w-64' : 'w-60'} flex-col border-e border-[#E5E2D9] bg-white transition-transform duration-200 lg:z-30 ${sidebarPosition}`} aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
+        <div className={`flex min-h-16 items-center gap-3 border-b border-[#E5E2D9] px-4 ${role === 'admin' ? 'bg-[#FAF9F5]' : ''}`}>
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${isCompany ? 'bg-[#F5EFEA] text-[#2B362E]' : 'bg-[#2B362E] text-white'}`} aria-hidden="true">CH</span>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[#2B362E]">{t('nav.brand')}</p>
@@ -207,15 +214,15 @@ export default function DashboardLayout() {
         </div>
 
         <nav className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-3 ${isCompany ? 'py-3' : 'py-4'}`} aria-label={t(isSeeker ? 'seeker.navigationLabel' : isCompany ? 'companyOverview.navigationLabel' : 'admin.shell.navigation')}>
-          {groups.map((group) => <div key={group} className={isCompany ? 'mb-3 space-y-1 border-b border-[#E5E2D9] pb-3 last:border-0' : 'mb-6 space-y-1'}>
-            <p className={`px-3 pb-1 text-xs font-semibold text-[#1C221E]/60 ${isCompany ? 'text-[10px] uppercase tracking-wide' : ''}`}>{t(`dashboardGroups.${group}`)}</p>
+          {groups.map((group) => <div key={group} className={isCompany ? 'mb-3 space-y-1 border-b border-[#E5E2D9] pb-3 last:border-0' : role === 'admin' ? 'mb-4 space-y-1 border-b border-[#E5E2D9] pb-4 last:border-0' : 'mb-6 space-y-1'}>
+            <p className={`px-3 pb-1 text-xs font-semibold text-[#1C221E]/60 ${isCompany || role === 'admin' ? 'text-[10px] uppercase tracking-wide' : ''}`}>{t(`dashboardGroups.${group}`)}</p>
             {navigation.filter((item) => item.group === group).map(({ to, key, Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               onClick={() => setMobileSidebarOpen(false)}
-              className={({ isActive }) => `inline-flex min-h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 ${isActive ? 'bg-[#2B362E] text-white' : 'text-[#1C221E] hover:bg-[#FAF9F5] hover:text-[#2B362E]'}`}
+              className={({ isActive }) => `inline-flex min-h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 ${(isActive || (role === 'admin' && adminDetailSection === key)) ? role === 'admin' ? 'bg-[#2B362E]/10 text-[#2B362E]' : 'bg-[#2B362E] text-white' : 'text-[#1C221E] hover:bg-[#FAF9F5] hover:text-[#2B362E]'}`}
             >
               <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               {t(isCompany ? `companyOverview.navigation.${key}` : `${isSeeker ? 'seeker' : 'admin'}.navigation.${key}`)}
@@ -226,7 +233,7 @@ export default function DashboardLayout() {
               )}
             </NavLink>
           ))}</div>)}
-          {!isSeeker && !isCompany && <div className="mt-auto border-t border-[#E5E2DC] pt-4">
+          {!isSeeker && !isCompany && <div className="mt-auto border-t border-[#E5E2D9] pt-4">
             <p className="px-3 text-[10px] leading-relaxed text-[#1C221E]/60">{t('admin.shell.sidebarNote')}</p>
           </div>}
         </nav>
@@ -237,15 +244,15 @@ export default function DashboardLayout() {
         </div>}
       </aside>
 
-      <div className={`min-w-0 flex-1 ${isDesktop && desktopSidebarOpen ? 'lg:ms-60' : ''}`}>
-        <header className="sticky top-0 z-20 border-b border-[#E5E2DC] bg-white/95 backdrop-blur">
+      <div className={`min-w-0 flex-1 ${isDesktop && desktopSidebarOpen ? role === 'admin' ? 'lg:ms-64' : 'lg:ms-60' : ''}`}>
+        <header className={`sticky top-0 z-20 border-b bg-white/95 backdrop-blur ${role === 'admin' ? 'border-[#E5E2D9]' : 'border-[#E5E2DC]'}`}>
           <div className={`mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 ${isCompany ? 'min-h-14 py-1' : 'min-h-16 py-2'}`}>
             <div className="flex min-w-0 items-center gap-2">
               <button ref={menuButtonRef} type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E5E2D9] bg-white text-[#2B362E] hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={toggleSidebar} aria-label={sidebarButtonLabel} aria-expanded={sidebarVisible} aria-controls="dashboard-sidebar"><Menu className="h-5 w-5" aria-hidden="true" /></button>
               {(isSeeker || isCompany) && <ProfileAvatar src={imageUrl} name={displayName} className="h-8 w-8 text-xs" />}
               <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[#2B362E]" dir="auto">{displayName}</p>
-              <span className="inline-flex items-center gap-1 text-xs text-[#1C221E]/65">
+              <p className={`truncate font-semibold text-[#2B362E] ${role === 'admin' ? 'text-base' : 'text-sm'}`} dir="auto">{displayName}</p>
+              <span className={`inline-flex items-center gap-1 text-xs text-[#1C221E]/65 ${role === 'admin' ? 'rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-2 py-0.5' : ''}`}>
                 {isSeeker ? t('profileView.seekerRole') : isCompany ? t('admin.usersCompanies.roles.company') : <><ShieldCheck className="h-3 w-3 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />{t('admin.shell.roleBadge')}</>}
               </span>
               </div>
@@ -253,7 +260,7 @@ export default function DashboardLayout() {
 
             <div className="flex shrink-0 items-center gap-2">
               <LanguageSwitcher />
-              <button className="inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-[#E5E2DC] bg-white px-3 text-xs font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" type="button" onClick={handleLogout} disabled={isLoggingOut}>
+              <button className={`inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border bg-white px-3 text-xs font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${role === 'admin' ? 'border-[#E5E2D9]' : 'border-[#E5E2DC]'}`} type="button" onClick={handleLogout} disabled={isLoggingOut}>
                 <LogOut className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
                 <span className="hidden sm:inline">{t('nav.logout')}</span>
                 <span className="sr-only sm:hidden">{t('nav.logout')}</span>

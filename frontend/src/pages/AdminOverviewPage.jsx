@@ -26,10 +26,9 @@ function ActivitySkeleton() {
 function StatSkeleton() {
   return (
     <div className="rounded-xl border border-[#E5E2D9] bg-white p-6" aria-hidden="true">
-      <div className="animate-pulse space-y-4">
-        <div className="h-9 w-9 rounded-lg bg-[#E5E2D9]/60" />
-        <div className="h-7 w-24 rounded-lg bg-[#E5E2D9]/60" />
-        <div className="h-3 w-32 rounded-lg bg-[#E5E2D9]/60" />
+      <div className="flex animate-pulse items-start justify-between gap-4">
+        <div className="space-y-3"><div className="h-3 w-28 rounded-lg bg-[#E5E2D9]/60" /><div className="h-7 w-20 rounded-lg bg-[#E5E2D9]/60" /><div className="h-3 w-32 rounded-lg bg-[#E5E2D9]/60" /></div>
+        <div className="h-12 w-12 shrink-0 rounded-2xl bg-[#E5E2D9]/60" />
       </div>
     </div>
   );
@@ -73,8 +72,7 @@ function splinePath(points) {
   }, '');
 }
 
-function PlatformDonut({ stats, t, number, reducedMotion }) {
-  const [activeKey, setActiveKey] = useState(null);
+function PlatformDonut({ stats, t, number }) {
   const segments = [
     { key: 'seekers', value: Number(stats.total_seekers) || 0, color: '#2B362E' },
     { key: 'trainingProviders', value: Number(stats.training_providers) || 0, color: '#2B362E', opacity: 0.7 },
@@ -83,65 +81,25 @@ function PlatformDonut({ stats, t, number, reducedMotion }) {
     { key: 'activeJobs', value: Number(stats.active_job_posts) || 0, color: '#A37E5E' },
     { key: 'applications', value: Number(stats.total_applications) || 0, color: '#2B362E', opacity: 0.42 },
   ];
-  const total = segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0);
-  const circumference = 2 * Math.PI * 66;
-  let offset = 0;
-  const activeSegment = segments.find((segment) => segment.key === activeKey);
+  const maximum = Math.max(1, ...segments.map((segment) => segment.value));
 
   return (
-    <article className="rounded-xl border border-[#2B362E]/10 bg-white p-6 shadow-sm lg:col-span-5">
+    <article className="min-w-0 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm lg:col-span-5">
       <p className="text-xs font-semibold tracking-wide text-[#A37E5E]">{t('admin.charts.platformEyebrow')}</p>
       <h2 className="mt-2 text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.charts.platformTitle')}</h2>
       <p className="mt-1 max-w-prose text-xs leading-7 text-[#1C221E]/70">{t('admin.charts.platformSubtitle')}</p>
 
-      <div className="mt-5 grid items-center gap-5 sm:grid-cols-[minmax(10rem,0.9fr)_minmax(0,1.1fr)]">
-        <div className="relative mx-auto aspect-square w-full max-w-52" role="img" aria-label={t('admin.charts.platformAria', { count: number(total) })}>
-          <svg className="h-full w-full overflow-visible" viewBox="0 0 200 200" aria-hidden="true">
-            <circle cx="100" cy="100" r="66" fill="none" stroke="#FAF9F5" strokeWidth="15" />
-            {total > 0 && segments.map((segment, index) => {
-              const value = Math.max(0, segment.value);
-              const length = (value / total) * circumference;
-              const currentOffset = offset;
-              offset += length;
-              return (
-                <motion.circle
-                  key={segment.key}
-                  cx="100"
-                  cy="100"
-                  r="66"
-                  fill="none"
-                  stroke={segment.color}
-                  strokeOpacity={segment.opacity ?? 1}
-                  strokeWidth={activeKey === segment.key ? 19 : 15}
-                  strokeDasharray={`${length} ${circumference - length}`}
-                  strokeDashoffset={-currentOffset}
-                  strokeLinecap="butt"
-                  transform="rotate(-90 100 100)"
-                  initial={{ opacity: 0, strokeDashoffset: -(currentOffset + length) }}
-                  animate={{ opacity: activeKey && activeKey !== segment.key ? 0.45 : 1, strokeDashoffset: -currentOffset }}
-                  transition={{ duration: reducedMotion ? 0 : 0.55, delay: reducedMotion ? 0 : index * 0.07 }}
-                  onMouseEnter={() => setActiveKey(segment.key)}
-                  onMouseLeave={() => setActiveKey(null)}
-                />
-              );
-            })}
-          </svg>
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="max-w-28 text-[10px] font-medium leading-relaxed text-[#1C221E]/65">{activeSegment ? t(`admin.charts.${activeSegment.key}`) : t('admin.charts.total')}</span>
-            <strong className="tabular-nums text-2xl font-semibold tracking-tight text-[#2B362E]" dir="ltr">{number(activeSegment?.value ?? total)}</strong>
-          </div>
-        </div>
-
-        <div className="grid gap-2">
+      <div className="mt-6 grid min-w-0 gap-4">
           {segments.map((segment) => (
-            <button key={segment.key} className={`flex min-h-10 items-center justify-between gap-3 rounded-lg border px-3 text-start transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] ${activeKey === segment.key ? 'border-[#2B362E]/20 bg-[#FAF9F5]' : 'border-[#2B362E]/10 bg-white hover:bg-[#FAF9F5]'}`} type="button" onMouseEnter={() => setActiveKey(segment.key)} onMouseLeave={() => setActiveKey(null)} onFocus={() => setActiveKey(segment.key)} onBlur={() => setActiveKey(null)}>
-              <span className="flex min-w-0 items-center gap-2 text-xs text-[#1C221E]"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: segment.color, opacity: segment.opacity ?? 1 }} />{t(`admin.charts.${segment.key}`)}</span>
+            <div key={segment.key} className="min-w-0">
+              <div className="flex items-center justify-between gap-3 text-xs leading-relaxed text-[#1C221E]"><span>{t(`admin.charts.${segment.key}`)}</span>
               <span className="tabular-nums text-xs font-semibold text-[#2B362E]" dir="ltr">{number(segment.value)}</span>
-            </button>
+              </div>
+              <div className="mt-2 h-3 overflow-hidden rounded-full bg-[#E5E2D9]"><div className="h-full rounded-full" style={{ width: `${Math.max(0, segment.value) / maximum * 100}%`, backgroundColor: segment.color, opacity: segment.opacity ?? 1 }} /></div>
+            </div>
           ))}
-        </div>
       </div>
-      {total === 0 && <p className="mt-3 text-xs leading-7 text-[#1C221E]/70">{t('admin.charts.noPlatformData')}</p>}
+      {maximum === 1 && segments.every((segment) => segment.value === 0) && <p className="mt-3 text-xs leading-7 text-[#1C221E]/70">{t('admin.charts.noPlatformData')}</p>}
     </article>
   );
 }
@@ -161,7 +119,7 @@ function ActivityTrajectory({ series, t, number, language, reducedMotion }) {
   const dateText = active ? new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en-US', { dateStyle: 'medium' }).format(active.date) : '';
 
   return (
-    <article className="rounded-xl border border-[#2B362E]/10 bg-white p-6 shadow-sm lg:col-span-7">
+    <article className="min-w-0 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm lg:col-span-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold tracking-wide text-[#A37E5E]">{t('admin.charts.trajectoryEyebrow')}</p>
@@ -170,12 +128,13 @@ function ActivityTrajectory({ series, t, number, language, reducedMotion }) {
         </div>
       </div>
 
-      <div className="relative mt-4" onMouseLeave={() => setSelectedIndex(null)}>
-        {active && <div className="pointer-events-none absolute end-2 top-2 z-10 rounded-lg border border-[#2B362E]/10 bg-white/95 px-3 py-2 text-xs shadow-sm" role="status" aria-live="polite">
+      <div className="mt-6" onMouseLeave={() => setSelectedIndex(null)}>
+        {active && <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-4 py-2 text-xs" role="status" aria-live="polite">
           <p className="font-semibold text-[#2B362E]" dir="ltr">{dateText}</p>
-          <p className="mt-1 tabular-nums text-[#1C221E]/75">{t('admin.charts.dailyActivity', { count: number(active.events) })}</p>
+          <p className="tabular-nums text-[#1C221E]/75">{t('admin.charts.dailyActivity', { count: number(active.events) })}</p>
           <p className="tabular-nums text-[#1C221E]/75">{t('admin.charts.cumulativeActivity', { count: number(active.cumulative) })}</p>
         </div>}
+        {series.length > 0 && (
         <svg className="h-auto w-full overflow-visible" viewBox="0 0 640 230" role="group" aria-label={t('admin.charts.trajectoryAria')}>
           <defs>
             <linearGradient id="admin-activity-fill" x1="0" x2="0" y1="0" y2="1">
@@ -197,7 +156,8 @@ function ActivityTrajectory({ series, t, number, language, reducedMotion }) {
           ))}
           {points.filter((_, index) => index % 2 === 0 || index === points.length - 1).map((point) => <text key={`label-${point.date.toISOString()}`} x={point.x} y="218" textAnchor="middle" fill="#1C221E" fillOpacity="0.65" className="text-[10px]">{point.label}</text>)}
         </svg>
-        {series.every((point) => point.events === 0) && <p className="mt-1 text-center text-xs text-[#1C221E]/65">{t('admin.charts.noRecentActivity')}</p>}
+        )}
+        {(series.length === 0 || series.every((point) => point.events === 0)) && <p className="mt-4 rounded-lg bg-[#FAF9F5] p-4 text-center text-sm text-[#1C221E]/70">{t('admin.charts.noRecentActivity')}</p>}
       </div>
     </article>
   );
@@ -212,7 +172,7 @@ function SpecializationBars({ specializations, t, number, reducedMotion }) {
   const maximum = Math.max(1, ...rows.map((item) => item.count));
 
   return (
-    <article className="rounded-xl border border-[#2B362E]/10 bg-white p-6 shadow-sm lg:col-span-12">
+    <article className="min-w-0 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm lg:col-span-12">
       <p className="text-xs font-semibold tracking-wide text-[#A37E5E]">{t('admin.charts.specializationEyebrow')}</p>
       <h2 className="mt-2 text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.charts.specializationTitle')}</h2>
       <p className="mt-1 max-w-prose text-xs leading-7 text-[#1C221E]/70">{t('admin.charts.specializationSubtitle')}</p>
@@ -220,7 +180,7 @@ function SpecializationBars({ specializations, t, number, reducedMotion }) {
       {rows.length === 0 ? (
         <div className="mt-5 rounded-lg bg-[#FAF9F5] p-4 text-xs leading-7 text-[#1C221E]/70">{t('admin.charts.noSpecializationData')}</div>
       ) : (
-        <div className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((item, index) => {
             const percentage = (item.count / maximum) * 100;
             return (
@@ -288,12 +248,12 @@ function OperationalInsights({ stats, t, number, language }) {
   const hiringRows = stages.map((key) => ({ key, label: t(`admin.insights.stages.${key}`), count: stats.applications_by_status[key] }));
 
   return (
-    <section className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2" aria-label={t('admin.insights.label')}>
-      <article className={insightCard}>
+    <section className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-2" aria-label={t('admin.insights.label')}>
+      <article className={`${insightCard} lg:col-start-1 lg:row-start-1`}>
         <h2 className="text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.insights.actionRequired')}</h2>
-        <div className="mt-4 space-y-2">
+        <div className="mt-6 space-y-3">
           {actions.map(({ key, count, to, Icon, tone }) => (
-            <Link key={key} to={to} className="flex min-h-12 items-center gap-3 rounded-lg border border-[#E5E2D9] p-2 text-start text-[#2B362E] transition-colors hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">
+            <Link key={key} to={to} className="flex min-h-14 items-center gap-3 rounded-lg border border-[#E5E2D9] p-3 text-start text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">
               <IconBadge icon={Icon} tone={tone} />
               <span className="min-w-0 flex-1 text-sm font-medium">{t(`admin.insights.${key}`)}</span>
               <strong className="tabular-nums" dir="ltr">{number(count)}</strong>
@@ -302,9 +262,9 @@ function OperationalInsights({ stats, t, number, language }) {
           ))}
         </div>
       </article>
-      <article className={insightCard}>
+      <article className={`${insightCard} lg:col-start-2 lg:row-span-2 lg:row-start-1`}>
         <h2 className="text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.insights.revenueByCurrency')}</h2>
-        <div className="mt-4 rounded-lg bg-[#FAF9F5] p-3">
+        <div className="mt-6 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4">
           <p className="text-xs text-[#1C221E]/70">{t('admin.insights.coursePlatformRevenue')} <bdi dir="ltr">20%</bdi></p>
           <p className="mt-1 text-lg font-semibold tabular-nums text-[#2B362E]" dir="ltr">{Number(courseRevenue?.platform_share || 0).toFixed(3)} JOD</p>
           <p className="mt-1 text-xs text-[#1C221E]/70">{t('admin.insights.courseGrossRevenue')}: <bdi dir="ltr">{Number(courseRevenue?.gross_amount || 0).toFixed(3)} JOD</bdi></p>
@@ -378,41 +338,44 @@ export default function AdminOverviewPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-8">
+      <section className="flex flex-col gap-4 border-b border-[#E5E2D9] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-2 text-xs font-semibold tracking-wide text-[#A37E5E]">{t('admin.overview.eyebrow')}</p>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-[#2B362E] sm:text-3xl">{t('admin.overview.title')}</h1>
-          <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]">{t('admin.overview.subtitle')}</p>
+          <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/70">{t('admin.overview.subtitle')}</p>
         </div>
         <button className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 self-start whitespace-nowrap rounded-lg border border-[#E5E2D9] bg-white px-3 text-xs font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto" type="button" onClick={() => loadOverview()} disabled={isLoading}>
           <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} strokeWidth={1.75} aria-hidden="true" />{t('admin.overview.refresh')}
         </button>
       </section>
 
-      {hasError && (
-        <div className="flex flex-col items-start gap-3 rounded-xl border border-[#E5E2D9] bg-white p-6 sm:flex-row sm:items-center sm:justify-between" role="alert">
-          <p className="text-sm text-[#1C221E]">{t('admin.overview.loadError')}</p>
-          <button className="button-primary h-10 px-4 text-xs" type="button" onClick={() => loadOverview()}>{t('admin.overview.retry')}</button>
+      {hasError ? (
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-[#E5E2D9] bg-white p-8 text-center shadow-sm" role="alert">
+          <ChartNoAxesCombined className="h-8 w-8 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />
+          <p className="max-w-prose text-sm leading-relaxed text-[#1C221E]">{t('admin.overview.loadError')}</p>
+          <button className="button-primary h-10 px-4 text-sm" type="button" onClick={() => loadOverview()}>{t('admin.overview.retry')}</button>
         </div>
-      )}
+      ) : <>
 
       <section aria-label={t('admin.overview.metricsLabel')}>
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy={isLoading} aria-label={isLoading ? t('common.loading') : undefined}>
           {isLoading ? [0, 1, 2, 3, 4, 5].map((item) => <StatSkeleton key={item} />) : metrics.map(({ key, value, Icon }, index) => (
             <motion.article
               key={key}
-              className="rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm"
+              className="flex min-w-0 items-start justify-between gap-4 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.24, delay: index * 0.04 }}
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FAF9F5] text-[#A37E5E]">
-                <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <div className="min-w-0">
+                <h2 className="text-sm font-medium leading-relaxed text-[#1C221E]/75">{t(`admin.metrics.${key}`)}</h2>
+                <p className="mt-2 tabular-nums text-2xl font-semibold tracking-tight text-[#2B362E]" dir="ltr">{number(value)}</p>
+                <p className="mt-2 text-xs leading-relaxed text-[#1C221E]/60">{t(`admin.metrics.captions.${key}`)}</p>
+              </div>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2B362E]/10 text-[#2B362E]">
+                <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
               </span>
-              <p className="mt-4 tabular-nums text-2xl font-semibold tracking-tight text-[#2B362E]" dir="ltr">{number(value)}</p>
-              <h2 className="mt-1 text-xs font-medium text-[#1C221E]/75">{t(`admin.metrics.${key}`)}</h2>
-              <p className="mt-2 truncate text-xs text-[#1C221E]/60" title={t(`admin.metrics.captions.${key}`)}>{t(`admin.metrics.captions.${key}`)}</p>
             </motion.article>
           ))}
         </div>
@@ -426,20 +389,20 @@ export default function AdminOverviewPage() {
 
       {isLoading ? (
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-label={t('admin.charts.loadingLabel')} aria-busy="true">
-          <div className="animate-pulse rounded-xl border border-[#2B362E]/10 bg-white p-6 lg:col-span-5"><div className="h-4 w-1/2 rounded-lg bg-[#E5E2D9]/60" /><div className="mt-5 h-48 rounded-lg bg-[#E5E2D9]/60" /></div>
-          <div className="animate-pulse rounded-xl border border-[#2B362E]/10 bg-white p-6 lg:col-span-7"><div className="h-4 w-1/2 rounded-lg bg-[#E5E2D9]/60" /><div className="mt-5 h-48 rounded-lg bg-[#E5E2D9]/60" /></div>
-          <div className="animate-pulse rounded-xl border border-[#2B362E]/10 bg-white p-6 lg:col-span-12"><div className="h-4 w-1/3 rounded-lg bg-[#E5E2D9]/60" /><div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((item) => <div key={item} className="h-10 rounded-lg bg-[#E5E2D9]/60" />)}</div></div>
+          <div className="animate-pulse rounded-xl border border-[#E5E2D9] bg-white p-6 lg:col-span-5"><div className="h-4 w-1/2 rounded-lg bg-[#E5E2D9]/60" /><div className="mt-5 h-48 rounded-lg bg-[#E5E2D9]/60" /></div>
+          <div className="animate-pulse rounded-xl border border-[#E5E2D9] bg-white p-6 lg:col-span-7"><div className="h-4 w-1/2 rounded-lg bg-[#E5E2D9]/60" /><div className="mt-5 h-48 rounded-lg bg-[#E5E2D9]/60" /></div>
+          <div className="animate-pulse rounded-xl border border-[#E5E2D9] bg-white p-6 lg:col-span-12"><div className="h-4 w-1/3 rounded-lg bg-[#E5E2D9]/60" /><div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((item) => <div key={item} className="h-10 rounded-lg bg-[#E5E2D9]/60" />)}</div></div>
         </section>
       ) : stats && (
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-label={t('admin.charts.sectionLabel')}>
-          <PlatformDonut stats={stats} t={t} number={number} reducedMotion={reducedMotion} />
+          <PlatformDonut stats={stats} t={t} number={number} />
           <ActivityTrajectory series={activitySeries} t={t} number={number} language={i18n.language} reducedMotion={reducedMotion} />
           <SpecializationBars specializations={specializationSeries} t={t} number={number} reducedMotion={reducedMotion} />
         </section>
       )}
 
       {!isLoading && stats && (
-        <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,0.85fr)]">
+        <section className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1.65fr)_minmax(16rem,0.85fr)]">
           <article className="rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm">
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
@@ -454,7 +417,7 @@ export default function AdminOverviewPage() {
                 <ChartNoAxesCombined className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />
                 <h3 className="text-sm font-semibold text-[#2B362E]">{t('admin.activities.emptyTitle')}</h3>
                 <p className="max-w-prose text-xs leading-relaxed text-[#1C221E]/75">{t('admin.activities.emptyBody')}</p>
-                <Link className="button-primary h-10 px-4 text-xs" to="/admin/users">{t('admin.actions.manageUsers')}</Link>
+                <Link className="button-primary h-10 px-4 text-sm" to="/admin/users">{t('admin.actions.manageUsers')}</Link>
               </div>
             ) : (
               <ol className="divide-y divide-[#E5E2D9]">
@@ -469,18 +432,18 @@ export default function AdminOverviewPage() {
                   }
 
                   return (
-                    <motion.li key={`${activity.type}-${activity.entity_id}-${activity.occurred_at}-${index}`} className="flex items-start gap-3 py-4 first:pt-0 last:pb-0" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, delay: index * 0.025 }}>
+                    <motion.li key={`${activity.type}-${activity.entity_id}-${activity.occurred_at}-${index}`} className="flex min-w-0 flex-wrap items-start gap-3 py-4 first:pt-0 last:pb-0 sm:flex-nowrap" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, delay: index * 0.025 }}>
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FAF9F5] text-[#2B362E]">
                         <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <p className="text-xs font-semibold text-[#2B362E]">{title}</p>
+                          <p className="text-sm font-semibold text-[#2B362E]">{title}</p>
                           <time className="text-[10px] text-[#1C221E]/60" dir="ltr" dateTime={activity.occurred_at}>{formatActivityDate(activity.occurred_at, i18n.language)}</time>
                         </div>
-                        <p className="mt-1 text-xs leading-relaxed text-[#1C221E]/80" dir="auto">{description}</p>
+                        <p className="mt-1 text-sm leading-relaxed text-[#1C221E]/80" dir="auto">{description}</p>
                       </div>
-                      <Link className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[10px] font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to={link}>
+                      <Link className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to={link}>
                         {t('admin.activities.open')}<ArrowUpRight className="h-3 w-3 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
                       </Link>
                     </motion.li>
@@ -493,10 +456,10 @@ export default function AdminOverviewPage() {
           <aside className="rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm">
             <p className="mb-2 text-xs font-semibold tracking-wide text-[#A37E5E]">{t('admin.summary.eyebrow')}</p>
             <h2 className="text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.summary.title')}</h2>
-            <div className="mt-5 space-y-4">
-              <Link className="button-primary h-10 w-full px-4 text-xs" to="/admin/users">{t('admin.actions.manageUsers')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></Link>
-              <Link className="button-secondary h-10 w-full px-4 text-xs" to="/admin/training-providers">{t('admin.actions.manageTrainingProviders')}</Link>
-              <Link className="button-secondary h-10 w-full px-4 text-xs" to="/admin/course-providers">{t('admin.actions.manageCourseProviders')}</Link>
+            <div className="mt-6 space-y-3">
+              <Link className="button-primary h-10 w-full px-4 text-sm" to="/admin/users">{t('admin.actions.manageUsers')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></Link>
+              <Link className="button-secondary h-10 w-full px-4 text-sm" to="/admin/training-providers">{t('admin.actions.manageTrainingProviders')}</Link>
+              <Link className="button-secondary h-10 w-full px-4 text-sm" to="/admin/course-providers">{t('admin.actions.manageCourseProviders')}</Link>
             </div>
           </aside>
         </section>
@@ -508,6 +471,7 @@ export default function AdminOverviewPage() {
           <div className="rounded-xl border border-[#E5E2D9] bg-white p-6"><div className="animate-pulse space-y-5"><div className="h-4 w-1/2 rounded-lg bg-[#E5E2D9]/60" /><div className="h-10 rounded-lg bg-[#E5E2D9]/60" /><div className="h-10 rounded-lg bg-[#E5E2D9]/60" /></div></div>
         </div>
       )}
+      </>}
     </div>
   );
 }
