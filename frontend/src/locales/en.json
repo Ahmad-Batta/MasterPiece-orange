@@ -31,6 +31,11 @@
     "governorates": { "Amman": "Amman", "Zarqa": "Zarqa", "Irbid": "Irbid", "Aqaba": "Aqaba", "Mafraq": "Mafraq", "Jarash": "Jarash", "Ajloun": "Ajloun", "Balqa": "Balqa", "Madaba": "Madaba", "Karak": "Karak", "Tafilah": "Tafilah", "Ma'an": "Ma'an" }
   },
   "provider": {
+    "workSchedule": "Work schedule",
+    "workSchedules": { "Full-time": "Full-time", "Part-time": "Part-time", "Contract": "Contract", "Internship": "Internship", "Temporary": "Temporary" },
+    "basicDetails": "Basic information",
+    "audienceDetails": "Target audience",
+    "publishingDetails": "Publishing",
     "trainingFree": "Publishing training opportunities is completely free: no posting fee and no commission.",
     "featured": "Featured Opportunity",
     "featureTitle": "Feature your opportunities",

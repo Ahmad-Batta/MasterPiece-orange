@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { BriefcaseBusiness, Plus, X } from 'lucide-react';
+import { Fragment, useEffect, useState } from 'react';
+import { BriefcaseBusiness, MoreHorizontal, Plus, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
@@ -64,6 +64,7 @@ export default function CompanyJobsPage() {
   const [busy, setBusy] = useState(false);
   const [writing, setWriting] = useState(false);
   const [actionId, setActionId] = useState(null);
+  const [expandedIds, setExpandedIds] = useState([]);
   const [featuredCredits, setFeaturedCredits] = useState(null);
   const [creditsLoadError, setCreditsLoadError] = useState(false);
   const [promotionMessage, setPromotionMessage] = useState('');
@@ -189,6 +190,13 @@ export default function CompanyJobsPage() {
   }
   function isDraft(item) {
     return item.status === 'closed' && !verified && Boolean(item.provider_type);
+  }
+  function workSchedule(value) {
+    if (!value) return t('admin.catalog.jobs.typeUnknown');
+    return t(`provider.workSchedules.${value}`, { defaultValue: value });
+  }
+  function toggleDetails(id) {
+    setExpandedIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
   }
   const refresh = () => setRetry((value) => value + 1);
 
@@ -346,49 +354,78 @@ export default function CompanyJobsPage() {
     finally { setActionId(null); }
   }
 
-  return <section className="space-y-8">
+  return <section className="min-w-0 space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-4"><IconBadge icon={BriefcaseBusiness} large /><div><h1 className="section-title">{t('provider.opportunitiesTitle')}</h1><p className="mt-1 text-sm text-[#1C221E]/70">{t('provider.opportunitiesIntro')}</p></div></div><Button onClick={() => open()} disabled={loading || !profile}><Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('provider.create')}</Button></header>
-    {profile && <div className="surface-card flex flex-wrap items-center justify-between gap-4"><div className="space-y-2 text-sm"><p>{t('provider.currentType')}: <strong>{profile.provider_type ? providerLabel(profile.provider_type) : t('provider.selectType')}</strong></p>{profile.provider_type === 'course_provider' && <p className="text-[#1C221E]/75">{t('provider.courseShareHint')} <bdi dir="ltr">20%</bdi></p>}</div><Link className="button-secondary" to="/company/profile">{t('provider.changeType')}</Link></div>}
-    {profile?.provider_type === 'internship_provider' && <p className="surface-card text-sm leading-relaxed text-[#2B362E]">{t('provider.trainingFree')}</p>}
-    {profile && <section className="surface-card space-y-4" aria-labelledby="feature-title">
+    {profile && <div className="surface-card flex flex-wrap items-center justify-between gap-3 py-3"><div className="space-y-1 text-sm"><p>{t('provider.currentType')}: <strong>{profile.provider_type ? providerLabel(profile.provider_type) : t('provider.selectType')}</strong></p>{profile.provider_type === 'course_provider' && <p className="text-[#1C221E]/75">{t('provider.courseShareHint')} <bdi dir="ltr">20%</bdi></p>}{profile.provider_type === 'internship_provider' && <p className="text-[#1C221E]/75">{t('provider.trainingFree')}</p>}</div><Link className="button-secondary" to="/company/profile">{t('provider.changeType')}</Link></div>}
+    {profile && <section className="surface-card flex flex-wrap items-center justify-between gap-2 py-3" aria-labelledby="feature-title"><div className="space-y-1">
       <h2 id="feature-title" className="text-lg font-semibold text-[#2B362E]">{t('provider.featureTitle')}</h2>
       <p className="text-sm leading-relaxed text-[#1C221E]/75">{t('provider.featureHint')}</p>
       <p className="text-sm">{t('provider.featureCreditsBalance')}: <bdi dir="ltr" className="tabular-nums">{featuredCredits ?? '—'}</bdi></p>
       {creditsLoadError && <p className="text-sm text-[#B91C1C]" role="alert">{t('provider.featureBalanceError')}</p>}
       {promotionMessage && <p role={promotionError ? 'alert' : 'status'} className={`text-sm leading-relaxed ${promotionError ? 'text-[#B91C1C]' : 'text-[#2B362E]'}`}>{promotionMessage}</p>}
-      <Button variant="secondary" onClick={openBilling}>{t(featuredCredits !== null && featuredCredits <= 1 ? 'provider.featureRenew' : 'provider.featureBuy')} <bdi dir="ltr">5</bdi> {t('provider.featureCreditsUnit')}: <bdi dir="ltr">10 JOD</bdi></Button>
+      </div><Button variant="secondary" onClick={openBilling}>{t(featuredCredits !== null && featuredCredits <= 1 ? 'provider.featureRenew' : 'provider.featureBuy')} <bdi dir="ltr">5</bdi> {t('provider.featureCreditsUnit')}: <bdi dir="ltr">10 JOD</bdi></Button>
     </section>}
     {!verified && profile && <p className="surface-card text-sm text-[#8E6B4D]" role="status">{t('provider.draftOnly')}</p>}
     {loading ? <div className="grid gap-6 md:grid-cols-2" aria-busy="true" aria-label={t('common.loading')}><div className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60" /><div className="surface-card h-56 animate-pulse bg-[#E5E2D9]/60" /></div>
       : loadError ? <div className="surface-card space-y-4"><p role="alert">{t('provider.loadError')}</p><Button onClick={refresh}>{t('seeker.retry')}</Button></div>
         : items.length ? <>
-          <div className="grid gap-6">
-            {items.map((item) => <article key={item.id} className="surface-card min-w-0">
-              <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E2D9] pb-6">
+          <div className="hidden overflow-x-auto rounded-xl border border-[#E5E2D9] bg-white shadow-sm md:block">
+            <table className="w-full min-w-[900px] table-fixed text-start text-sm">
+              <colgroup><col className="w-[21%]" /><col className="w-[16%]" /><col className="w-[14%]" /><col className="w-[12%]" /><col className="w-[10%]" /><col className="w-[8%]" /><col className="w-[11%]" /><col className="w-[8%]" /></colgroup>
+              <thead className="bg-[#FAF9F5] text-xs text-[#2B362E]"><tr>
+                <th scope="col" className="px-4 py-3 text-start">{t('provider.title')}</th>
+                <th scope="col" className="px-4 py-3 text-start">{t('admin.jobDetails.specialization')}</th>
+                <th scope="col" className="px-4 py-3 text-start">{t('admin.jobDetails.location')}</th>
+                <th scope="col" className="px-3 py-3 text-start">{t('provider.workSchedule')}</th>
+                <th scope="col" className="px-4 py-3 text-start">{t('common.status')}</th>
+                <th scope="col" className="px-4 py-3 text-start">{t('admin.jobDetails.applicantsCount')}</th>
+                <th scope="col" className="px-4 py-3 text-start">{t('admin.jobDetails.posted')}</th>
+                <th scope="col" className="px-4 py-3 text-start">{t('common.actions')}</th>
+              </tr></thead>
+              <tbody className="divide-y divide-[#E5E2D9]">
+                {items.map((item) => <Fragment key={item.id}><tr className="align-middle hover:bg-[#FAF9F5]/60">
+                  <td className="px-4 py-3"><strong className="block break-words text-[#2B362E]" dir="auto">{item.title}</strong><span className="block truncate text-xs text-[#1C221E]/65" dir="auto">{profile?.company_name || t('admin.catalog.jobs.companyUnknown')} · {providerLabel(item.provider_type)}</span>{item.is_featured && <span className="block text-xs font-semibold text-[#2B362E]">{t('provider.featured')}</span>}<button type="button" className="mt-1 text-xs font-medium text-[#8E6B4D] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" aria-expanded={expandedIds.includes(item.id)} onClick={() => toggleDetails(item.id)}>{t('admin.jobDetails.viewDetails')}</button></td>
+                  <td className="max-w-48 px-4 py-3" dir="auto">{item.target_major_codes?.length ? item.target_major_codes.map((code) => targetName(majors.find((entry) => entry.code === code), code)).join(' · ') : item.category || t('admin.catalog.jobs.categoryUnknown')}</td>
+                  <td className="px-4 py-3" dir="auto">{item.location || t('admin.catalog.jobs.locationUnknown')}</td>
+                  <td className="px-3 py-3">{workSchedule(item.job_type)}</td>
+                  <td className="px-4 py-3"><StatusPill tone={isDraft(item) ? 'warning' : item.status === 'active' ? 'success' : 'neutral'}>{isDraft(item) ? t('provider.draft') : t(`companyWorkspace.status.${item.status}`, { defaultValue: t('provider.statusUnknown') })}</StatusPill></td>
+                  <td className="px-4 py-3 tabular-nums" dir="ltr">{number.format(item.applicants_count ?? 0)}</td>
+                  <td className="px-4 py-3 tabular-nums" dir="ltr">{recordDate(item.created_at)}</td>
+                  <td className="px-2 py-3"><details><summary className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-[#E5E2D9] text-[#2B362E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" aria-label={t('common.actions')}><MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></summary><div className="mt-2 flex min-w-36 flex-col gap-1 rounded-lg border border-[#E5E2D9] bg-white p-2">{item.status === 'active' && !item.is_featured && <Button variant="secondary" onClick={() => featureOpportunity(item)} loading={actionId === item.id} disabled={Boolean(actionId) || loading || loadError || !verified}>{t('provider.featureAction')}</Button>}<Button variant="secondary" onClick={() => open(item)}>{t('common.edit')}</Button><Button variant="secondary" onClick={() => changeStatus(item)} loading={actionId === item.id} disabled={!verified && item.status !== 'active'}>{t(item.status === 'active' ? 'provider.close' : 'provider.publish')}</Button><Button variant="secondary" onClick={() => remove(item)} disabled={actionId === item.id}>{t('common.delete')}</Button>{!verified && item.status === 'closed' && <p className="max-w-40 text-xs text-[#1C221E]/70">{t('provider.publishRequiresVerification')}</p>}</div></details></td>
+                </tr>{expandedIds.includes(item.id) && <tr className="bg-[#FAF9F5]/70"><td colSpan={8} className="px-4 py-4"><dl className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4"><div className="min-w-0 sm:col-span-2"><dt className="font-semibold text-[#2B362E]">{t('admin.jobDetails.description')}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]/75" dir="auto">{item.description || t('admin.jobDetails.notProvided')}</dd></div>{item.target_career_path_slugs?.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('provider.paths')}</dt><dd className="mt-1 break-words" dir="auto">{item.target_career_path_slugs.map((slug) => targetName(paths.find((entry) => entry.slug === slug), slug)).join(' · ')}</dd></div>}{item.required_skills?.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('companyWorkspace.requirements')}</dt><dd className="mt-1 break-words" dir="auto">{item.required_skills.join(' · ')}</dd></div>}{item.course_details && <CourseCardDetails details={item.course_details} t={t} />}{item.internship_details && <div><dt className="font-semibold text-[#2B362E]">{t('provider.internshipDetails')}</dt><dd className="mt-1 whitespace-pre-wrap break-words" dir="auto">{item.internship_details}</dd></div>}{item.internship_duration_weeks && <div><dt className="font-semibold text-[#2B362E]">{t('provider.durationWeeks')}</dt><dd className="mt-1"><bdi dir="ltr">{item.internship_duration_weeks}</bdi> {t('provider.weeksUnit')}</dd></div>}{item.course_fee_amount != null && <div><dt className="font-semibold text-[#2B362E]">{t('provider.feeAmount')}</dt><dd className="mt-1">{Number(item.course_fee_amount) === 0 ? t('provider.free') : <bdi dir="ltr">{t('provider.fee', { amount: Number(item.course_fee_amount).toFixed(2), currency: item.course_fee_currency })}</bdi>}</dd></div>}</dl></td></tr>}</Fragment>)}
+              </tbody>
+            </table>
+          </div>
+          <div className="grid gap-3 md:hidden">
+            {items.map((item) => <article key={item.id} className="surface-card min-w-0 p-4">
+              <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E2D9] pb-3">
                 <div className="min-w-0 space-y-1">
                   <h2 className="break-words text-lg font-semibold text-[#2B362E]" dir="auto">{item.title}</h2>
                   {item.is_featured && <span className="inline-flex rounded-full bg-[#2B362E] px-4 py-2 text-xs font-semibold text-white">{t('provider.featured')}</span>}
+                  <p className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.applicantsCount')}: <bdi dir="ltr">{number.format(item.applicants_count ?? 0)}</bdi> · {recordDate(item.created_at)}</p>
                 </div>
                 <StatusPill tone={isDraft(item) ? 'warning' : item.status === 'active' ? 'success' : 'neutral'}>
                   {isDraft(item) ? t('provider.draft') : t(`companyWorkspace.status.${item.status}`, { defaultValue: t('provider.statusUnknown') })}
                 </StatusPill>
               </header>
-              <dl className="grid gap-4 py-6 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <details className="py-3"><summary className="cursor-pointer text-sm font-medium text-[#8E6B4D]">{t('admin.jobDetails.viewDetails')}</summary><dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('admin.jobDetails.description')}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]" dir="auto">{item.description || t('admin.jobDetails.notProvided')}</dd></div>
                 <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.catalog.jobs.columns.company')}</dt><dd className="mt-1 break-words font-medium text-[#2B362E]" dir="auto">{profile?.company_name || t('admin.catalog.jobs.companyUnknown')}</dd><p className="mt-1 text-xs text-[#1C221E]/65">{providerLabel(item.provider_type)}</p></div>
                 <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.specialization')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.target_major_codes?.length ? item.target_major_codes.map((code) => targetName(majors.find((entry) => entry.code === code), code)).join(' · ') : item.category || t('admin.catalog.jobs.categoryUnknown')}</dd></div>
                 <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.location')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.location || t('admin.catalog.jobs.locationUnknown')}</dd></div>
-                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.jobType')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.job_type || t('admin.catalog.jobs.typeUnknown')}</dd></div>
+                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('provider.workSchedule')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{workSchedule(item.job_type)}</dd></div>
                 <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.applicantsCount')}</dt><dd className="mt-1 tabular-nums text-[#1C221E]" dir="ltr">{number.format(item.applicants_count ?? 0)}</dd></div>
                 <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.posted')}</dt><dd className="mt-1 tabular-nums text-[#1C221E]" dir="ltr">{recordDate(item.created_at)}</dd></div>
               </dl>
-              <dl className="grid gap-4 border-t border-[#E5E2D9] py-6 text-sm sm:grid-cols-2">
+              <dl className="mt-3 grid gap-2 border-t border-[#E5E2D9] pt-3 text-sm sm:grid-cols-2">
+                {item.required_skills?.length > 0 && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('companyWorkspace.requirements')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.required_skills.join(' · ')}</dd></div>}
                 {item.target_career_path_slugs?.length > 0 && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.paths')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.target_career_path_slugs.map((slug) => targetName(paths.find((entry) => entry.slug === slug), slug)).join(' · ')}</dd></div>}
                 <CourseCardDetails details={item.course_details} t={t} />
-                {item.internship_details && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.internshipDetails')}</dt><dd className="mt-1 line-clamp-2 text-[#1C221E]" dir="auto">{item.internship_details}</dd></div>}
+                {item.internship_details && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.internshipDetails')}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]" dir="auto">{item.internship_details}</dd></div>}
                 {item.course_fee_amount != null && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.feeAmount')}</dt><dd className="mt-1 text-[#1C221E]">{Number(item.course_fee_amount) === 0 ? t('provider.free') : <bdi dir="ltr" className="tabular-nums">{t('provider.fee', { amount: Number(item.course_fee_amount).toFixed(2), currency: item.course_fee_currency })}</bdi>}</dd></div>}
                 {item.internship_duration_weeks && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.durationWeeks')}</dt><dd className="mt-1 text-[#1C221E]"><bdi dir="ltr" className="tabular-nums">{item.internship_duration_weeks}</bdi> {t('provider.weeksUnit')}</dd></div>}
-              </dl>
-              <footer className="border-t border-[#E5E2D9] pt-6">
+              </dl></details>
+              <footer className="border-t border-[#E5E2D9] pt-3">
                 <div className="flex flex-wrap items-center gap-2">
                   {item.status === 'active' && !item.is_featured && <Button variant="secondary" onClick={() => featureOpportunity(item)} loading={actionId === item.id} disabled={Boolean(actionId) || loading || loadError || !verified}>{t('provider.featureAction')}</Button>}
                   <Button variant="secondary" onClick={() => open(item)}>{t('common.edit')}</Button>
@@ -402,26 +439,25 @@ export default function CompanyJobsPage() {
           <PaginationBar page={page} lastPage={pagination.last_page} onChange={setPage} />
         </>
           : <div className="surface-card flex flex-col items-center gap-4 text-center"><BriefcaseBusiness className="h-8 w-8 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><h2 className="text-lg font-semibold">{t('provider.emptyTitle')}</h2><p className="text-sm">{t('provider.emptyBody')}</p><Button onClick={() => open()}>{t('provider.create')}</Button></div>}
-    {modalOpen && <ModalShell className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C221E]/50 p-4" canClose={!busy} onClose={() => setModalOpen(false)}><form className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm" onSubmit={save} noValidate><div className="flex items-center justify-between gap-4"><h2 className="text-lg font-semibold text-[#2B362E]">{t(editing ? 'provider.edit' : 'provider.create')}</h2><button type="button" className="button-secondary h-10 w-10 px-0" onClick={() => setModalOpen(false)} disabled={busy} aria-label={t('common.close')}><X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></button></div><p className="text-sm text-[#1C221E]/70">{providerLabel(editing ? editing.provider_type : profile.provider_type)}</p>
-      <FormField label={t('provider.title')} value={form.title} onChange={(event) => change('title', event.target.value)} error={errors.title} required />
-      <FormField as="textarea" inputClassName="h-32 py-3" label={t(profile.provider_type === 'course_provider' && isTypedPost ? 'provider.courseDescription' : 'provider.description')} value={form.content} onChange={(event) => change('content', event.target.value)} error={errors.content} required />
-      <FormField label={t('provider.location')} value={form.location} onChange={(event) => change('location', event.target.value)} error={errors.location} />
-      {isTypedPost ? <><TargetChoices title={t('provider.majors')} options={majors} field="target_major_codes" valueKey="code" selected={form.target_major_codes} onToggle={toggleTarget} name={name} error={errors.target_major_codes} /><TargetChoices title={t('provider.paths')} options={paths} field="target_career_path_slugs" valueKey="slug" selected={form.target_career_path_slugs} onToggle={toggleTarget} name={name} error={errors.target_career_path_slugs} />
-        {profile.provider_type === 'internship_provider' ? <div className="grid gap-4 sm:grid-cols-2"><FormField as="textarea" inputClassName="h-28 py-3" label={t('provider.internshipDetails')} value={form.internship_details} onChange={(event) => change('internship_details', event.target.value)} error={errors.internship_details} /><FormField type="number" dir="ltr" min="1" step="1" label={t('provider.durationWeeks')} value={form.internship_duration_weeks} onChange={(event) => change('internship_duration_weeks', event.target.value)} error={errors.internship_duration_weeks} /></div>
-          : <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+    {modalOpen && <ModalShell className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C221E]/50 p-3 sm:p-4" canClose={!busy} onClose={() => setModalOpen(false)}><form className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[#E5E2D9] bg-white shadow-sm" onSubmit={save} noValidate><div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#E5E2D9] bg-white px-4 py-3 sm:px-6"><div><h2 className="text-lg font-semibold text-[#2B362E]">{t(editing ? 'provider.edit' : 'provider.create')}</h2><p className="text-sm text-[#1C221E]/70">{providerLabel(editing ? editing.provider_type : profile.provider_type)}</p></div><button type="button" className="button-secondary h-10 w-10 px-0" onClick={() => setModalOpen(false)} disabled={busy} aria-label={t('common.close')}><X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></button></div><div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
+      <section className="space-y-3"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.basicDetails')}</h3><div className="grid gap-3 sm:grid-cols-2"><FormField label={t('provider.title')} value={form.title} onChange={(event) => change('title', event.target.value)} error={errors.title} required /><FormField label={t('provider.location')} value={form.location} onChange={(event) => change('location', event.target.value)} error={errors.location} /></div>
+      <FormField as="textarea" inputClassName="h-20 min-h-20 resize-y py-2" label={t(profile.provider_type === 'course_provider' && isTypedPost ? 'provider.courseDescription' : 'provider.description')} value={form.content} onChange={(event) => change('content', event.target.value)} error={errors.content} required /></section>
+      {isTypedPost ? <><section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.audienceDetails')}</h3><TargetChoices title={t('provider.majors')} options={majors} field="target_major_codes" valueKey="code" selected={form.target_major_codes} onToggle={toggleTarget} name={name} error={errors.target_major_codes} /><TargetChoices title={t('provider.paths')} options={paths} field="target_career_path_slugs" valueKey="slug" selected={form.target_career_path_slugs} onToggle={toggleTarget} name={name} error={errors.target_career_path_slugs} /></section>
+        {profile.provider_type === 'internship_provider' ? <section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.internshipDetails')}</h3><div className="grid gap-3 sm:grid-cols-2"><FormField as="textarea" inputClassName="h-20 min-h-20 resize-y py-2" label={t('provider.internshipDetails')} value={form.internship_details} onChange={(event) => change('internship_details', event.target.value)} error={errors.internship_details} /><FormField type="number" dir="ltr" min="1" step="1" label={t('provider.durationWeeks')} value={form.internship_duration_weeks} onChange={(event) => change('internship_duration_weeks', event.target.value)} error={errors.internship_duration_weeks} /></div></section>
+          : <section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.courseDetails')}</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
               <FormField type="number" dir="ltr" min="1" step="1" label={t('provider.courseHours')} value={form.course_hours} onChange={(event) => change('course_hours', event.target.value)} error={errors.course_hours} />
               <FormField as="select" label={t('provider.deliveryMode')} value={form.delivery_mode} onChange={(event) => change('delivery_mode', event.target.value)}><option value="">{t('provider.selectOption')}</option>{deliveryModes.map((mode) => <option key={mode} value={mode}>{t(`provider.deliveryModes.${mode}`)}</option>)}</FormField>
               <FormField as="select" label={t('provider.courseLevel')} value={form.course_level} onChange={(event) => change('course_level', event.target.value)}><option value="">{t('provider.selectOption')}</option>{courseLevels.map((level) => <option key={level} value={level}>{displayCourseValue(level, 'levels', t)}</option>)}</FormField>
               <FormField as="select" label={t('provider.courseOutcomes')} value={form.course_outcomes} onChange={(event) => change('course_outcomes', event.target.value)}><option value="">{t('provider.selectOption')}</option>{courseOutcomes.map((outcome) => <option key={outcome} value={outcome}>{displayCourseValue(outcome, 'outcomes', t)}</option>)}</FormField>
             </div>
-            <fieldset className="space-y-4">
+            <fieldset className="space-y-3">
               <legend className="text-sm font-semibold text-[#2B362E]">{t('provider.courseSchedule')}</legend>
               <p className="text-sm text-[#1C221E]/70">{t('provider.courseScheduleHint')}</p>
               <p className="text-xs text-[#1C221E]/70">{t('provider.midnightHint')} <bdi dir="ltr">12:00 AM</bdi> · {t('provider.noonHint')} <bdi dir="ltr">12:00 PM</bdi></p>
               {weekdays.map((day) => {
                 const slot = form.course_schedule.find((item) => item.day === day);
-                return <div key={day} className="rounded-xl border border-[#E5E2D9] bg-white p-4">
+                return <div key={day} className="rounded-lg border border-[#E5E2D9] bg-white p-3">
                   <label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-[#1C221E]">
                     <input type="checkbox" checked={Boolean(slot)} onChange={() => toggleCourseDay(day)} className="h-4 w-4 accent-[#2B362E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" />
                     {t(`provider.weekdays.${day}`)}
@@ -436,22 +472,22 @@ export default function CompanyJobsPage() {
             <div className="grid gap-4 sm:grid-cols-2"><FormField type="number" dir="ltr" min="0" step="0.01" label={t('provider.feeAmount')} value={form.course_fee_amount} onChange={(event) => change('course_fee_amount', event.target.value)} error={errors.course_fee_amount} required /><FormField dir="ltr" label={t('provider.currency')} maxLength={3} value={form.course_fee_currency} onChange={(event) => change('course_fee_currency', event.target.value.toUpperCase())} error={errors.course_fee_currency} required /></div>
             <p className="text-xs text-[#1C221E]/70">{t('provider.lowCostHintGeneral')}</p>
             <p className="text-xs text-[#1C221E]/70">{t('provider.courseShareHint')} <bdi dir="ltr">20%</bdi></p>
-          </div>}</>
+          </section>}</>
         : <div className="space-y-4"><div className="grid gap-4 sm:grid-cols-2"><FormField label={t('companyWorkspace.jobType')} value={form.job_type} onChange={(event) => change('job_type', event.target.value)} /><FormField label={t('companyWorkspace.experienceLevel')} value={form.experience_level} onChange={(event) => change('experience_level', event.target.value)} /><FormField type="number" dir="ltr" min="0" label={t('companyWorkspace.salaryMin')} value={form.salary_min} onChange={(event) => change('salary_min', event.target.value)} /><FormField type="number" dir="ltr" min="0" label={t('companyWorkspace.salaryMax')} value={form.salary_max} onChange={(event) => change('salary_max', event.target.value)} /></div><FormField label={t('companyWorkspace.requirements')} value={form.required_skills} onChange={(event) => change('required_skills', event.target.value)} placeholder={t('companyWorkspace.skillsHint')} /><Button variant="secondary" onClick={writeDescription} loading={writing} disabled={busy}>{t('companyWorkspace.writeAi')}</Button></div>}
-      <FormField as="select" label={t('common.status')} value={profile.provider_type === 'course_provider' && isTypedPost ? form.status : verified ? form.status : 'closed'} onChange={(event) => change('status', event.target.value)} error={errors.status || (!verified && form.status === 'active' ? t('provider.verificationRequired') : '')} disabled={!verified && !(profile.provider_type === 'course_provider' && isTypedPost)}><option value="active">{t('companyWorkspace.status.active')}</option><option value="closed">{!verified && isTypedPost ? t('provider.draft') : t('companyWorkspace.status.closed')}</option></FormField>
-      <div className="flex flex-wrap gap-3"><Button type="submit" loading={busy}>{t('common.save')}</Button><Button variant="secondary" onClick={() => setModalOpen(false)} disabled={busy}>{t('common.cancel')}</Button></div>
+      <section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.publishingDetails')}</h3><FormField as="select" label={t('common.status')} value={profile.provider_type === 'course_provider' && isTypedPost ? form.status : verified ? form.status : 'closed'} onChange={(event) => change('status', event.target.value)} error={errors.status || (!verified && form.status === 'active' ? t('provider.verificationRequired') : '')} disabled={!verified && !(profile.provider_type === 'course_provider' && isTypedPost)}><option value="active">{t('companyWorkspace.status.active')}</option><option value="closed">{!verified && isTypedPost ? t('provider.draft') : t('companyWorkspace.status.closed')}</option></FormField></section>
+      </div><div className="flex shrink-0 flex-wrap gap-3 border-t border-[#E5E2D9] bg-white px-4 py-3 sm:px-6"><Button type="submit" loading={busy}>{t('common.save')}</Button><Button variant="secondary" onClick={() => setModalOpen(false)} disabled={busy}>{t('common.cancel')}</Button></div>
     </form></ModalShell>}
   </section>;
 }
 
 function TargetChoices({ title, options, field, valueKey, selected, onToggle, name, error }) {
-  return <fieldset className="space-y-3"><legend className="text-sm font-semibold text-[#2B362E]">{title}</legend><div className="grid gap-3 sm:grid-cols-2">{options.map((item) => <label key={item[valueKey]} className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4 text-sm hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]"><input type="checkbox" checked={selected.includes(item[valueKey])} onChange={() => onToggle(field, item[valueKey])} className="h-4 w-4 accent-[#2B362E]" /><span dir="auto">{name(item)}</span></label>)}</div>{error && <p className="text-xs text-[#B91C1C]" role="alert">{error}</p>}</fieldset>;
+  return <fieldset className="space-y-2"><legend className="text-sm font-medium text-[#2B362E]">{title}</legend><div className="grid gap-2 sm:grid-cols-2">{options.map((item) => <label key={item[valueKey]} className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-[#A37E5E] ${selected.includes(item[valueKey]) ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#2B362E]' : 'border-[#E5E2D9] bg-white text-[#1C221E] hover:border-[#A37E5E]'}`}><input type="checkbox" checked={selected.includes(item[valueKey])} onChange={() => onToggle(field, item[valueKey])} className="h-4 w-4 shrink-0 accent-[#2B362E]" /><span dir="auto">{name(item)}</span></label>)}</div>{error && <p className="text-xs text-[#B91C1C]" role="alert">{error}</p>}</fieldset>;
 }
 
 function CourseCardDetails({ details, t }) {
   if (!details) return null;
   const course = readCourseDetails(details);
-  if (course.oldDetails) return <div className="min-w-0 sm:col-span-2"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseDetails')}</dt><dd className="mt-1 line-clamp-2 text-[#1C221E]" dir="auto">{course.oldDetails}</dd></div>;
+  if (course.oldDetails) return <div className="min-w-0 sm:col-span-2"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseDetails')}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]" dir="auto">{course.oldDetails}</dd></div>;
 
   return <>
     {course.course_domain && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseDomain')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{displayCourseValue(course.course_domain, 'domains', t)}</dd></div>}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { opportunitySpecialization } from './opportunitySpecialization.js';
+import { localizedSpecialization, opportunitySpecialization } from './opportunitySpecialization.js';
 
 const names = {
   ai: 'الذكاء الاصطناعي',
@@ -35,4 +35,10 @@ test('uses the recorded course domain and leaves missing specialization empty', 
   const course = { provider_type: 'course_provider', category: 'Information Technology', course_details: 'Course / دورة:\nDomain / المجال: Web development / تطوير الويب' };
   assert.equal(opportunitySpecialization(course, translate), 'تطوير الويب');
   assert.equal(opportunitySpecialization({}, translate), '');
+});
+
+test('localizes a candidate major stored as an English name or an academic code', () => {
+  assert.equal(localizedSpecialization('Computer Information Systems', translate), names.cis);
+  assert.equal(localizedSpecialization('CS', translate), names.cs);
+  assert.equal(localizedSpecialization('', translate), '');
 });

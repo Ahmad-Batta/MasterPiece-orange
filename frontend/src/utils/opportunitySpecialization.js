@@ -10,6 +10,13 @@ const specializationKeys = {
   'computer information systems': 'cis',
 };
 
+export function localizedSpecialization(value, t) {
+  if (!value) return '';
+  const key = specializationKeys[value.trim().toLowerCase()];
+  if (key) return t(`admin.charts.specializations.${key}`);
+  return t(`opportunities.catalogFallback.${value}`, { defaultValue: value });
+}
+
 function courseDomain(details) {
   if (!details?.startsWith('Course / دورة:')) return '';
   const line = details.split('\n').find((entry) => entry.startsWith('Domain / المجال: '));

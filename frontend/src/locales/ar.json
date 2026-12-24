@@ -31,6 +31,11 @@
     "governorates": { "Amman": "عمّان", "Zarqa": "الزرقاء", "Irbid": "إربد", "Aqaba": "العقبة", "Mafraq": "المفرق", "Jarash": "جرش", "Ajloun": "عجلون", "Balqa": "البلقاء", "Madaba": "مادبا", "Karak": "الكرك", "Tafilah": "الطفيلة", "Ma'an": "معان" }
   },
   "provider": {
+    "workSchedule": "نظام العمل",
+    "workSchedules": { "Full-time": "دوام كامل", "Part-time": "دوام جزئي", "Contract": "تعاقد", "Internship": "تدريب", "Temporary": "مؤقت" },
+    "basicDetails": "المعلومات الأساسية",
+    "audienceDetails": "الفئة المستهدفة",
+    "publishingDetails": "النشر",
     "trainingFree": "نشر فرص التدريب مجاني تمامًا: بدون رسوم نشر وبدون عمولة.",
     "featured": "فرصة مميزة",
     "featureTitle": "ميّز فرصك",
