@@ -1,7 +1,7 @@
 import FeaturedCreditPack, { FeaturedPackLabel } from '../components/FeaturedCreditPack';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BriefcaseBusiness, MoreHorizontal, Plus, X } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import Button from '../components/Button';
@@ -38,18 +38,23 @@ function readCourseDetails(details) {
 const blank = {
   title: '', content: '', status: 'closed', location: '', category_id: '', job_type: '',
   salary_min: '', salary_max: '', experience_level: '', required_skills: '',
-  target_major_codes: [], target_career_path_slugs: [], internship_details: '',
+  target_major_codes: [], target_career_path_slugs: [], required_academic_course_codes: [], internship_details: '',
   internship_duration_weeks: '', course_domain: '', course_schedule: [], course_hours: '', delivery_mode: '', course_level: '', course_outcomes: '', course_fee_amount: '', course_fee_currency: 'JOD',
 };
 
 export default function CompanyJobsPage() {
   const { t, i18n } = useTranslation();
+  const location = useLocation();
   const { notify } = useToast();
   const confirm = useConfirm();
   const [profile, setProfile] = useState(null);
   const [items, setItems] = useState([]);
   const [majors, setMajors] = useState([]);
   const [paths, setPaths] = useState([]);
+  const [academicCourses, setAcademicCourses] = useState([]);
+  const [courseSearch, setCourseSearch] = useState('');
+  const [coursePage, setCoursePage] = useState(1);
+  const [courseCatalogError, setCourseCatalogError] = useState(false);
   const [categories, setCategories] = useState([]);
   const [pagination, setPagination] = useState({ last_page: 1 });
   const [page, setPage] = useState(1);
@@ -60,6 +65,9 @@ export default function CompanyJobsPage() {
   const [jobsError, setJobsError] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [openActionId, setOpenActionId] = useState(null);
+  const actionButtonRef = useRef(null);
+  const actionMenuRef = useRef(null);
   const [form, setForm] = useState(blank);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -76,6 +84,76 @@ export default function CompanyJobsPage() {
   const featureCancelled = searchParams.get('feature_cancelled');
   const loading = catalogLoading || jobsLoading;
   const loadError = catalogError || jobsError;
+  const verified = profile?.verification_status === 'verified';
+  const typed = Boolean(profile?.provider_type);
+  const isTypedPost = typed && (!editing || Boolean(editing.provider_type));
+  const courseCatalogReady = majors.length > 0 && academicCourses.length === majors.length;
+  const availableCourses = [];
+  const availableCourseCodes = new Set();
+  for (const group of academicCourses) {
+    if (!form.target_major_codes.includes(group.major.code)) continue;
+    for (const course of group.courses) {
+      if (availableCourseCodes.has(course.code)) continue;
+      availableCourseCodes.add(course.code);
+      availableCourses.push(course);
+    }
+  }
+  const matchingCourses = availableCourses.filter((course) => `${course.code} ${course.name_ar} ${course.name_en}`.toLowerCase().includes(courseSearch.trim().toLowerCase()));
+  const courseLastPage = Math.max(1, Math.ceil(matchingCourses.length / 6));
+  const pageCourses = matchingCourses.slice((coursePage - 1) * 6, coursePage * 6);
+
+  useLayoutEffect(() => {
+    if (openActionId === null || !actionButtonRef.current || !actionMenuRef.current) return;
+
+    const buttonBox = actionButtonRef.current.getBoundingClientRect();
+    const menu = actionMenuRef.current;
+    const menuBox = menu.getBoundingClientRect();
+    const below = buttonBox.bottom + 8;
+    const above = buttonBox.top - menuBox.height - 8;
+    const top = below + menuBox.height <= window.innerHeight - 8 ? below : Math.max(8, above);
+    const preferredLeft = document.documentElement.dir === 'rtl'
+      ? buttonBox.right + 8
+      : buttonBox.left - menuBox.width - 8;
+    const left = Math.max(8, Math.min(preferredLeft, window.innerWidth - menuBox.width - 8));
+
+    menu.style.top = `${Math.min(top, window.innerHeight - menuBox.height - 8)}px`;
+    menu.style.left = `${left}px`;
+    menu.style.visibility = 'visible';
+  }, [openActionId, i18n.language]);
+
+  useEffect(() => {
+    if (openActionId === null) return undefined;
+
+    function closeOnOutsideClick(event) {
+      if (actionButtonRef.current?.contains(event.target) || actionMenuRef.current?.contains(event.target)) return;
+      if (event.target.closest('tbody button[aria-haspopup]')) return;
+      setOpenActionId(null);
+    }
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') setOpenActionId(null);
+    }
+    function closeOnScroll(event) {
+      if (!actionMenuRef.current?.contains(event.target)) setOpenActionId(null);
+    }
+    function closeOnResize() {
+      setOpenActionId(null);
+    }
+
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    window.addEventListener('scroll', closeOnScroll, true);
+    window.addEventListener('resize', closeOnResize);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+      window.removeEventListener('scroll', closeOnScroll, true);
+      window.removeEventListener('resize', closeOnResize);
+    };
+  }, [openActionId]);
+
+  useEffect(() => {
+    setOpenActionId(null);
+  }, [location.pathname, location.search, page, retry]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -101,6 +179,21 @@ export default function CompanyJobsPage() {
       .finally(() => { if (!controller.signal.aborted) setCatalogLoading(false); });
     return () => controller.abort();
   }, [retry]);
+
+  useEffect(() => {
+    if (!modalOpen || !isTypedPost || !majors.length || academicCourses.length) return undefined;
+    const controller = new AbortController();
+    setCourseCatalogError(false);
+    Promise.all(majors.map((major) => api.get(`/majors/${major.code}/courses`, { signal: controller.signal })))
+      .then((responses) => {
+        if (controller.signal.aborted) return;
+        setAcademicCourses(responses.map((response, index) => ({
+          major: majors[index], courses: getApiItems(getApiData(response)),
+        })));
+      })
+      .catch(() => { if (!controller.signal.aborted) setCourseCatalogError(true); });
+    return () => controller.abort();
+  }, [modalOpen, isTypedPost, majors, academicCourses.length]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -142,9 +235,6 @@ export default function CompanyJobsPage() {
       });
   }, [featureId, featureSession, featureCancelled, setSearchParams, t]);
 
-  const verified = profile?.verification_status === 'verified';
-  const typed = Boolean(profile?.provider_type);
-  const isTypedPost = typed && (!editing || Boolean(editing.provider_type));
   async function featureOpportunity(item) {
     if (actionId) return;
     if (featuredCredits === 0) {
@@ -200,32 +290,12 @@ export default function CompanyJobsPage() {
     setExpandedIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
   }
 
-  function toggleActions(event) {
-    const button = event.currentTarget;
-    const menu = button.nextElementSibling;
-
-    if (menu.matches(':popover-open')) {
-      menu.hidePopover();
-      return;
-    }
-
-    menu.showPopover();
-    const buttonBox = button.getBoundingClientRect();
-    const menuBox = menu.getBoundingClientRect();
-    const below = buttonBox.bottom + 8;
-    const above = buttonBox.top - menuBox.height - 8;
-    const top = below + menuBox.height <= window.innerHeight - 8 ? below : Math.max(8, above);
-    const edge = document.documentElement.dir === 'rtl' ? buttonBox.left : window.innerWidth - buttonBox.right;
-    const end = Math.max(8, Math.min(edge, window.innerWidth - menuBox.width - 8));
-
-    menu.style.insetBlockStart = `${top}px`;
-    menu.style.insetInlineEnd = `${end}px`;
-  }
-
   const refresh = () => setRetry((value) => value + 1);
 
   function open(item = null) {
     setEditing(item);
+    setCourseSearch('');
+    setCoursePage(1);
     const course = readCourseDetails(item?.course_details);
     const legacyCategory = categories.find((category) => category.name === profile?.industry) || categories[0];
     setForm(item ? {
@@ -233,11 +303,12 @@ export default function CompanyJobsPage() {
       location: item.location || '', category_id: String(item.category_id || legacyCategory?.id || ''), job_type: item.job_type || '',
       salary_min: item.salary_min ?? '', salary_max: item.salary_max ?? '', experience_level: item.experience_level || '', required_skills: (item.required_skills || []).join(', '),
       target_major_codes: item.target_major_codes || [], target_career_path_slugs: item.target_career_path_slugs || [],
+      required_academic_course_codes: item.required_academic_course_codes || [],
       internship_details: item.internship_details || '', internship_duration_weeks: item.internship_duration_weeks ?? '',
       course_domain: course.course_domain, course_schedule: course.course_schedule, course_hours: course.course_hours, delivery_mode: course.delivery_mode,
       course_level: course.course_level, course_outcomes: course.course_outcomes, course_fee_amount: item.course_fee_amount ?? '',
       course_fee_currency: item.course_fee_currency || 'JOD',
-    } : { ...blank, status: profile?.provider_type === 'course_provider' && verified ? 'active' : 'closed', category_id: String(legacyCategory?.id || ''), target_major_codes: [], target_career_path_slugs: [], course_schedule: [] });
+    } : { ...blank, status: profile?.provider_type === 'course_provider' && verified ? 'active' : 'closed', category_id: String(legacyCategory?.id || ''), target_major_codes: [], target_career_path_slugs: [], required_academic_course_codes: [], course_schedule: [] });
     setErrors({});
     setModalOpen(true);
   }
@@ -247,8 +318,38 @@ export default function CompanyJobsPage() {
     setErrors((current) => ({ ...current, [field]: '' }));
   }
 
-  function toggleTarget(field, value) {
+  async function toggleTarget(field, value) {
     const selected = form[field].includes(value);
+    if (field === 'target_major_codes') {
+      const nextMajors = selected ? form.target_major_codes.filter((code) => code !== value) : [...form.target_major_codes, value];
+      if (selected && form.required_academic_course_codes.length) {
+        if (!courseCatalogReady) {
+          setErrors((current) => ({ ...current, required_academic_course_codes: t('academicMatch.catalogError') }));
+          return;
+        }
+        const remainingCodes = new Set();
+        for (const group of academicCourses) {
+          if (nextMajors.includes(group.major.code)) {
+            for (const course of group.courses) remainingCodes.add(course.code);
+          }
+        }
+        const removedCourses = form.required_academic_course_codes.filter((code) => !remainingCodes.has(code));
+        if (removedCourses.length) {
+          change(field, nextMajors);
+          const approved = await confirm(t('academicMatch.removeCoursesConfirm', { courses: removedCourses.join(', ') }));
+          if (!approved) {
+            change(field, form.target_major_codes);
+            return;
+          }
+          change('required_academic_course_codes', form.required_academic_course_codes.filter((code) => remainingCodes.has(code)));
+          setCoursePage(1);
+          return;
+        }
+      }
+      setCoursePage(1);
+      change(field, nextMajors);
+      return;
+    }
     change(field, selected ? form[field].filter((item) => item !== value) : [...form[field], value]);
   }
 
@@ -279,6 +380,9 @@ export default function CompanyJobsPage() {
     if (!form.content.trim()) problems.content = t('validation.required');
     if (isTypedPost && !form.target_major_codes.length) problems.target_major_codes = t('provider.targetRequired');
     if (isTypedPost && !form.target_career_path_slugs.length) problems.target_career_path_slugs = t('provider.targetRequired');
+    if (isTypedPost && form.required_academic_course_codes.length && (!courseCatalogReady || form.required_academic_course_codes.some((code) => !availableCourseCodes.has(code)))) {
+      problems.required_academic_course_codes = courseCatalogReady ? t('academicMatch.invalidCourses') : t('academicMatch.catalogError');
+    }
     if (isTypedPost && profile.provider_type === 'course_provider' && (form.course_fee_amount === '' || Number(form.course_fee_amount) < 0)) problems.course_fee_amount = t('provider.feeRequired');
     if (isTypedPost && profile.provider_type === 'course_provider' && form.course_hours !== '' && (!Number.isInteger(Number(form.course_hours)) || Number(form.course_hours) < 1)) problems.course_hours = t('provider.hoursInvalid');
     if (isTypedPost && profile.provider_type === 'course_provider') {
@@ -301,6 +405,7 @@ export default function CompanyJobsPage() {
     if (isTypedPost) {
       payload.target_major_codes = form.target_major_codes;
       payload.target_career_path_slugs = form.target_career_path_slugs;
+      payload.required_academic_course_codes = form.required_academic_course_codes;
       if (profile.provider_type === 'internship_provider') {
         payload.internship_details = form.internship_details.trim() || null;
         payload.internship_duration_weeks = form.internship_duration_weeks === '' ? null : Number(form.internship_duration_weeks);
@@ -415,19 +520,20 @@ export default function CompanyJobsPage() {
                   <td className="px-4 py-3 tabular-nums" dir="ltr">{number.format(item.applicants_count ?? 0)}</td>
                   <td className="px-4 py-3 tabular-nums" dir="ltr">{recordDate(item.created_at)}</td>
                   <td className="px-2 py-3">
-                    <button type="button" onClick={toggleActions} aria-label={t('common.actions')} aria-haspopup="true"
+                    <button type="button" ref={openActionId === item.id ? actionButtonRef : null}
+                      onClick={() => setOpenActionId((current) => current === item.id ? null : item.id)}
+                      aria-label={t('common.actions')} aria-haspopup="true" aria-expanded={openActionId === item.id}
                       className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E2D9] text-[#2B362E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">
                       <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     </button>
-                    <div popover="auto" role="group" aria-label={t('common.actions')} style={{ inset: 'auto' }}
-                      onClickCapture={(event) => { if (event.target.closest('button')) event.currentTarget.hidePopover(); }}
+                    {openActionId === item.id && <div ref={actionMenuRef} role="group" aria-label={t('common.actions')} style={{ visibility: 'hidden' }}
                       className="fixed z-50 m-0 flex w-48 max-h-[calc(100dvh-1rem)] flex-col gap-1 overflow-y-auto rounded-lg border border-[#E5E2D9] bg-white p-2 shadow-sm">
-                      {item.status === 'active' && !item.is_featured && <Button variant="secondary" onClick={() => featureOpportunity(item)} loading={actionId === item.id} disabled={Boolean(actionId) || loading || loadError || !verified}>{t('provider.featureAction')}</Button>}
-                      <Button variant="secondary" onClick={() => open(item)}>{t('common.edit')}</Button>
-                      <Button variant="secondary" onClick={() => changeStatus(item)} loading={actionId === item.id} disabled={!verified && item.status !== 'active'}>{t(item.status === 'active' ? 'provider.close' : 'provider.publish')}</Button>
-                      <Button variant="secondary" onClick={() => remove(item)} disabled={actionId === item.id}>{t('common.delete')}</Button>
+                      {item.status === 'active' && !item.is_featured && <Button variant="secondary" onClick={() => { setOpenActionId(null); featureOpportunity(item); }} loading={actionId === item.id} disabled={Boolean(actionId) || loading || loadError || !verified}>{t('provider.featureAction')}</Button>}
+                      <Button variant="secondary" onClick={() => { setOpenActionId(null); open(item); }}>{t('common.edit')}</Button>
+                      <Button variant="secondary" onClick={() => { setOpenActionId(null); changeStatus(item); }} loading={actionId === item.id} disabled={!verified && item.status !== 'active'}>{t(item.status === 'active' ? 'provider.close' : 'provider.publish')}</Button>
+                      <Button variant="secondary" onClick={() => { setOpenActionId(null); remove(item); }} disabled={actionId === item.id}>{t('common.delete')}</Button>
                       {!verified && item.status === 'closed' && <p className="max-w-40 text-xs text-[#1C221E]/70">{t('provider.publishRequiresVerification')}</p>}
-                    </div>
+                    </div>}
                   </td>
                 </tr>{expandedIds.includes(item.id) && <tr className="bg-[#FAF9F5]/70"><td colSpan={8} className="px-4 py-4"><dl className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4"><div className="min-w-0 sm:col-span-2"><dt className="font-semibold text-[#2B362E]">{t('admin.jobDetails.description')}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]/75" dir="auto">{item.description || t('admin.jobDetails.notProvided')}</dd></div>{item.target_career_path_slugs?.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('provider.paths')}</dt><dd className="mt-1 break-words" dir="auto">{item.target_career_path_slugs.map((slug) => targetName(paths.find((entry) => entry.slug === slug), slug)).join(' · ')}</dd></div>}{item.required_skills?.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('companyWorkspace.requirements')}</dt><dd className="mt-1 break-words" dir="auto">{item.required_skills.join(' · ')}</dd></div>}{item.course_details && <CourseCardDetails details={item.course_details} t={t} />}{item.internship_details && <div><dt className="font-semibold text-[#2B362E]">{t('provider.internshipDetails')}</dt><dd className="mt-1 whitespace-pre-wrap break-words" dir="auto">{item.internship_details}</dd></div>}{item.internship_duration_weeks && <div><dt className="font-semibold text-[#2B362E]">{t('provider.durationWeeks')}</dt><dd className="mt-1"><bdi dir="ltr">{item.internship_duration_weeks}</bdi> {t('provider.weeksUnit')}</dd></div>}{item.course_fee_amount != null && <div><dt className="font-semibold text-[#2B362E]">{t('provider.feeAmount')}</dt><dd className="mt-1">{Number(item.course_fee_amount) === 0 ? t('provider.free') : <bdi dir="ltr">{t('provider.fee', { amount: Number(item.course_fee_amount).toFixed(2), currency: item.course_fee_currency })}</bdi>}</dd></div>}</dl></td></tr>}</Fragment>)}
               </tbody>
@@ -479,7 +585,21 @@ export default function CompanyJobsPage() {
     {modalOpen && <ModalShell className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C221E]/50 p-3 sm:p-4" canClose={!busy} onClose={() => setModalOpen(false)}><form className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[#E5E2D9] bg-white shadow-sm" onSubmit={save} noValidate><div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#E5E2D9] bg-white px-4 py-3 sm:px-6"><div><h2 className="text-lg font-semibold text-[#2B362E]">{t(editing ? 'provider.edit' : 'provider.create')}</h2><p className="text-sm text-[#1C221E]/70">{providerLabel(editing ? editing.provider_type : profile.provider_type)}</p></div><button type="button" className="button-secondary h-10 w-10 px-0" onClick={() => setModalOpen(false)} disabled={busy} aria-label={t('common.close')}><X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></button></div><div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
       <section className="space-y-3"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.basicDetails')}</h3><div className="grid gap-3 sm:grid-cols-2"><FormField label={t('provider.title')} value={form.title} onChange={(event) => change('title', event.target.value)} error={errors.title} required /><FormField label={t('provider.location')} value={form.location} onChange={(event) => change('location', event.target.value)} error={errors.location} /></div>
       <FormField as="textarea" inputClassName="h-20 min-h-20 resize-y py-2" label={t(profile.provider_type === 'course_provider' && isTypedPost ? 'provider.courseDescription' : 'provider.description')} value={form.content} onChange={(event) => change('content', event.target.value)} error={errors.content} required /></section>
-      {isTypedPost ? <><section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.audienceDetails')}</h3><TargetChoices title={t('provider.majors')} options={majors} field="target_major_codes" valueKey="code" selected={form.target_major_codes} onToggle={toggleTarget} name={name} error={errors.target_major_codes} /><TargetChoices title={t('provider.paths')} options={paths} field="target_career_path_slugs" valueKey="slug" selected={form.target_career_path_slugs} onToggle={toggleTarget} name={name} error={errors.target_career_path_slugs} /></section>
+      {isTypedPost ? <><section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.audienceDetails')}</h3><TargetChoices title={t('academicMatch.targetMajors')} options={majors} field="target_major_codes" valueKey="code" selected={form.target_major_codes} onToggle={toggleTarget} name={name} error={errors.target_major_codes} /><TargetChoices title={t('academicMatch.path')} options={paths} field="target_career_path_slugs" valueKey="slug" selected={form.target_career_path_slugs} onToggle={toggleTarget} name={name} error={errors.target_career_path_slugs} /></section>
+        <section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('academicMatch.requiredCourses')}</h3><p className="text-xs text-[#1C221E]/70">{t('academicMatch.providerHint')}</p>
+          {form.target_major_codes.length > 0 && <FormField label={t('common.search')} value={courseSearch} onChange={(event) => { setCourseSearch(event.target.value); setCoursePage(1); }} />}
+          {courseCatalogError && <p role="alert" className="text-xs text-[#B91C1C]">{t('academicMatch.catalogError')}</p>}
+          {!form.target_major_codes.length ? <p className="rounded-lg border border-[#E5E2D9] p-4 text-sm text-[#1C221E]/70">{t('academicMatch.selectMajorFirst')}</p> : <>
+            <p className="text-xs text-[#1C221E]/70" aria-live="polite">{t('academicMatch.courseCounts', { matching: number.format(matchingCourses.length), selected: number.format(form.required_academic_course_codes.length) })}</p>
+            {!courseCatalogReady && !courseCatalogError && <p className="text-sm text-[#1C221E]/70">{t('common.loading')}</p>}
+            {courseCatalogReady && <div className="rounded-lg border border-[#E5E2D9] p-3 sm:p-4">
+              <div className="grid gap-2 sm:grid-cols-2">{pageCourses.map((course) => <label key={course.code} className="flex min-w-0 cursor-pointer items-start gap-2 text-sm"><input type="checkbox" className="mt-1 shrink-0 accent-[#2B362E]" checked={form.required_academic_course_codes.includes(course.code)} onChange={() => toggleTarget('required_academic_course_codes', course.code)} /><span className="min-w-0 break-words"><bdi dir="ltr">{course.code}</bdi> — <span dir="auto">{name(course)}</span></span></label>)}</div>
+              {matchingCourses.length === 0 && <p className="text-sm text-[#1C221E]/70">{t('academicMatch.noMatchingCourses')}</p>}
+              <PaginationBar page={coursePage} lastPage={courseLastPage} onChange={setCoursePage} label={t('academicMatch.requiredCourses')} />
+            </div>}
+          </>}
+          {errors.required_academic_course_codes && <p role="alert" className="text-xs text-[#B91C1C]">{errors.required_academic_course_codes}</p>}
+        </section>
         {profile.provider_type === 'internship_provider' ? <section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.internshipDetails')}</h3><div className="grid gap-3 sm:grid-cols-2"><FormField as="textarea" inputClassName="h-20 min-h-20 resize-y py-2" label={t('provider.internshipDetails')} value={form.internship_details} onChange={(event) => change('internship_details', event.target.value)} error={errors.internship_details} /><FormField type="number" dir="ltr" min="1" step="1" label={t('provider.durationWeeks')} value={form.internship_duration_weeks} onChange={(event) => change('internship_duration_weeks', event.target.value)} error={errors.internship_duration_weeks} /></div></section>
           : <section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.courseDetails')}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -518,7 +638,7 @@ export default function CompanyJobsPage() {
 }
 
 function TargetChoices({ title, options, field, valueKey, selected, onToggle, name, error }) {
-  return <fieldset className="space-y-2"><legend className="text-sm font-medium text-[#2B362E]">{title}</legend><div className="grid gap-2 sm:grid-cols-2">{options.map((item) => <label key={item[valueKey]} className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-[#A37E5E] ${selected.includes(item[valueKey]) ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#2B362E]' : 'border-[#E5E2D9] bg-white text-[#1C221E] hover:border-[#A37E5E]'}`}><input type="checkbox" checked={selected.includes(item[valueKey])} onChange={() => onToggle(field, item[valueKey])} className="h-4 w-4 shrink-0 accent-[#2B362E]" /><span dir="auto">{name(item)}</span></label>)}</div>{error && <p className="text-xs text-[#B91C1C]" role="alert">{error}</p>}</fieldset>;
+  return <fieldset className="space-y-2"><legend className="text-sm font-medium text-[#2B362E]">{title}</legend><div className="grid gap-2 sm:grid-cols-2">{options.map((item) => <label key={item[valueKey]} className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-[#A37E5E] ${selected.includes(item[valueKey]) ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#2B362E]' : 'border-[#E5E2D9] bg-white text-[#1C221E] hover:border-[#A37E5E]'}`}><input type="checkbox" checked={selected.includes(item[valueKey])} readOnly={field === 'target_major_codes'} onChange={field === 'target_major_codes' ? undefined : () => onToggle(field, item[valueKey])} onClick={field === 'target_major_codes' ? () => onToggle(field, item[valueKey]) : undefined} className="h-4 w-4 shrink-0 accent-[#2B362E]" /><span dir="auto">{name(item)}</span></label>)}</div>{error && <p className="text-xs text-[#B91C1C]" role="alert">{error}</p>}</fieldset>;
 }
 
 function CourseCardDetails({ details, t }) {

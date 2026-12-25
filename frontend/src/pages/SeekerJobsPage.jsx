@@ -10,6 +10,7 @@ import OpportunityCardInfo from '../components/OpportunityCardInfo';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { useAuth } from '../context/AuthContext';
 import OpportunityApplyButton from './OpportunityApplyButton';
+import useAcademicMatches from '../utils/useAcademicMatches';
 
 export default function SeekerJobsPage({ providerType = '', explore = false }) {
   const { t, i18n } = useTranslation();
@@ -146,6 +147,7 @@ export default function SeekerJobsPage({ providerType = '', explore = false }) {
 
   const name = (item) => i18n.language === 'ar' ? item.name_ar : item.name_en;
   const items = getApiItems(result);
+  const academicMatches = useAcademicMatches(items, role === 'seeker');
   const detailsBase = location.pathname.startsWith('/seeker/') ? '/seeker/opportunities' : '/opportunities';
   const hasFilters = Boolean(major || (!personalized && path) || search || (!providerType && type));
   let titleKey = 'opportunities.title';
@@ -190,7 +192,7 @@ export default function SeekerJobsPage({ providerType = '', explore = false }) {
     <div className="surface-card flex flex-wrap items-end gap-4">
       {!providerType && <FormField className="min-w-40 flex-1" as="select" label={t('opportunities.type')} value={type} onChange={(event) => changeType(event.target.value)}><option value="">{t('opportunities.allTypes')}</option><option value="internship_provider">{t('provider.internship')}</option><option value="course_provider">{t('provider.course')}</option></FormField>}
       <FormField className="min-w-56 flex-[1.5]" label={t('common.search')} value={search} maxLength={100} onChange={(event) => changeFilter('search', event.target.value)} placeholder={t('opportunities.searchPlaceholder')} />
-      <FormField className="min-w-40 flex-1" as="select" label={t('opportunities.major')} value={major} onChange={(event) => changeFilter('major', event.target.value)} disabled={catalogError}><option value="">{t('opportunities.allMajors')}</option>{majors.map((item) => <option key={item.code} value={item.code}>{name(item)}</option>)}</FormField>
+      <FormField className="min-w-40 flex-1" as="select" label={t('academicMatch.targetMajors')} value={major} onChange={(event) => changeFilter('major', event.target.value)} disabled={catalogError}><option value="">{t('opportunities.allMajors')}</option>{majors.map((item) => <option key={item.code} value={item.code}>{name(item)}</option>)}</FormField>
       {!personalized && <FormField className="min-w-40 flex-1" as="select" label={t('opportunities.path')} value={path} onChange={(event) => changeFilter('career_path', event.target.value)} disabled={catalogError}><option value="">{t('opportunities.allPaths')}</option>{paths.map((item) => <option key={item.slug} value={item.slug}>{name(item)}</option>)}</FormField>}
       <Button variant="secondary" onClick={clearFilters} disabled={!hasFilters}>{t('opportunities.clear')}</Button>
       {catalogError && <p className="w-full text-sm text-[#B91C1C]" role="alert">{t('opportunities.catalogError')} <button type="button" className="underline focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</button></p>}
@@ -203,7 +205,7 @@ export default function SeekerJobsPage({ providerType = '', explore = false }) {
           {items.length ? <><div className="grid items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3">
             {items.map((item) => {
               return <article key={item.id} className="surface-card flex h-full flex-col gap-4">
-                <OpportunityCardInfo item={item} compact showAction={false} />
+                <OpportunityCardInfo item={item} academicMatch={academicMatches[item.id]} compact showAction={false} />
                 {item.description && <p className="line-clamp-3 text-sm leading-relaxed text-[#1C221E]/75" dir="auto">{item.description}</p>}
                 <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-[#E5E2D9] pt-4">
                   <Link to={`${detailsBase}/${item.id}?return=${encodeURIComponent(location.pathname + location.search)}`} state={{ opportunity: item, from: location.pathname + location.search }} className="button-secondary">{t('opportunities.viewDetails')}</Link>

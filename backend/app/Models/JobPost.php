@@ -17,7 +17,7 @@ class JobPost extends Model
     protected $fillable = [
         'company_id', 'job_id', 'title', 'content', 'post_type', 'created_at', 'status',
         'salary_min', 'salary_max', 'experience_level', 'category_id', 'location',
-        'target_major_codes', 'target_career_path_slugs', 'internship_details',
+        'target_major_codes', 'target_career_path_slugs', 'required_academic_course_codes', 'internship_details',
         'internship_duration_weeks', 'course_details', 'course_fee_amount', 'course_fee_currency',
         'is_university_requirement',
         'is_featured',
@@ -33,6 +33,7 @@ class JobPost extends Model
             'salary_max' => 'decimal:2',
             'target_major_codes' => 'array',
             'target_career_path_slugs' => 'array',
+            'required_academic_course_codes' => 'array',
             'internship_duration_weeks' => 'integer',
             'course_fee_amount' => 'decimal:2',
             'is_university_requirement' => 'boolean',

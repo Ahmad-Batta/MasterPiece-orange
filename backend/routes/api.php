@@ -64,6 +64,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/academic-profile', [AcademicProfileController::class, 'show']);
             Route::put('/academic-profile', [AcademicProfileController::class, 'update']);
             Route::get('/elective-recommendations', [AcademicProfileController::class, 'recommendations']);
+            Route::post('/academic-matches', [AcademicProfileController::class, 'matches']);
             Route::put('/profile', [CandidateController::class, 'updateProfile']);
             Route::post('/image', [CandidateController::class, 'uploadImage']);
             Route::get('/applications', [CandidateController::class, 'applications']);

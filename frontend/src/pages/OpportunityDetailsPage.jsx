@@ -12,6 +12,8 @@ import StatusPill from '../components/StatusPill';
 import InterviewPrepPanel from '../components/InterviewPrepPanel';
 import { getApiData, getApiItems } from '../utils/apiResponse';
 import { useAuth } from '../context/AuthContext';
+import useAcademicMatches from '../utils/useAcademicMatches';
+import AcademicMatchBadge from '../components/AcademicMatchBadge';
 import OpportunityApplyButton from './OpportunityApplyButton';
 
 function courseDetailRows(details, t) {
@@ -62,6 +64,8 @@ export default function OpportunityDetailsPage() {
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [interviewOpen, setInterviewOpen] = useState(false);
+  const academicMatches = useAcademicMatches(opportunity ? [opportunity] : [], role === 'seeker');
+  const academicMatch = academicMatches[opportunity?.id];
   const savedReturn = new URLSearchParams(location.search).get('return');
   let backPath = '/opportunities';
   if (location.pathname.startsWith('/seeker/')) {
@@ -173,10 +177,23 @@ export default function OpportunityDetailsPage() {
               </dl>
             </section>}
             <section className="surface-card space-y-4" dir="auto"><h2 className="text-xl font-semibold">{t('opportunities.requirements')}</h2>
-              <p className="text-sm"><strong>{t('opportunities.targetMajors')}:</strong> <span dir="auto">{translatedNames(opportunity.target_major_codes, majors, 'code') || t('opportunities.notSpecified')}</span></p>
-              <p className="text-sm"><strong>{t('opportunities.targetPaths')}:</strong> <span dir="auto">{translatedNames(opportunity.target_career_path_slugs, paths, 'slug') || t('opportunities.notSpecified')}</span></p>
+              <p className="text-sm"><strong>{t('academicMatch.targetMajors')}:</strong> <span dir="auto">{translatedNames(opportunity.target_major_codes, majors, 'code') || t('opportunities.notSpecified')}</span></p>
+              <p className="text-sm"><strong>{t('academicMatch.path')}:</strong> <span dir="auto">{translatedNames(opportunity.target_career_path_slugs, paths, 'slug') || t('opportunities.notSpecified')}</span></p>
+              {opportunity.required_academic_course_codes?.length > 0 && <p className="text-sm"><strong>{t('academicMatch.requiredCourses')}:</strong> <bdi dir="ltr">{opportunity.required_academic_course_codes.join(', ')}</bdi></p>}
               {opportunity.required_skills?.length > 0 && <p><strong>{t('opportunities.skills')}:</strong> {opportunity.required_skills.join('، ')}</p>}
             </section>
+            {role === 'seeker' && academicMatch && <section className="surface-card space-y-3">
+              <h2 className="text-xl font-semibold text-[#2B362E]">{t('academicMatch.detailsTitle')}</h2>
+              <AcademicMatchBadge match={academicMatch} isCourse={opportunity.provider_type === 'course_provider'} />
+              {academicMatch.available ? <>
+                <div role="progressbar" aria-label={t('academicMatch.label')} aria-valuenow={academicMatch.score} aria-valuemin="0" aria-valuemax="100" className="progress-track"><div className="progress-fill" style={{ width: `${academicMatch.score}%` }} /></div>
+                <ul className="space-y-1 text-sm"><li>{t('academicMatch.path')}: <bdi dir="ltr">{academicMatch.path_points}/50</bdi></li><li>{t('academicMatch.courses')}: <bdi dir="ltr">{academicMatch.course_points}/40</bdi></li><li>{t('academicMatch.major')}: <bdi dir="ltr">{academicMatch.major_points}/10</bdi></li></ul>
+                {academicMatch.major_points === 0 && <p className="text-sm text-[#1C221E]/70">{t('academicMatch.majorMismatchHint')}</p>}
+                {academicMatch.completed_required_course_codes.length > 0 && <p className="text-sm">{t('academicMatch.completed')}: <bdi dir="ltr">{academicMatch.completed_required_course_codes.join(', ')}</bdi></p>}
+                {academicMatch.missing_required_course_codes.length > 0 && <p className="text-sm">{t('academicMatch.missing')}: <bdi dir="ltr">{academicMatch.missing_required_course_codes.join(', ')}</bdi></p>}
+              </> : <p className="text-sm text-[#1C221E]/70">{t('academicMatch.unavailableHint')}</p>}
+              <p className="text-xs text-[#1C221E]/70">{t(opportunity.provider_type === 'course_provider' ? 'academicMatch.courseDisclaimer' : 'academicMatch.disclaimer')}</p>
+            </section>}
             <section className="surface-card space-y-4"><h2 className="text-xl font-semibold">{t('opportunities.outcomes')}</h2>
               {courseRows ? courseRows.length ? <dl className="grid gap-4 sm:grid-cols-2">
                 {courseRows.map((row, index) => <div key={`${row.label}-${index}`} className="rounded-lg bg-[#FAF9F5] p-4">

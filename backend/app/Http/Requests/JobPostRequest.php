@@ -36,6 +36,8 @@ class JobPostRequest extends FormRequest
             'target_major_codes.*' => ['string', 'distinct', Rule::exists('majors', 'code')],
             'target_career_path_slugs' => [$targetRequired, 'array', 'min:1'],
             'target_career_path_slugs.*' => ['string', 'distinct', Rule::exists('career_paths', 'slug')],
+            'required_academic_course_codes' => ['sometimes', 'array', 'max:100'],
+            'required_academic_course_codes.*' => ['string', 'distinct', Rule::exists('courses', 'code')],
             'internship_details' => ['sometimes', 'nullable', 'string'],
             'internship_duration_weeks' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'is_university_requirement' => ['sometimes', 'boolean'],

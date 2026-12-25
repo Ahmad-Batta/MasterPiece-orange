@@ -4,6 +4,7 @@ import ProfileAvatar from './ProfileAvatar';
 import StatusPill from './StatusPill';
 import { displayCompanyLocation } from '../utils/profileOptions';
 import { opportunitySpecialization } from '../utils/opportunitySpecialization';
+import AcademicMatchBadge from './AcademicMatchBadge';
 
 function courseField(details, label) {
   if (!details?.startsWith('Course / دورة:')) return '';
@@ -11,7 +12,7 @@ function courseField(details, label) {
   return line ? line.slice(label.length + 2).split(' / ')[0].trim() : '';
 }
 
-export default function OpportunityCardInfo({ item, compact = false, showAction = true }) {
+export default function OpportunityCardInfo({ item, compact = false, showAction = true, academicMatch }) {
   const { t } = useTranslation();
   const isCourse = item.provider_type === 'course_provider';
   const company = item.company;
@@ -41,6 +42,7 @@ export default function OpportunityCardInfo({ item, compact = false, showAction 
       {item.is_featured && <StatusPill tone="warning">{t('opportunities.featured')}</StatusPill>}
       {item.provider_type && <StatusPill>{t(isCourse ? 'provider.course' : 'provider.internship')}</StatusPill>}
       {item.is_university_requirement && <StatusPill tone="warning">{t('opportunities.universityBadge')}</StatusPill>}
+      <AcademicMatchBadge match={academicMatch} isCourse={isCourse} />
     </div>}
     {specialization && <p className="min-w-0 break-words text-xs text-[#1C221E]/75">{t('companyInfo.specialization')}: <span dir="auto">{specialization}</span></p>}
     {(location || modality || showDuration) && <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-[#1C221E]/75">
@@ -61,6 +63,7 @@ export default function OpportunityCardInfo({ item, compact = false, showAction 
         {item.is_featured && <span className="whitespace-nowrap rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs font-semibold text-[#8E6B4D]">{t('opportunities.featured')}</span>}
         {item.provider_type && <span className="whitespace-nowrap rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-xs text-[#2B362E]">{t(isCourse ? 'provider.course' : 'provider.internship')}</span>}
         {item.is_university_requirement && <span className="whitespace-nowrap rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs text-[#8E6B4D]">{t('opportunities.universityBadge')}</span>}
+        <AcademicMatchBadge match={academicMatch} isCourse={isCourse} />
       </div>}
     </header>
     {company?.name && <div className="flex min-w-0 flex-wrap items-center gap-3 border-t border-[#E5E2D9] pt-4 text-[#1C221E]/80">

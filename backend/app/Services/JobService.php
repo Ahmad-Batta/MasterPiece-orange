@@ -240,6 +240,7 @@ class JobService
                 'location' => $input['location'] ?? $post->location ?? $company->location,
                 'target_major_codes' => $majors,
                 'target_career_path_slugs' => $paths,
+                'required_academic_course_codes' => $input['required_academic_course_codes'] ?? $post->required_academic_course_codes,
                 'internship_details' => $internshipDetails,
                 'internship_duration_weeks' => $internshipDurationWeeks,
                 'is_university_requirement' => $isUniversityRequirement,

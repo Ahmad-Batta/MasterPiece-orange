@@ -48,6 +48,7 @@ class JobPostResource extends JsonResource
             'provider_type' => $providerType,
             'target_major_codes' => $this->target_major_codes ?? [],
             'target_career_path_slugs' => $this->target_career_path_slugs ?? [],
+            'required_academic_course_codes' => $this->required_academic_course_codes ?? [],
             'internship_details' => $this->internship_details,
             'internship_duration_weeks' => $this->internship_duration_weeks,
             'is_university_requirement' => (bool) $this->is_university_requirement,

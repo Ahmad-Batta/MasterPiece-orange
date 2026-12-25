@@ -28,6 +28,82 @@ class PhaseTwoAcademicApiTest extends TestCase
         $this->seed(HuItStudyPlanSeeder::class);
     }
 
+    public function test_academic_matches_use_explicit_courses_and_current_student_profile(): void
+    {
+        $major = Major::where('code', 'CS')->firstOrFail();
+        $otherMajor = Major::where('code', 'SE')->firstOrFail();
+        $path = CareerPath::where('slug', 'fullstack')->firstOrFail();
+        $courses = $otherMajor->majorCourses()->whereIn('course_id', $major->majorCourses()->pluck('course_id'))
+            ->with('course')->limit(4)->get()
+            ->map(fn ($row) => $row->course->code)->all();
+        $this->assertCount(4, $courses);
+        $student = $this->student();
+        $company = $this->company('verified');
+        $company->update(['provider_type' => 'internship_provider', 'is_active' => true]);
+
+        Sanctum::actingAs($company, ['role:company']);
+        $payload = [
+            'title' => 'Practical training', 'content' => 'Work with the team',
+            'target_major_codes' => ['CS'], 'target_career_path_slugs' => ['fullstack'],
+            'required_academic_course_codes' => $courses,
+        ];
+        $this->postJson('/api/company/jobs', array_replace($payload, ['required_academic_course_codes' => [$courses[0], $courses[0]]]))
+            ->assertUnprocessable()->assertJsonValidationErrors('required_academic_course_codes.1');
+        $this->postJson('/api/company/jobs', array_replace($payload, ['required_academic_course_codes' => ['UNKNOWN']]))
+            ->assertUnprocessable()->assertJsonValidationErrors('required_academic_course_codes.0');
+        $postId = $this->postJson('/api/company/jobs', $payload)->assertCreated()
+            ->assertJsonPath('data.required_academic_course_codes', $courses)->json('data.id');
+        $this->putJson('/api/company/jobs/'.$postId, ['title' => 'Updated training'])->assertOk()
+            ->assertJsonPath('data.required_academic_course_codes', $courses);
+        $this->postJson('/api/seeker/academic-matches', ['opportunity_ids' => [$postId]])->assertForbidden();
+
+        Sanctum::actingAs($student, ['role:seeker']);
+        $url = '/api/seeker/academic-matches';
+        $request = ['opportunity_ids' => [$postId]];
+        $this->postJson($url, $request)->assertOk()->assertJsonPath('data.items.0.available', false)
+            ->assertJsonPath('data.items.0.score', null);
+        $this->putJson('/api/seeker/academic-profile', [
+            'major_id' => $major->id, 'target_career_path_id' => $path->id,
+            'completed_credit_hours' => 0, 'completed_course_codes' => $courses,
+        ])->assertOk();
+        $first = $this->postJson($url, $request)->assertOk()
+            ->assertJsonPath('data.items.0.score', 100)
+            ->assertJsonPath('data.items.0.path_points', 50)
+            ->assertJsonPath('data.items.0.course_points', 40)
+            ->assertJsonPath('data.items.0.major_points', 10);
+        $this->assertSame($first->json('data.items'), $this->postJson($url, $request)->assertOk()->json('data.items'));
+        JobPost::whereKey($postId)->update(['target_major_codes' => [$otherMajor->code]]);
+        $this->postJson($url, $request)->assertOk()
+            ->assertJsonPath('data.items.0.score', 90)
+            ->assertJsonPath('data.items.0.major_points', 0)
+            ->assertJsonCount(4, 'data.items.0.completed_required_course_codes');
+        $this->getJson('/api/opportunities?career_path=fullstack')->assertOk()
+            ->assertJsonPath('data.items.0.id', $postId);
+        $this->getJson('/api/seeker/elective-recommendations')->assertOk()
+            ->assertJsonPath('data.internships.0.id', $postId);
+        $this->postJson('/api/jobs/'.$postId.'/apply')->assertCreated();
+        $student->update(['completed_course_codes' => array_slice($courses, 0, 3)]);
+        $this->postJson($url, $request)->assertOk()
+            ->assertJsonPath('data.items.0.score', 80)
+            ->assertJsonPath('data.items.0.course_points', 30)
+            ->assertJsonPath('data.items.0.missing_required_course_codes.0', $courses[3]);
+        $student->update(['completed_course_codes' => []]);
+        JobPost::whereKey($postId)->update(['target_major_codes' => [$major->code]]);
+        $this->postJson($url, $request)->assertOk()
+            ->assertJsonPath('data.items.0.score', 60)
+            ->assertJsonPath('data.items.0.course_points', 0);
+        $student->update(['completed_course_codes' => $courses]);
+        $student->update(['target_career_path_id' => CareerPath::where('slug', 'mobile')->firstOrFail()->id]);
+        $this->postJson($url, $request)->assertOk()->assertJsonPath('data.items.0.score', 50);
+        $this->postJson($url, ['opportunity_ids' => [$postId, $postId]])->assertUnprocessable();
+        $this->postJson($url, ['opportunity_ids' => range(1, 101)])->assertUnprocessable();
+        JobPost::whereKey($postId)->update(['status' => 'closed']);
+        $this->postJson($url, $request)->assertOk()->assertJsonCount(0, 'data.items');
+        JobPost::whereKey($postId)->update(['status' => 'active']);
+        $company->update(['verification_status' => 'unverified']);
+        $this->postJson($url, $request)->assertOk()->assertJsonCount(0, 'data.items');
+    }
+
     public function test_public_catalog_exposes_six_majors_paths_and_course_source(): void
     {
         $this->assertFalse(Schema::hasColumn('seeker', 'resume url'));

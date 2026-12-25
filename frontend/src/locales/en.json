@@ -1,4 +1,28 @@
 {
+  "academicMatch": {
+    "label": "Academic match",
+    "courseLabel": "Academic Match",
+    "unavailable": "Academic match unavailable",
+    "unavailableHint": "A saved major, career path and completed courses, plus stated academic course requirements, are needed.",
+    "detailsTitle": "Academic match details",
+    "path": "Target Career Path",
+    "targetMajors": "Target Academic Majors",
+    "courses": "Completed academic courses",
+    "major": "Academic major",
+    "majorMismatchHint": "A different academic major lowers this score but does not prevent you from applying.",
+    "completed": "Required courses completed",
+    "missing": "Required courses not yet completed",
+    "requiredCourses": "Academic Requirements",
+    "providerHint": "Optional: select only courses this opportunity actually requires. Without them, no academic match percentage is shown.",
+    "catalogError": "The academic catalog could not load. Reopen the form to retry.",
+    "selectMajorFirst": "Select an academic major first to view its courses.",
+    "courseCounts": "Matching courses: {{matching}} · Selected courses: {{selected}}",
+    "noMatchingCourses": "No courses match your search within the selected majors.",
+    "removeCoursesConfirm": "These courses will no longer belong to the selected majors: {{courses}}. Remove them from this opportunity's requirements?",
+    "invalidCourses": "Some required courses do not belong to the selected majors. Review your selection before saving.",
+    "disclaimer": "This advisory score does not restrict applications or replace the provider's decision.",
+    "courseDisclaimer": "This compares stated requirements with your profile. It does not measure the course's educational value or decide admission."
+  },
   "dashboardGroups": { "workspace": "Workspace", "management": "Management", "opportunities": "Opportunities", "account": "Account" },
   "workspaceOverview": { "subtitle": "Keep your profile current and explore training and courses from providers in Jordan.", "aiRemainingLabel": "AI uses remaining" },
   "opportunityResults": {
