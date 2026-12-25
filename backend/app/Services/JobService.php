@@ -96,6 +96,9 @@ class JobService
         return DB::transaction(function () use ($company, $input): JobPost {
             $post = new JobPost;
             $this->syncPost($post, $company, $input);
+            if ($post->status === 'active') {
+                app(NotificationService::class)->opportunityPublished($post);
+            }
 
             return $post->fresh(['company', 'job.category']);
         });
@@ -104,8 +107,12 @@ class JobService
     public function updatePost(Company $company, int $postId, array $input): JobPost
     {
         return DB::transaction(function () use ($company, $postId, $input): JobPost {
-            $post = JobPost::query()->where('company_id', $company->company_id)->whereKey($postId)->firstOrFail();
+            $post = JobPost::query()->where('company_id', $company->company_id)->whereKey($postId)->lockForUpdate()->firstOrFail();
+            $wasActive = $post->status === 'active';
             $this->syncPost($post, $company, $input);
+            if (! $wasActive && $post->status === 'active') {
+                app(NotificationService::class)->opportunityPublished($post);
+            }
 
             return $post->fresh(['company', 'job.category']);
         });
@@ -157,12 +164,21 @@ class JobService
 
     public function updateApplicationStatus(Company $company, int $applicationId, array $data): Application
     {
-        $application = Application::query()->whereKey($applicationId)
-            ->whereHas('jobPost', fn (Builder $post) => $post->where('company_id', $company->company_id))
-            ->firstOrFail();
-        $application->update($data);
+        return DB::transaction(function () use ($company, $applicationId, $data): Application {
+            $application = Application::query()->whereKey($applicationId)
+                ->whereHas('jobPost', fn (Builder $post) => $post->where('company_id', $company->company_id))
+                ->lockForUpdate()->firstOrFail();
+            $oldStatus = $application->status;
+            $oldDate = $application->interview_date?->toDateTimeString();
+            $oldLink = $application->interview_link;
+            $application->update($data);
+            $statusChanged = $oldStatus !== $application->status;
+            $interviewChanged = $oldDate !== $application->interview_date?->toDateTimeString()
+                || $oldLink !== $application->interview_link;
+            app(NotificationService::class)->applicationChanged($application, $statusChanged, $interviewChanged);
 
-        return $application->fresh(['seeker', 'jobPost.company', 'jobPost.job.category']);
+            return $application->fresh(['seeker', 'jobPost.company', 'jobPost.job.category']);
+        });
     }
 
     public function ensureStandardJob(JobPost $post): Job

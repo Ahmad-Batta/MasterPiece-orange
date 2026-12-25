@@ -38,6 +38,8 @@ class ApplicationProcessor
                 'applied_at' => now(),
             ]);
 
+            app(NotificationService::class)->applicationCreated($application, $lockedPost);
+
             return $application;
         });
     }

@@ -149,9 +149,15 @@ class AdminService
 
     public function verifyCompany(Company $company, string $status): Company
     {
-        $company->update(['verification_status' => $status]);
+        return DB::transaction(function () use ($company, $status): Company {
+            $current = Company::query()->lockForUpdate()->findOrFail($company->getKey());
+            if ($current->verification_status !== $status) {
+                $current->update(['verification_status' => $status]);
+                app(NotificationService::class)->verificationDecided($current, $status);
+            }
 
-        return $company->fresh();
+            return $current->fresh();
+        });
     }
 
     private function accountsQuery(?string $role = null): Builder
@@ -304,24 +310,32 @@ class AdminService
 
     public function updateJobPost(JobPost $post, array $data): JobPost
     {
-        $post->update(array_filter([
-            'title' => $data['title'] ?? null,
-            'content' => $data['description'] ?? null,
-            'category_id' => $data['category_id'] ?? null,
-            'location' => $data['location'] ?? null,
-            'status' => $data['status'] ?? null,
-            'salary_min' => $data['salary_min'] ?? null,
-            'salary_max' => $data['salary_max'] ?? null,
-        ], fn ($value) => $value !== null));
-
-        if ($post->job && (isset($data['job_type']) || isset($data['required_skills']))) {
-            $post->job->update(array_filter([
-                'job_type' => $data['job_type'] ?? null,
-                'required_skills' => isset($data['required_skills']) ? json_encode($data['required_skills']) : null,
+        return DB::transaction(function () use ($post, $data): JobPost {
+            $post = JobPost::query()->lockForUpdate()->findOrFail($post->getKey());
+            $wasActive = $post->status === 'active';
+            $post->update(array_filter([
+                'title' => $data['title'] ?? null,
+                'content' => $data['description'] ?? null,
+                'category_id' => $data['category_id'] ?? null,
+                'location' => $data['location'] ?? null,
+                'status' => $data['status'] ?? null,
+                'salary_min' => $data['salary_min'] ?? null,
+                'salary_max' => $data['salary_max'] ?? null,
             ], fn ($value) => $value !== null));
-        }
 
-        return $post->fresh(['company', 'category', 'job.category']);
+            if ($post->job && (isset($data['job_type']) || isset($data['required_skills']))) {
+                $post->job->update(array_filter([
+                    'job_type' => $data['job_type'] ?? null,
+                    'required_skills' => isset($data['required_skills']) ? json_encode($data['required_skills']) : null,
+                ], fn ($value) => $value !== null));
+            }
+
+            if (! $wasActive && $post->status === 'active') {
+                app(NotificationService::class)->opportunityPublished($post);
+            }
+
+            return $post->fresh(['company', 'category', 'job.category']);
+        });
     }
 
     public function removeJobPost(int $id): array

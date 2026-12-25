@@ -269,6 +269,7 @@ class CoursePaymentService
                 'paid_at' => now(),
                 'application_id' => $application->application_id,
             ]);
+            app(NotificationService::class)->courseEnrolled($application, $post);
         });
     }
 }

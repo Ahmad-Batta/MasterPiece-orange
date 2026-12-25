@@ -4,6 +4,10 @@
 
 Verified students may save visible training and course opportunities from any career path. Saving has no application, enrollment, payment, academic-score, or provider-notification effect. Each student owns their own unique bookmarks. Unavailable opportunities expose no private details and may be removed from the saved list.
 
+## Notifications Center
+
+Notify only after successful business operations. A paid course enrollment is confirmed through the existing verified payment path, and repeated webhook processing must not add another enrollment notification. A free course uses the successful application path. An unchanged application status, repeated verification decision, or edit to an already active opportunity adds no notification. New opportunity alerts respect provider visibility and the student's selected career path, without restricting by major or backfilling old posts. Notifications provide information and never change eligibility, payment, or enrollment rules.
+
 CareerHub serves learners and job seekers in Jordan's technology sector. It connects them with clear opportunities, tech training, and courses from identifiable providers. The HU IT study-plan journey remains a supported academic path, but it is not the limit of the platform's audience or catalog. The outcomes are learner activation, continued use, provider trust, and paid conversion for explicitly approved optional features.
 
 ## Execution order

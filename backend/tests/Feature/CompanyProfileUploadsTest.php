@@ -66,6 +66,7 @@ class CompanyProfileUploadsTest extends TestCase
         ], ['Accept' => 'application/json']);
         $upload()->assertOk()->assertJsonPath('data.verification_status', 'pending')
             ->assertJsonPath('data.has_verification_document', true)->assertJsonMissingPath('data.verification_document_path');
+        $this->assertSame(1, $admin->notifications()->where('type', 'verification_requested')->count());
         $previous = $company->fresh()->verification_document_path;
         $disk->assertExists($previous);
 
@@ -81,6 +82,7 @@ class CompanyProfileUploadsTest extends TestCase
 
         Sanctum::actingAs($company, ['role:company']);
         $upload()->assertOk()->assertJsonPath('data.verification_status', 'pending');
+        $this->assertSame(2, $admin->notifications()->where('type', 'verification_requested')->count());
         $disk->assertMissing($previous);
         $currentPath = $company->fresh()->verification_document_path;
         $disk->assertExists($currentPath);

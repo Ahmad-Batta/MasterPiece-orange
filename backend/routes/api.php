@@ -1,20 +1,21 @@
 <?php
 
-use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AcademicCatalogController;
 use App\Http\Controllers\Api\AcademicProfileController;
+use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\EmailOtpController;
 use App\Http\Controllers\Api\CandidateController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CoursePaymentController;
+use App\Http\Controllers\Api\EmailOtpController;
 use App\Http\Controllers\Api\FeaturedPromotionController;
-use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\InterviewPrepController;
+use App\Http\Controllers\Api\JobController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OpportunityController;
-use App\Http\Controllers\Api\SavedOpportunityController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PlatformSettingsController;
+use App\Http\Controllers\Api\SavedOpportunityController;
 use App\Http\Middleware\EnsureEmailVerified;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
     Route::put('/me/account', [AuthController::class, 'updateAccount'])->name('api.me.account.update');
     Route::put('/me/password', [AuthController::class, 'updatePassword'])->name('api.me.password.update');
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead']);
+    Route::patch('/notifications/{id}/read', [NotificationController::class, 'markRead']);
 
     Route::middleware(['role:seeker,company', EnsureEmailVerified::class])->group(function (): void {
         Route::post('/payments/checkout', [PaymentController::class, 'checkout'])->name('api.payments.checkout');

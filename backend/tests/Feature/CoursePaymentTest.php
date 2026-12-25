@@ -59,11 +59,15 @@ class CoursePaymentTest extends TestCase
         $this->sendEvent($this->event($payment, 'usd', 12500))->assertBadRequest();
         $this->sendEvent($this->event($payment, 'usd', 1763, 'wrong'))->assertBadRequest();
         $this->assertDatabaseCount('applications', 0);
+        $this->assertSame(0, $student->notifications()->count());
+        $this->assertSame(0, $company->notifications()->count());
 
         $valid = $this->event($payment, 'usd', 1763);
         $this->sendEvent($valid)->assertOk()->assertJsonPath('data.processed', true);
         $this->sendEvent($valid)->assertOk();
         $this->assertDatabaseCount('applications', 1);
+        $this->assertSame(1, $student->notifications()->where('type', 'course_enrolled_student')->count());
+        $this->assertSame(1, $company->notifications()->where('type', 'course_enrolled_provider')->count());
         $this->assertSame('paid', $payment->fresh()->status);
         $this->assertNotNull($payment->fresh()->application_id);
 

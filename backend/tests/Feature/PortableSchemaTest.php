@@ -17,9 +17,8 @@ class PortableSchemaTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "Expected {$table} to exist after the migration chain.");
         }
         $this->assertTrue(Schema::hasTable('saved_jobs'));
-        foreach (['matching_jobs', 'notifications'] as $table) {
-            $this->assertFalse(Schema::hasTable($table), "Expected {$table} to be removed.");
-        }
+        $this->assertTrue(Schema::hasTable('notifications'));
+        $this->assertFalse(Schema::hasTable('matching_jobs'));
 
         $this->assertForeignKey('seeker', 'category_id', 'categories');
         $this->assertForeignKey('jobs', 'company_id', 'companies');

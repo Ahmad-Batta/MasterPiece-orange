@@ -60,11 +60,15 @@ class CompanyService
             [$saved, $previousPath] = DB::transaction(function () use ($company, $path): array {
                 $current = Company::query()->lockForUpdate()->findOrFail($company->getKey());
                 $previousPath = $current->verification_document_path;
+                $wasPending = $current->verification_status === 'pending';
                 $current->verification_document_path = $path;
                 if ($current->verification_status !== 'verified') {
                     $current->verification_status = 'pending';
                 }
                 $current->save();
+                if (! $wasPending && $current->verification_status === 'pending') {
+                    app(NotificationService::class)->verificationRequested($current);
+                }
 
                 return [$current, $previousPath];
             });
@@ -186,14 +190,18 @@ class CompanyService
 
     public function requestVerification(Company $company): Company
     {
-        if ($company->verification_status !== 'unverified') {
-            throw ValidationException::withMessages([
-                'verification_status' => ['Only unverified companies can submit a verification request.'],
-            ]);
-        }
+        return DB::transaction(function () use ($company): Company {
+            $current = Company::query()->lockForUpdate()->findOrFail($company->getKey());
+            if ($current->verification_status !== 'unverified') {
+                throw ValidationException::withMessages([
+                    'verification_status' => ['Only unverified companies can submit a verification request.'],
+                ]);
+            }
 
-        $company->update(['verification_status' => 'pending']);
+            $current->update(['verification_status' => 'pending']);
+            app(NotificationService::class)->verificationRequested($current);
 
-        return $company->fresh();
+            return $current->fresh();
+        });
     }
 }

@@ -1321,6 +1321,26 @@
     "body": "اختر خطة ترقية للمتابعة باستخدام تحليلات جديدة.",
     "plansAvailable": "تجد خيارات الترقية في حسابك."
   },
+  "notifications": {
+    "title": "الإشعارات", "intro": "آخر المستجدات المتعلقة بطلباتك وفرصك.",
+    "filters": "تصفية الإشعارات", "all": "الكل", "unread": "غير المقروءة",
+    "unreadLabel": "جديد", "markRead": "تحديد كمقروء", "markAll": "تحديد الكل كمقروء",
+    "viewAll": "عرض كل الإشعارات", "open": "عرض التفاصيل", "empty": "لا توجد إشعارات",
+    "emptyHint": "ستظهر هنا التحديثات الجديدة عند حدوثها.", "loadError": "تعذّر تحميل الإشعارات.",
+    "actionError": "تعذّر تحديث الإشعار.", "unavailable": "التفاصيل المرتبطة بهذا الإشعار غير متاحة الآن.",
+    "unknown": "تحديث جديد في حسابك.",
+    "status": { "Applied": "تم التقديم", "Shortlisted": "القائمة المختصرة", "Interview Scheduled": "تم تحديد مقابلة", "Offered": "تم تقديم عرض", "Rejected": "مرفوض", "verified": "مقبول", "unverified": "مرفوض" },
+    "types": {
+      "training_application": { "title": "طلب تدريب جديد", "message": "وصل طلب جديد لفرصة {{title}}." },
+      "course_enrolled_student": { "title": "تم تسجيلك في الدورة", "message": "اكتمل تسجيلك في {{title}}." },
+      "course_enrolled_provider": { "title": "تسجيل جديد في الدورة", "message": "سُجّل طالب جديد في {{title}}." },
+      "application_status": { "title": "تحديث طلب التدريب", "message": "تغيّرت حالة طلبك في {{title}} إلى {{status}}." },
+      "interview_updated": { "title": "تحديث المقابلة", "message": "تغيّرت تفاصيل المقابلة لفرصة {{title}}. راجع طلبك للتفاصيل." },
+      "new_opportunity": { "title": "فرصة تناسب مسارك", "message": "نُشرت فرصة جديدة: {{title}}." },
+      "verification_requested": { "title": "طلب توثيق جديد", "message": "طلبت {{company}} مراجعة التوثيق." },
+      "verification_decided": { "title": "قرار التوثيق", "message": "قرار مراجعة توثيق جهتك: {{status}}." }
+    }
+  },
   "toast": {
     "dismiss": "إغلاق الإشعار",
     "success": "تم",

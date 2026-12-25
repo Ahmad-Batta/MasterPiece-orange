@@ -36,6 +36,7 @@ const CompanySettingsPage = lazy(() => import('./pages/CompanySettingsPage'));
 const CompanyOverviewPage = lazy(() => import('./pages/CompanyOverviewPage'));
 const CompanyOnboardingPage = lazy(() => import('./pages/CompanyOnboardingPage'));
 const DashboardLayout = lazy(() => import('./layouts/DashboardLayout'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider, dashboardPath, useAuth } from './context/AuthContext';
@@ -93,6 +94,7 @@ function ApplicationRoutes() {
           <Route path="companies/:id" element={<CompanyInfoPage />} />
           <Route path="applications" element={<SeekerApplicationsPage />} />
           <Route path="settings" element={<SeekerSettingsPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
         </Route>
         <Route path="/company" element={<ProtectedRoute role="company"><DashboardLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="dashboard" replace />} />
@@ -103,6 +105,7 @@ function ApplicationRoutes() {
           <Route path="applicants" element={<CompanyApplicantsPage />} />
           <Route path="applicants/:id" element={<CompanyApplicantDetailsPage />} />
           <Route path="settings" element={<CompanySettingsPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
         </Route>
         <Route path="/payments/success" element={<PaymentReturn status="returned" />} />
         <Route path="/payments/cancelled" element={<PaymentReturn status="cancelled" />} />
@@ -121,6 +124,7 @@ function ApplicationRoutes() {
           <Route path="jobs/:id" element={<AdminJobDetailsPage />} />
           <Route path="payments" element={<AdminPaymentsPage />} />
           <Route path="settings" element={<AdminSettingsPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

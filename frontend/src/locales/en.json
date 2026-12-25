@@ -1315,6 +1315,26 @@
     "body": "Choose an upgrade plan to continue using new AI analyses.",
     "plansAvailable": "Upgrade options are available in your account."
   },
+  "notifications": {
+    "title": "Notifications", "intro": "Recent updates about your applications and opportunities.",
+    "filters": "Filter notifications", "all": "All", "unread": "Unread",
+    "unreadLabel": "New", "markRead": "Mark as read", "markAll": "Mark all as read",
+    "viewAll": "View all notifications", "open": "View details", "empty": "No notifications",
+    "emptyHint": "New updates will appear here when they happen.", "loadError": "Could not load notifications.",
+    "actionError": "Could not update the notification.", "unavailable": "The related details are no longer available.",
+    "unknown": "There is a new update in your account.",
+    "status": { "Applied": "Applied", "Shortlisted": "Shortlisted", "Interview Scheduled": "Interview Scheduled", "Offered": "Offered", "Rejected": "Rejected", "verified": "Approved", "unverified": "Rejected" },
+    "types": {
+      "training_application": { "title": "New training application", "message": "A new application arrived for {{title}}." },
+      "course_enrolled_student": { "title": "Course enrollment complete", "message": "You are enrolled in {{title}}." },
+      "course_enrolled_provider": { "title": "New course enrollment", "message": "A student enrolled in {{title}}." },
+      "application_status": { "title": "Training application updated", "message": "Your application for {{title}} is now {{status}}." },
+      "interview_updated": { "title": "Interview updated", "message": "Interview details changed for {{title}}. Review your application for details." },
+      "new_opportunity": { "title": "Opportunity for your path", "message": "A new opportunity was published: {{title}}." },
+      "verification_requested": { "title": "New verification request", "message": "{{company}} requested verification review." },
+      "verification_decided": { "title": "Verification decision", "message": "Your provider verification was {{status}}." }
+    }
+  },
   "toast": {
     "dismiss": "Dismiss notification",
     "success": "Done",

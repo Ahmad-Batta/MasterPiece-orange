@@ -1,10 +1,11 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Bookmark, BookOpen, BriefcaseBusiness, Building2, Compass, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound, Users, X } from 'lucide-react';
+import { Bell, Bookmark, BookOpen, BriefcaseBusiness, Building2, Compass, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound, Users, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import ProfileAvatar from '../components/ProfileAvatar';
+import NotificationBell from '../components/NotificationBell';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getApiData } from '../utils/apiResponse';
@@ -18,6 +19,7 @@ const adminNavigation = [
   { to: '/admin/course-providers', key: 'courseProviders', Icon: BookOpen, group: 'opportunities' },
   { to: '/admin/jobs', key: 'jobs', Icon: BriefcaseBusiness, group: 'opportunities' },
   { to: '/admin/settings', key: 'settings', Icon: Settings2, group: 'account' },
+  { to: '/admin/notifications', key: 'notifications', Icon: Bell, group: 'account' },
   { to: '/admin/payments', key: 'payments', Icon: CreditCard, group: 'account' },
 ];
 
@@ -31,6 +33,7 @@ const seekerNavigation = [
   { to: '/seeker/saved-opportunities', key: 'saved', Icon: Bookmark, group: 'opportunities' },
   { to: '/seeker/applications', key: 'applications', Icon: BriefcaseBusiness, group: 'opportunities' },
   { to: '/seeker/settings', key: 'settings', Icon: Settings2, group: 'account' },
+  { to: '/seeker/notifications', key: 'notifications', Icon: Bell, group: 'account' },
 ];
 
 const companyNavigation = [
@@ -39,6 +42,7 @@ const companyNavigation = [
   { to: '/company/jobs', key: 'jobs', Icon: BriefcaseBusiness, group: 'management' },
   { to: '/company/applicants', key: 'applicants', Icon: Users, group: 'management' },
   { to: '/company/settings', key: 'settings', Icon: Settings2, group: 'account' },
+  { to: '/company/notifications', key: 'notifications', Icon: Bell, group: 'account' },
 ];
 
 const navigationGroups = ['workspace', 'opportunities', 'account'];
@@ -62,6 +66,7 @@ export default function DashboardLayout() {
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(isSeeker || isCompany);
   const [profileError, setProfileError] = useState(false);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const displayName = profile?.name || profile?.company_name || user?.name || user?.username || user?.email || '';
   const imageUrl = profile?.image_url || profile?.logo_url || user?.image_url;
   const navigation = isSeeker ? seekerNavigation : isCompany ? companyNavigation : adminNavigation;
@@ -87,6 +92,21 @@ export default function DashboardLayout() {
   useEffect(() => {
     setMobileSidebarOpen(false);
   }, [location.pathname]);
+
+  const refreshNotificationCount = useCallback(async () => {
+    try {
+      const response = await api.get('/notifications/unread-count');
+      setUnreadNotificationCount(Number(getApiData(response).unread_count) || 0);
+    } catch {
+      setUnreadNotificationCount(0);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshNotificationCount();
+    const timer = window.setInterval(refreshNotificationCount, 60000);
+    return () => window.clearInterval(timer);
+  }, [refreshNotificationCount]);
 
   useEffect(() => {
     if (!mobileSidebarOpen) return undefined;
@@ -227,7 +247,7 @@ export default function DashboardLayout() {
               className={({ isActive }) => `inline-flex min-h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 ${(isActive || (role === 'admin' && adminDetailSection === key)) ? role === 'admin' ? 'bg-[#2B362E]/10 text-[#2B362E]' : 'bg-[#2B362E] text-white' : 'text-[#1C221E] hover:bg-[#FAF9F5] hover:text-[#2B362E]'}`}
             >
               <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              {t(isCompany ? `companyOverview.navigation.${key}` : `${isSeeker ? 'seeker' : 'admin'}.navigation.${key}`)}
+              {key === 'notifications' ? t('notifications.title') : t(isCompany ? `companyOverview.navigation.${key}` : `${isSeeker ? 'seeker' : 'admin'}.navigation.${key}`)}
               {!isCompany && (key === 'trainingProviders' || key === 'courseProviders') && preferences.showPendingVerificationBadge && pendingVerifications[key] > 0 && (
                 <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#8E6B4D]" dir="ltr" aria-label={t('admin.navigation.pendingVerifications', { count: pendingVerifications[key] })}>
                   {pendingVerifications[key] > 99 ? '99+' : pendingVerifications[key]}
@@ -262,6 +282,7 @@ export default function DashboardLayout() {
 
             <div className="flex shrink-0 items-center gap-2">
               <LanguageSwitcher />
+              <NotificationBell unreadCount={unreadNotificationCount} refreshCount={refreshNotificationCount} />
               <button className={`inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border bg-white px-3 text-xs font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${role === 'admin' ? 'border-[#E5E2D9]' : 'border-[#E5E2DC]'}`} type="button" onClick={handleLogout} disabled={isLoggingOut}>
                 <LogOut className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
                 <span className="hidden sm:inline">{t('nav.logout')}</span>
@@ -273,7 +294,7 @@ export default function DashboardLayout() {
 
         <main id="main-content" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8" aria-live="polite">
           <Suspense fallback={<div className="grid gap-6" role="status" aria-label={t('common.loading')}><div className="h-10 w-1/3 rounded-lg bg-[#E5E2D9]/60" /><div className="surface-card h-64 animate-pulse bg-[#E5E2D9]/60" /></div>}>
-            <Outlet context={{ profile, setProfile, profileLoading, profileError, reloadProfile }} />
+            <Outlet context={{ profile, setProfile, profileLoading, profileError, reloadProfile, refreshNotificationCount }} />
           </Suspense>
         </main>
       </div>
