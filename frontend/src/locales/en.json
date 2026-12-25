@@ -91,6 +91,12 @@
   "opportunities": {
     "trainingsTitle": "Explore training",
     "coursesTitle": "Explore courses",
+    "exploreTitle": "Explore Other Fields",
+    "exploreIntro": "Browse training and courses across all career paths.",
+    "currentPath": "Your professional field: {{path}}",
+    "choosePath": "Choose a career path to see opportunities in your field.",
+    "selectPath": "Choose a career path",
+    "personalizedEmpty": "No opportunities match your field yet. Explore other fields for more options.",
     "trainingsIntro": "Explore available tech training from verified providers.",
     "coursesIntro": "Explore available tech courses from verified providers.",
     "trainingsCountLabel": "training opportunities",
@@ -304,6 +310,7 @@
       "courses": "Study courses",
       "trainings": "Explore training",
       "courseOfferings": "Explore courses",
+      "explore": "Explore Other Fields",
       "applications": "My applications",
       "settings": "Account settings"
     },

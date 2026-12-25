@@ -21,13 +21,15 @@ export default function CompanyInfoPage() {
   const [attempt, setAttempt] = useState(0);
   const inDashboard = location.pathname.startsWith('/seeker/');
   const fromId = new URLSearchParams(location.search).get('from');
+  const savedReturn = new URLSearchParams(location.search).get('return');
   const fromState = location.state?.from || '';
   let returnTo = '/opportunities';
   if (inDashboard) {
     returnTo = company?.provider_type === 'course_provider' ? '/seeker/course-offerings' : '/seeker/trainings';
   }
   if (inDashboard && /^\d+$/.test(fromId || '')) {
-    returnTo = `/seeker/opportunities/${fromId}`;
+    const safeReturn = savedReturn && /^\/seeker\/(dashboard|trainings|course-offerings|explore)(\?|$)/.test(savedReturn) ? savedReturn : '';
+    returnTo = `/seeker/opportunities/${fromId}${safeReturn ? `?return=${encodeURIComponent(safeReturn)}` : ''}`;
   } else if (/^\/seeker\/opportunities\/\d+$/.test(fromState) && inDashboard) {
     returnTo = fromState;
   } else if (/^\/opportunities\/\d+$/.test(fromState) && !inDashboard) {

@@ -191,6 +191,60 @@ class PhaseTwoAcademicApiTest extends TestCase
         $this->getJson('/api/opportunities?page=0')->assertUnprocessable();
     }
 
+    public function test_career_path_discovery_includes_shared_targets_and_allows_other_field_applications(): void
+    {
+        $trainingProvider = $this->company('verified');
+        $trainingProvider->update(['provider_type' => 'internship_provider']);
+        $courseProvider = $this->company('verified');
+        $courseProvider->update(['provider_type' => 'course_provider']);
+
+        foreach ([
+            ['Mobile training', ['mobile']],
+            ['Cyber training', ['cybersecurity']],
+            ['Shared training', ['mobile', 'cybersecurity']],
+        ] as [$title, $paths]) {
+            JobPost::create([
+                'company_id' => $trainingProvider->company_id,
+                'title' => $title,
+                'content' => 'Practical training',
+                'post_type' => 'internship',
+                'status' => 'active',
+                'target_career_path_slugs' => $paths,
+            ]);
+        }
+        JobPost::create([
+            'company_id' => $courseProvider->company_id,
+            'title' => 'Mobile course',
+            'content' => 'Practical course',
+            'post_type' => 'course',
+            'status' => 'active',
+            'target_career_path_slugs' => ['mobile'],
+            'course_fee_amount' => 0,
+            'course_fee_currency' => 'JOD',
+        ]);
+
+        $student = $this->student();
+        Sanctum::actingAs($student, ['role:seeker']);
+        $student->update(['target_career_path_id' => CareerPath::where('slug', 'mobile')->value('id')]);
+
+        $this->getJson('/api/opportunities?provider_type=internship_provider&career_path=mobile&per_page=1')
+            ->assertOk()->assertJsonPath('data.pagination.total', 2)->assertJsonPath('data.pagination.last_page', 2);
+        $this->getJson('/api/opportunities?provider_type=course_provider&career_path=mobile')
+            ->assertOk()->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.title', 'Mobile course');
+        $this->getJson('/api/opportunities?search=Cyber&career_path=mobile')
+            ->assertOk()->assertJsonPath('data.pagination.total', 0);
+        $this->getJson('/api/opportunities')->assertOk()->assertJsonPath('data.pagination.total', 4);
+
+        $cyberTraining = JobPost::where('title', 'Cyber training')->firstOrFail();
+        $this->postJson('/api/jobs/'.$cyberTraining->post_id.'/apply')->assertCreated();
+
+        $student->update(['target_career_path_id' => CareerPath::where('slug', 'cybersecurity')->value('id')]);
+        $this->getJson('/api/opportunities?provider_type=internship_provider&career_path=cybersecurity')
+            ->assertOk()->assertJsonPath('data.pagination.total', 2);
+        $this->getJson('/api/opportunities?provider_type=course_provider&career_path=cybersecurity')
+            ->assertOk()->assertJsonPath('data.pagination.total', 0);
+    }
+
     public function test_internship_provider_can_publish_practical_details_and_recommendations_include_it(): void
     {
         $major = Major::where('code', 'CS')->firstOrFail();

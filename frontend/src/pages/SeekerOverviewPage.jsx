@@ -19,15 +19,28 @@ export default function SeekerOverviewPage() {
   const [opportunitiesLoading, setOpportunitiesLoading] = useState(true);
   const [opportunitiesError, setOpportunitiesError] = useState(false);
   const [opportunitiesAttempt, setOpportunitiesAttempt] = useState(0);
+  const [currentPath, setCurrentPath] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
     setOpportunitiesLoading(true);
     setOpportunitiesError(false);
-    Promise.all([
-      api.get('/opportunities', { signal: controller.signal, params: { provider_type: 'internship_provider' } }),
-      api.get('/opportunities', { signal: controller.signal, params: { provider_type: 'course_provider' } }),
-    ]).then(([internshipResponse, courseResponse]) => {
+    setInternships([]);
+    setCourses([]);
+    async function loadOpportunities() {
+      const [academicResponse, pathsResponse] = await Promise.all([
+        api.get('/seeker/academic-profile', { signal: controller.signal }),
+        api.get('/career-paths', { signal: controller.signal }),
+      ]);
+      const pathId = getApiData(academicResponse).target_career_path_id;
+      const path = getApiItems(getApiData(pathsResponse)).find((item) => String(item.id) === String(pathId));
+      if (controller.signal.aborted) return;
+      setCurrentPath(path || null);
+      if (!path) return;
+      const [internshipResponse, courseResponse] = await Promise.all([
+        api.get('/opportunities', { signal: controller.signal, params: { provider_type: 'internship_provider', career_path: path.slug } }),
+        api.get('/opportunities', { signal: controller.signal, params: { provider_type: 'course_provider', career_path: path.slug } }),
+      ]);
       if (controller.signal.aborted) return;
       const internshipItems = getApiItems(getApiData(internshipResponse));
       const featuredInternships = [];
@@ -41,7 +54,8 @@ export default function SeekerOverviewPage() {
       }
       setInternships(featuredInternships);
       setCourses(getApiItems(getApiData(courseResponse)).slice(0, 3));
-    }).catch(() => { if (!controller.signal.aborted) setOpportunitiesError(true); })
+    }
+    loadOpportunities().catch(() => { if (!controller.signal.aborted) setOpportunitiesError(true); })
       .finally(() => { if (!controller.signal.aborted) setOpportunitiesLoading(false); });
     return () => controller.abort();
   }, [opportunitiesAttempt]);
@@ -52,6 +66,7 @@ export default function SeekerOverviewPage() {
         {profile?.name && <p className="mb-1 text-xs font-semibold text-[#8E6B4D]">{t('seeker.navigation.overview')}</p>}
         <h1 className="section-title">{profile?.name ? t('seeker.overview.welcome', { name: profile.name }) : t('seeker.navigation.overview')}</h1>
         <p className="mt-1 max-w-prose text-sm text-[#1C221E]/70">{t('workspaceOverview.subtitle')}</p>
+        {!opportunitiesLoading && !opportunitiesError && currentPath && <p className="mt-2 text-sm font-medium text-[#2B362E]">{t('opportunities.currentPath', { path: i18n.language === 'ar' ? currentPath.name_ar : currentPath.name_en })}</p>}
       </header>
       {profileLoading && !profile ? (
         <div className="grid gap-6 lg:grid-cols-3" aria-busy="true" aria-label={t('common.loading')}>
@@ -101,19 +116,19 @@ export default function SeekerOverviewPage() {
       )}
       <section className="space-y-4" aria-labelledby="internships-title">
         <div className="section-heading"><h2 id="internships-title" className="section-title">{t('seeker.overview.internships')}</h2><Link className="button-secondary" to="/seeker/trainings">{t('seeker.overview.viewAllInternships')}</Link></div>
-        <OpportunityPreview items={internships} loading={opportunitiesLoading} error={opportunitiesError} onRetry={() => setOpportunitiesAttempt((value) => value + 1)} t={t} />
+        <OpportunityPreview items={internships} path={currentPath} loading={opportunitiesLoading} error={opportunitiesError} onRetry={() => setOpportunitiesAttempt((value) => value + 1)} t={t} />
       </section>
       <section className="space-y-4" aria-labelledby="courses-title">
         <div className="section-heading"><h2 id="courses-title" className="section-title">{t('seeker.overview.courses')}</h2><Link className="button-secondary" to="/seeker/course-offerings">{t('seeker.overview.viewAllCourses')}</Link></div>
-        <OpportunityPreview items={courses} loading={opportunitiesLoading} error={opportunitiesError} onRetry={() => setOpportunitiesAttempt((value) => value + 1)} t={t} />
+        <OpportunityPreview items={courses} path={currentPath} loading={opportunitiesLoading} error={opportunitiesError} onRetry={() => setOpportunitiesAttempt((value) => value + 1)} t={t} />
       </section>
     </div>
   );
 }
 
-function OpportunityPreview({ items, loading, error, onRetry, t }) {
+function OpportunityPreview({ items, path, loading, error, onRetry, t }) {
   if (loading) return <div className="grid gap-6 md:grid-cols-3" aria-busy="true" aria-label={t('common.loading')}><div className="surface-card state-skeleton h-32" /><div className="surface-card state-skeleton h-32" /><div className="surface-card state-skeleton h-32" /></div>;
   if (error) return <div className="surface-card space-y-4"><p role="alert">{t('opportunities.loadError')}</p><Button onClick={onRetry}>{t('seeker.retry')}</Button></div>;
-  if (!items.length) return <div className="empty-state"><BriefcaseBusiness className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><p>{t('opportunities.emptyTitle')}</p></div>;
-  return <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{items.map((item) => <Link key={item.id} to={`/seeker/opportunities/${item.id}`} state={{ opportunity: item }} className="surface-card group block h-full transition-colors duration-150 hover:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2"><OpportunityCardInfo item={item} compact /></Link>)}</div>;
+  if (!items.length) return <div className="empty-state"><BriefcaseBusiness className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><p>{t(path ? 'opportunities.personalizedEmpty' : 'opportunities.choosePath')}</p><div className="flex flex-wrap justify-center gap-3">{!path && <Link className="button-secondary" to="/seeker/courses">{t('opportunities.selectPath')}</Link>}<Link className="button-primary" to="/seeker/explore">{t('seeker.navigation.explore')}</Link></div></div>;
+  return <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{items.map((item) => <Link key={item.id} to={`/seeker/opportunities/${item.id}?return=${encodeURIComponent('/seeker/dashboard')}`} state={{ opportunity: item, from: '/seeker/dashboard' }} className="surface-card group block h-full transition-colors duration-150 hover:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2"><OpportunityCardInfo item={item} compact /></Link>)}</div>;
 }

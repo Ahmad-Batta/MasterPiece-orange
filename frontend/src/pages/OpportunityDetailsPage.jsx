@@ -62,11 +62,14 @@ export default function OpportunityDetailsPage() {
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [interviewOpen, setInterviewOpen] = useState(false);
+  const savedReturn = new URLSearchParams(location.search).get('return');
   let backPath = '/opportunities';
   if (location.pathname.startsWith('/seeker/')) {
     backPath = opportunity?.provider_type === 'course_provider' ? '/seeker/course-offerings' : '/seeker/trainings';
   }
-  if (location.state?.from?.startsWith('/opportunities') || location.state?.from?.startsWith('/seeker/')) {
+  if (savedReturn && (/^\/seeker\/(dashboard|trainings|course-offerings|explore)(\?|$)/.test(savedReturn) || /^\/opportunities(\?|$)/.test(savedReturn))) {
+    backPath = savedReturn;
+  } else if (location.state?.from?.startsWith('/opportunities') || location.state?.from?.startsWith('/seeker/')) {
     backPath = location.state.from;
   }
 
@@ -130,7 +133,7 @@ export default function OpportunityDetailsPage() {
   const courseDelivery = courseRows?.find((row) => row.label === 'courseDelivery')?.value;
   const opportunityLocation = displayCompanyLocation(opportunity?.location, t);
   const inDashboard = location.pathname.startsWith('/seeker/');
-  const providerPath = inDashboard ? `/seeker/companies/${companyId}?from=${id}` : `/companies/${companyId}`;
+  const providerPath = inDashboard ? `/seeker/companies/${companyId}?from=${id}&return=${encodeURIComponent(backPath)}` : `/companies/${companyId}`;
 
   return <div id={inDashboard ? undefined : 'main-content'} className={`${inDashboard ? '' : 'mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8'} space-y-6`}>
     <Link to={backPath} className="button-secondary">{t('opportunities.back')}</Link>
