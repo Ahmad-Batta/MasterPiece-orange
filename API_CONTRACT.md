@@ -283,3 +283,15 @@ An additive migration adds nullable `phone`, `city`, `linkedin_url`, `github_url
 - `GET /api/admin/stats` also returns chart-ready `jobs_by_category` (`category_id`, `category`, `count`) and `match_score_distribution` (`range`, `count`) arrays. Score buckets are `0-19`, `20-39`, `40-59`, `60-79`, and `80-100`.
 
 The additive `applications` migration adds nullable `interview_date`, `interview_link`, and `company_notes` columns. New application records start at `Applied`; old application status values remain untouched. New `saved_jobs` and `notifications` tables are created with their indexes and foreign keys where applicable. This paragraph is retained as historical migration context; the active API is defined by the current routes and the current-contract sections above.
+# Saved opportunities — active API
+
+All routes require Sanctum, the seeker role and verified email.
+
+| Method | Path | Response data |
+|---|---|---|
+| GET | `/api/seeker/saved-opportunities` | `items`, `saved_count`, `pagination` |
+| PUT | `/api/seeker/saved-opportunities/{id}` | `job_post_id`, `saved: true` |
+| DELETE | `/api/seeker/saved-opportunities/{id}` | `job_post_id`, `saved: false` |
+| POST | `/api/seeker/saved-opportunities/status` | `saved_ids` |
+
+List parameters are `provider_type`, `search`, `page` and `per_page` (maximum 100). Items contain `job_post_id`, `saved_at`, `available` and `opportunity` (null when unavailable). The unfiltered count includes unavailable bookmarks. Search and type filters match visible opportunities only. Status accepts up to 100 distinct `opportunity_ids` and returns only the caller's visible saved IDs. Saving requires a visible opportunity; repeated saves and removals are idempotent.

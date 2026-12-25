@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\FeaturedPromotionController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\InterviewPrepController;
 use App\Http\Controllers\Api\OpportunityController;
+use App\Http\Controllers\Api\SavedOpportunityController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PlatformSettingsController;
 use App\Http\Middleware\EnsureEmailVerified;
@@ -58,6 +59,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/jobs/{id}/interview-prep/evaluate', [InterviewPrepController::class, 'evaluate']);
 
         Route::prefix('seeker')->group(function (): void {
+            Route::get('/saved-opportunities', [SavedOpportunityController::class, 'index']);
+            Route::post('/saved-opportunities/status', [SavedOpportunityController::class, 'status']);
+            Route::put('/saved-opportunities/{id}', [SavedOpportunityController::class, 'save'])->whereNumber('id');
+            Route::delete('/saved-opportunities/{id}', [SavedOpportunityController::class, 'remove'])->whereNumber('id');
             Route::post('/courses/{id}/checkout', [CoursePaymentController::class, 'checkout'])->whereNumber('id');
             Route::get('/courses/{id}/payment', [CoursePaymentController::class, 'status'])->whereNumber('id');
             Route::get('/profile', [CandidateController::class, 'profile']);

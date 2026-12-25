@@ -1,4 +1,17 @@
 {
+  "saved": {
+    "title": "Saved Opportunities",
+    "intro": "Keep training and courses here for later.",
+    "save": "Save opportunity",
+    "remove": "Remove from saved",
+    "count": "Saved opportunities",
+    "results": "Matching results",
+    "unavailable": "Opportunity unavailable",
+    "unavailableHint": "This opportunity is no longer available. You can remove it from your list.",
+    "empty": "No saved opportunities to show",
+    "emptyHint": "Explore opportunities and save the ones you want to revisit.",
+    "error": "Could not update or load saved opportunities. Please try again."
+  },
   "academicMatch": {
     "label": "Academic match",
     "courseLabel": "Academic Match",
@@ -329,6 +342,7 @@
     "navigationLabel": "Student navigation",
     "retry": "Try again",
     "navigation": {
+      "saved": "Saved Opportunities",
       "overview": "Overview",
       "profile": "My profile",
       "courses": "Study courses",

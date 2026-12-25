@@ -11,6 +11,8 @@ import { getApiData, getApiItems } from '../utils/apiResponse';
 import { useAuth } from '../context/AuthContext';
 import OpportunityApplyButton from './OpportunityApplyButton';
 import useAcademicMatches from '../utils/useAcademicMatches';
+import useSavedOpportunities from '../utils/useSavedOpportunities';
+import BookmarkButton from '../components/BookmarkButton';
 
 export default function SeekerJobsPage({ providerType = '', explore = false }) {
   const { t, i18n } = useTranslation();
@@ -148,6 +150,7 @@ export default function SeekerJobsPage({ providerType = '', explore = false }) {
   const name = (item) => i18n.language === 'ar' ? item.name_ar : item.name_en;
   const items = getApiItems(result);
   const academicMatches = useAcademicMatches(items, role === 'seeker');
+  const bookmarks = useSavedOpportunities(items, role === 'seeker');
   const detailsBase = location.pathname.startsWith('/seeker/') ? '/seeker/opportunities' : '/opportunities';
   const hasFilters = Boolean(major || (!personalized && path) || search || (!providerType && type));
   let titleKey = 'opportunities.title';
@@ -205,6 +208,7 @@ export default function SeekerJobsPage({ providerType = '', explore = false }) {
           {items.length ? <><div className="grid items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3">
             {items.map((item) => {
               return <article key={item.id} className="surface-card flex h-full flex-col gap-4">
+                {role === 'seeker' && <div className="flex justify-end"><BookmarkButton id={item.id} saved={bookmarks.savedIds.includes(item.id)} disabled={!bookmarks.ready} pending={bookmarks.pending.includes(item.id)} onToggle={bookmarks.toggle} /></div>}
                 <OpportunityCardInfo item={item} academicMatch={academicMatches[item.id]} compact showAction={false} />
                 {item.description && <p className="line-clamp-3 text-sm leading-relaxed text-[#1C221E]/75" dir="auto">{item.description}</p>}
                 <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-[#E5E2D9] pt-4">

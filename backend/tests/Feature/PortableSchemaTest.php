@@ -16,7 +16,8 @@ class PortableSchemaTest extends TestCase
         foreach (['categories', 'admin', 'companies', 'seeker', 'jobs', 'job_posts', 'applications', 'personal_access_tokens', 'majors', 'career_paths', 'courses', 'major_courses'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "Expected {$table} to exist after the migration chain.");
         }
-        foreach (['matching_jobs', 'saved_jobs', 'notifications'] as $table) {
+        $this->assertTrue(Schema::hasTable('saved_jobs'));
+        foreach (['matching_jobs', 'notifications'] as $table) {
             $this->assertFalse(Schema::hasTable($table), "Expected {$table} to be removed.");
         }
 

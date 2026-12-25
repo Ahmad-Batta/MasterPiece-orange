@@ -1,5 +1,9 @@
 # Project Requirements Specification: CareerHub
 
+## Saved opportunities
+
+Students can bookmark visible training and courses, browse their own paginated saved list across career paths, search and filter it, and remove bookmarks. Saved records persist across sessions. Unavailable entries show a generic state and can be removed. Saving has no effect on applications, enrollment, payments or academic matching.
+
 ## Current product direction: Jordanian technology learning and opportunities
 
 CareerHub connects learners and job seekers in Jordan's technology sector with tech training, courses, and practical opportunities from clearly identified providers. The existing `seeker`, `company`, and `admin` authentication roles remain. Arabic (`ar`) is the default UI language, with RTL layout and isolated LTR rendering for numbers, codes, emails, and URLs. Display translated names instead of raw API slugs. All role dashboards follow [UI_UX_RULES.md](UI_UX_RULES.md) and the layout references in [design-refs/dashboard-layout/](design-refs/dashboard-layout/) while retaining CareerHub's exact palette.

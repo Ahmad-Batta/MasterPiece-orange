@@ -15,6 +15,8 @@ import { useAuth } from '../context/AuthContext';
 import useAcademicMatches from '../utils/useAcademicMatches';
 import AcademicMatchBadge from '../components/AcademicMatchBadge';
 import OpportunityApplyButton from './OpportunityApplyButton';
+import useSavedOpportunities from '../utils/useSavedOpportunities';
+import BookmarkButton from '../components/BookmarkButton';
 
 function courseDetailRows(details, t) {
   if (!details?.startsWith('Course / دورة:')) return null;
@@ -66,12 +68,13 @@ export default function OpportunityDetailsPage() {
   const [interviewOpen, setInterviewOpen] = useState(false);
   const academicMatches = useAcademicMatches(opportunity ? [opportunity] : [], role === 'seeker');
   const academicMatch = academicMatches[opportunity?.id];
+  const bookmarks = useSavedOpportunities(opportunity ? [opportunity] : [], role === 'seeker');
   const savedReturn = new URLSearchParams(location.search).get('return');
   let backPath = '/opportunities';
   if (location.pathname.startsWith('/seeker/')) {
     backPath = opportunity?.provider_type === 'course_provider' ? '/seeker/course-offerings' : '/seeker/trainings';
   }
-  if (savedReturn && (/^\/seeker\/(dashboard|trainings|course-offerings|explore)(\?|$)/.test(savedReturn) || /^\/opportunities(\?|$)/.test(savedReturn))) {
+  if (savedReturn && (/^\/seeker\/(dashboard|trainings|course-offerings|explore|saved-opportunities)(\?|$)/.test(savedReturn) || /^\/opportunities(\?|$)/.test(savedReturn))) {
     backPath = savedReturn;
   } else if (location.state?.from?.startsWith('/opportunities') || location.state?.from?.startsWith('/seeker/')) {
     backPath = location.state.from;
@@ -147,7 +150,9 @@ export default function OpportunityDetailsPage() {
           : <article className="space-y-4">
             <header className="surface-card space-y-2">
               <div className="flex flex-wrap gap-2">{opportunity.is_featured && <StatusPill tone="warning">{t('provider.featured')}</StatusPill>}<StatusPill>{t(opportunity.provider_type === 'course_provider' ? 'provider.course' : 'provider.internship')}</StatusPill>{opportunity.is_university_requirement && <StatusPill tone="warning">{t('opportunities.universityRequirement')}</StatusPill>}</div>
-              <h1 className="section-title" dir="auto">{opportunity.title}</h1>
+              <div className="flex items-start justify-between gap-4"><h1 className="section-title" dir="auto">{opportunity.title}</h1>
+                {role === 'seeker' && <BookmarkButton id={opportunity.id} saved={bookmarks.savedIds.includes(opportunity.id)} disabled={!bookmarks.ready} pending={bookmarks.pending.includes(opportunity.id)} onToggle={bookmarks.toggle} />}
+              </div>
               <div className="flex items-center gap-4">
                 <ProfileAvatar src={opportunity.company?.image_url} name={opportunity.company?.name || opportunity.company_name || opportunity.title} className="h-10 w-10 rounded-lg border border-[#E5E2D9] text-xs" />
                 {companyId

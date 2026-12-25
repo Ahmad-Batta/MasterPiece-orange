@@ -23,6 +23,7 @@ const SeekerOnboardingPage = lazy(() => import('./pages/SeekerOnboardingPage'));
 const SeekerProfilePage = lazy(() => import('./pages/SeekerProfilePage'));
 const SeekerCoursesPage = lazy(() => import('./pages/SeekerCoursesPage'));
 const SeekerJobsPage = lazy(() => import('./pages/SeekerJobsPage'));
+const SeekerSavedOpportunitiesPage = lazy(() => import('./pages/SeekerSavedOpportunitiesPage'));
 const OpportunityDetailsPage = lazy(() => import('./pages/OpportunityDetailsPage'));
 const CompanyInfoPage = lazy(() => import('./pages/CompanyInfoPage'));
 const SeekerApplicationsPage = lazy(() => import('./pages/SeekerApplicationsPage'));
@@ -87,6 +88,7 @@ function ApplicationRoutes() {
           <Route path="trainings" element={<SeekerJobsPage providerType="internship_provider" />} />
           <Route path="course-offerings" element={<SeekerJobsPage providerType="course_provider" />} />
           <Route path="explore" element={<SeekerJobsPage explore />} />
+          <Route path="saved-opportunities" element={<SeekerSavedOpportunitiesPage />} />
           <Route path="opportunities/:id" element={<OpportunityDetailsPage />} />
           <Route path="companies/:id" element={<CompanyInfoPage />} />
           <Route path="applications" element={<SeekerApplicationsPage />} />
