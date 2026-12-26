@@ -1,5 +1,13 @@
 # CareerHub Business Rules — Jordan Tech Learning and Opportunities
 
+## Course reviews and ratings
+
+Before a new course review is submitted, tell the student that their full name and current profile photo will be public. Show initials when a photo is missing. A student who previously withheld their identity keeps a generic label with no personal initials or photo until they explicitly confirm publication for that review. Saving a rating or comment alone preserves that protection. Publishing identity is a one-way choice. Show identity only on a visible review with confirmed enrollment, an active account and a publicly available course. Moderation is independent of identity publication. Show the verified enrollment badge only when the current enrollment check succeeds.
+
+P1 trust and retention. Only students with confirmed enrollment can rate a course. A successful free application creates an `Applied` record. A paid course also requires the matching verified payment, linked application and payment timestamp. University study-plan progress cannot establish completion of a provider course. Training has no ratings.
+
+Each student owns one review per course. Only published, still eligible reviews affect the count, average and star distribution. Students may edit their own content and delete their own review. An edit preserves moderation. Only admins may hide or restore a review. The provider receives one notification on successful creation, with no private student or payment data. Ratings have no effect on matching, enrollment, pricing or bookmarks.
+
 ## Saved opportunities
 
 Verified students may save visible training and course opportunities from any career path. Saving has no application, enrollment, payment, academic-score, or provider-notification effect. Each student owns their own unique bookmarks. Unavailable opportunities expose no private details and may be removed from the saved list.

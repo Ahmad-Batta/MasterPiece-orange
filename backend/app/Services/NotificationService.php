@@ -25,6 +25,14 @@ class NotificationService
         }
     }
 
+    public function courseReviewed(JobPost $post): void
+    {
+        $post->company->notify(new CareerNotification('course_review_created', [
+            'opportunity_id' => $post->post_id,
+            'opportunity_title' => $post->title,
+        ]));
+    }
+
     public function courseEnrolled(Application $application, JobPost $post): void
     {
         $details = [

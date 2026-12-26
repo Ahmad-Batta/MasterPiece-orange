@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\Application;
 use App\Models\Company;
+use App\Models\JobPost;
 use App\Models\Seeker;
 use App\Services\OpportunityService;
 use App\Support\ApiResponse;
@@ -28,14 +29,22 @@ class NotificationController extends Controller
         }
         $notifications = $query->orderByDesc('created_at')->orderByDesc('id')
             ->paginate($filters['per_page'] ?? 20);
-        $items = $notifications->getCollection()->map(function ($notification) use ($request): array {
+        $ownedCourses = [];
+        if ($request->user() instanceof Company && $request->user()->provider_type === 'course_provider') {
+            $ids = $notifications->getCollection()->where('type', 'course_review_created')->pluck('data.opportunity_id');
+            $ownedCourses = JobPost::where('company_id', $request->user()->getKey())
+                ->where('post_type', 'course')->whereIn('post_id', $ids)->pluck('post_id')->all();
+        }
+        $items = $notifications->getCollection()->map(function ($notification) use ($request, $ownedCourses): array {
             return [
                 'id' => $notification->id,
                 'type' => $notification->type,
                 'data' => $notification->data,
                 'read_at' => $notification->read_at?->toIso8601String(),
                 'created_at' => $notification->created_at?->toIso8601String(),
-                'target_available' => $this->targetAvailable($request, $notification->type, $notification->data),
+                'target_available' => $notification->type === 'course_review_created'
+                    ? in_array($notification->data['opportunity_id'] ?? null, $ownedCourses, true)
+                    : $this->targetAvailable($request, $notification->type, $notification->data),
             ];
         });
 

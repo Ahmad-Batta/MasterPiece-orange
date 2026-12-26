@@ -31,7 +31,7 @@ class OpportunityController extends Controller
             $filters['major'] ?? null,
             $filters['career_path'] ?? null,
             $filters['search'] ?? null,
-        )->when(isset($filters['company_id']), function ($query) use ($filters): void {
+        )->withRatings()->when(isset($filters['company_id']), function ($query) use ($filters): void {
             $query->where('company_id', $filters['company_id']);
         })->orderByDesc('is_featured')->orderByDesc('created_at')->orderByDesc('post_id')->paginate($filters['per_page'] ?? 15);
 
@@ -63,7 +63,7 @@ class OpportunityController extends Controller
 
     public function show(int $id, OpportunityService $opportunities): JsonResponse
     {
-        $post = $opportunities->matching(null, null, null)->findOrFail($id);
+        $post = $opportunities->matching(null, null, null)->withRatings()->findOrFail($id);
 
         return ApiResponse::success((new JobPostResource($post))->resolve());
     }

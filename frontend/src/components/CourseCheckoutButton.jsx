@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { getApiData } from '../utils/apiResponse';
 import Button from './Button';
 
-export default function CourseCheckoutButton({ courseId, amount, currency, fullWidth = false }) {
+export default function CourseCheckoutButton({ courseId, amount, currency, fullWidth = false, onPaid }) {
   const { t } = useTranslation();
   const { role } = useAuth();
   const location = useLocation();
@@ -35,6 +35,7 @@ export default function CourseCheckoutButton({ courseId, amount, currency, fullW
         setError(false);
         if (payment.status === 'paid') {
           setMessage(t('courseCheckout.paid'));
+          if (sessionId) onPaid?.();
         } else if (sessionId) {
           setMessage(t('courseCheckout.pending'));
         } else if (cancelled) {
@@ -48,7 +49,7 @@ export default function CourseCheckoutButton({ courseId, amount, currency, fullW
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [role, courseId, sessionId, cancelled, t]);
+  }, [role, courseId, sessionId, cancelled, t, onPaid]);
 
   async function checkout() {
     if (!role) {

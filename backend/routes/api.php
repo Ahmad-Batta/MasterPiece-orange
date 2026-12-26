@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CandidateController;
 use App\Http\Controllers\Api\CompanyController;
 use App\Http\Controllers\Api\CoursePaymentController;
+use App\Http\Controllers\Api\CourseReviewController;
 use App\Http\Controllers\Api\EmailOtpController;
 use App\Http\Controllers\Api\FeaturedPromotionController;
 use App\Http\Controllers\Api\InterviewPrepController;
@@ -29,6 +30,9 @@ Route::get('/career-paths', [AcademicCatalogController::class, 'careerPaths']);
 Route::get('/majors/{code}/courses', [AcademicCatalogController::class, 'courses']);
 Route::get('/opportunities', [OpportunityController::class, 'index']);
 Route::get('/opportunities/{id}', [OpportunityController::class, 'show'])->whereNumber('id');
+Route::get('/opportunities/{id}/reviews', [CourseReviewController::class, 'index'])->whereNumber('id');
+Route::get('/course-reviews/avatar/{token}', [CourseReviewController::class, 'avatar'])
+    ->middleware('signed')->name('api.course-reviews.avatar');
 Route::get('/companies/{id}', [OpportunityController::class, 'company'])->whereNumber('id');
 Route::get('/plans', [PaymentController::class, 'plans'])->name('api.plans.index');
 Route::get('/categories', [JobController::class, 'categories']);
@@ -64,6 +68,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/jobs/{id}/interview-prep/evaluate', [InterviewPrepController::class, 'evaluate']);
 
         Route::prefix('seeker')->group(function (): void {
+            Route::get('/courses/{id}/review', [CourseReviewController::class, 'mine'])->whereNumber('id');
+            Route::post('/courses/{id}/review', [CourseReviewController::class, 'store'])->whereNumber('id');
+            Route::put('/courses/{id}/review', [CourseReviewController::class, 'update'])->whereNumber('id');
+            Route::delete('/courses/{id}/review', [CourseReviewController::class, 'destroy'])->whereNumber('id');
             Route::get('/saved-opportunities', [SavedOpportunityController::class, 'index']);
             Route::post('/saved-opportunities/status', [SavedOpportunityController::class, 'status']);
             Route::put('/saved-opportunities/{id}', [SavedOpportunityController::class, 'save'])->whereNumber('id');
@@ -82,6 +90,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     });
 
     Route::middleware(['role:company', EnsureEmailVerified::class])->prefix('company')->group(function (): void {
+        Route::get('/jobs/{id}/reviews', [CourseReviewController::class, 'company'])->whereNumber('id');
         Route::post('/featured-checkout', [FeaturedPromotionController::class, 'checkout']);
         Route::get('/featured-credits', [FeaturedPromotionController::class, 'credits']);
         Route::post('/jobs/{id}/feature', [FeaturedPromotionController::class, 'feature'])->whereNumber('id');
@@ -104,6 +113,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     });
 
     Route::middleware('role:admin')->prefix('admin')->group(function (): void {
+        Route::get('/course-reviews', [CourseReviewController::class, 'admin']);
+        Route::patch('/course-reviews/{reviewId}', [CourseReviewController::class, 'moderate'])->whereNumber('reviewId');
         Route::get('/settings', [PlatformSettingsController::class, 'show']);
         Route::put('/settings', [PlatformSettingsController::class, 'update']);
         Route::get('/subscriptions', [AdminController::class, 'subscriptions']);

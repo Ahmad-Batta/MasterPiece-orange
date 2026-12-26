@@ -56,6 +56,31 @@ The course catalog has `faculty_mandatory`, `major_mandatory`, and `major_electi
 
 ## Phase 1 boundaries
 
+### Course reviews and ratings — active API
+
+**Reviewer identity.** `GET /api/seeker/courses/{id}/review` returns `share_profile` and `created_at` with the owner's saved review. This flag is independent of `is_visible`. `POST` sets `share_profile=true` on the server even when omitted. A supplied `share_profile` must pass both boolean and accepted validation on `POST` and `PUT` (true, 1 or "1"). False, null and invalid values return 422. `PUT` preserves the stored value when omitted. Only the enrolled author can explicitly publish a protected review's identity by sending `share_profile=true` with the edit. This change is one-way. Edits preserve moderation and send no creation notification.
+
+Public, provider and admin list items include `verified_enrollment` from the existing confirmed enrollment check. `reviewer` contains the safe full name and `reviewer_image_url` contains a temporary signed link when a valid photo is available. With no photo, the URL is null and the UI uses initials. Identity requires a public identity flag, a visible review, confirmed enrollment, an active student and a public course. If a check fails or the name is unsafe, the list returns an empty `reviewer` and null `reviewer_image_url` for a generic student label. Responses exclude student IDs, storage paths and contact details.
+
+`GET /api/course-reviews/avatar/{token}` serves the current profile image through a signed URL with an encrypted token valid for 15 minutes. A bad signature or expiry returns 403. The server rechecks consent, review visibility, enrollment, account and opportunity access, and file ownership on each request. Unavailable images return 404. Successful responses use private, no-store caching and a generic filename.
+
+All paths below use the standard JSON envelope. `{id}` is `job_posts.post_id` for a course. Public access follows the active opportunity and verified, active provider rules. The student and company routes use Sanctum, role checks and verified email. Review ownership comes from the authenticated student.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | `/api/opportunities/{id}/reviews` | Published reviews, newest first, ten per page. |
+| GET | `/api/seeker/courses/{id}/review` | `eligible` and the caller's nullable `review` with rating, comment and visibility. |
+| POST | `/api/seeker/courses/{id}/review` | Publish with the author's identity (201). Duplicate 409, anonymous request 422. |
+| PUT | `/api/seeker/courses/{id}/review` | Edit the owner's rating and optional comment. Explicit `share_profile=true` publishes a protected identity. Hidden content stays hidden. |
+| DELETE | `/api/seeker/courses/{id}/review` | Remove the caller's review, including after closure. |
+| GET | `/api/company/jobs/{id}/reviews` | Published reviews for an owned course, including closed courses. |
+| GET | `/api/admin/course-reviews` | Optional `search` (course title or comment, max 100), `job_post_id`, `rating`, `visibility=visible,hidden` (choose one) and `page`. Includes review ID, course ID, title and visibility. |
+| PATCH | `/api/admin/course-reviews/{reviewId}` | Set only `is_visible` (boolean). |
+
+Writes require an integer `rating` from 1 to 5 and allow a nullable `comment` up to 1,000 characters (422 on invalid input). Creating and editing require an `Applied` course application for this student and post. A positive fee additionally requires a `paid` record with `paid_at` matching the application, provider, post and student. Ineligible submissions return 403. Unavailable courses and other owners' records return 404.
+
+Public and owner lists return `course_title`, `average_rating` (null for no ratings), `reviews_count`, `distribution` keyed 1–5, `items` and `pagination` (current_page, last_page, total, per_page). Each item contains `reviewer` (safe display name or empty), `rating`, `comment` and `created_at`. Course items in opportunity, saved, academic recommendation and provider lists include the same published average and count. The provider's `course_review_created` notification contains only `opportunity_id` and `opportunity_title` and links to `/company/jobs/{id}/reviews` after ownership checks. Edits and moderation send no notifications.
+
 ### Notifications Center — active API
 
 All four routes require a Sanctum token for `seeker`, `company`, or `admin`. The server derives the recipient from the token; the client cannot choose one. `GET /api/notifications?filter=all|unread&page=1&per_page=20` returns newest first in the shared success envelope as `data.items`, `data.unread_count`, and `data.pagination`. Each item contains a UUID `id`, event `type`, minimal `data`, `read_at`, `created_at`, and `target_available`. `GET /api/notifications/unread-count` returns `data.unread_count`. `PATCH /api/notifications/{id}/read` marks only the caller's item read and is repeat-safe. `PATCH /api/notifications/read-all` marks only the caller's unread items read. Missing or other-account IDs return 404. Notification targets are existing internal role routes; unavailable targets cannot be opened. The current `careerhub.notifications` table uses Laravel's polymorphic recipient columns and UUID IDs. Historical notification API descriptions below remain archived context.

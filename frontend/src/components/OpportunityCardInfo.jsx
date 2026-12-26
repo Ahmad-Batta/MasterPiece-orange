@@ -1,3 +1,4 @@
+import CourseRating from './CourseRating';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Clock3, Coins, MapPin, MonitorPlay } from 'lucide-react';
 import ProfileAvatar from './ProfileAvatar';
@@ -44,6 +45,7 @@ export default function OpportunityCardInfo({ item, compact = false, showAction 
       {item.is_university_requirement && <StatusPill tone="warning">{t('opportunities.universityBadge')}</StatusPill>}
       <AcademicMatchBadge match={academicMatch} isCourse={isCourse} />
     </div>}
+    {isCourse && <CourseRating course={item} />}
     {specialization && <p className="min-w-0 break-words text-xs text-[#1C221E]/75">{t('companyInfo.specialization')}: <span dir="auto">{specialization}</span></p>}
     {(location || modality || showDuration) && <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-[#1C221E]/75">
       {location && <span className="inline-flex min-w-0 items-center gap-1.5"><MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span>{t('opportunities.location')}: <span dir="auto">{location}</span></span></span>}
@@ -65,6 +67,7 @@ export default function OpportunityCardInfo({ item, compact = false, showAction 
         {item.is_university_requirement && <span className="whitespace-nowrap rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs text-[#8E6B4D]">{t('opportunities.universityBadge')}</span>}
         <AcademicMatchBadge match={academicMatch} isCourse={isCourse} />
       </div>}
+      {isCourse && <CourseRating course={item} />}
     </header>
     {company?.name && <div className="flex min-w-0 flex-wrap items-center gap-3 border-t border-[#E5E2D9] pt-4 text-[#1C221E]/80">
       <ProfileAvatar src={company.image_url} name={company.name} className="h-10 w-10 shrink-0 rounded-lg text-xs" />

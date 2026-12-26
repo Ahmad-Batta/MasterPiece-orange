@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/Button';
 
-export default function OpportunityApplyButton({ opportunityId, isUniversityRequirement = false, completedCredits = null, fullWidth = false }) {
+export default function OpportunityApplyButton({ opportunityId, onApplied, isUniversityRequirement = false, completedCredits = null, fullWidth = false }) {
   const { t } = useTranslation();
   const { role } = useAuth();
   const { notify } = useToast();
@@ -30,6 +30,7 @@ export default function OpportunityApplyButton({ opportunityId, isUniversityRequ
     try {
       await api.post(`/jobs/${opportunityId}/apply`);
       setApplied(true);
+      onApplied?.();
       notify(t('opportunities.applied'));
     } catch (error) {
       if (error.response?.status === 409) {

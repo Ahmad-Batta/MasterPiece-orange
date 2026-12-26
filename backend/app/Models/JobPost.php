@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -55,6 +56,17 @@ class JobPost extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id', 'category_id');
+    }
+
+    public function publishedReviews(): HasMany
+    {
+        return $this->hasMany(CourseReview::class, 'job_post_id', 'post_id')->published();
+    }
+
+    public function scopeWithRatings(Builder $query): void
+    {
+        $query->withCount('publishedReviews as reviews_count')
+            ->withAvg('publishedReviews as average_rating', 'rating');
     }
 
     public function applications(): HasMany

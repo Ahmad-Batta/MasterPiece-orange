@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -31,6 +32,27 @@ class Application extends Model
             'interview_questions' => 'array',
             'interview_date' => 'datetime',
         ];
+    }
+
+    public function scopeConfirmedCourseEnrollment(Builder $query): void
+    {
+        // Both the free apply flow and the verified checkout create an Applied record.
+        $query->join('job_posts as course', 'course.post_id', '=', 'applications.job_post_id')
+            ->where('course.post_type', 'course')
+            ->where('applications.status', 'Applied')
+            ->where(function ($fees): void {
+                $fees->where('course.course_fee_amount', 0)
+                    ->orWhereExists(function ($payment): void {
+                        $payment->select('id')->from('course_payments')
+                            ->where('course.course_fee_amount', '>', 0)
+                            ->whereColumn('course_payments.application_id', 'applications.application_id')
+                            ->whereColumn('course_payments.seeker_id', 'applications.seeker_id')
+                            ->whereColumn('course_payments.job_post_id', 'course.post_id')
+                            ->whereColumn('course_payments.company_id', 'course.company_id')
+                            ->where('course_payments.status', 'paid')
+                            ->whereNotNull('course_payments.paid_at');
+                    });
+            });
     }
 
     public function seeker(): BelongsTo

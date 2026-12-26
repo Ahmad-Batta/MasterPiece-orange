@@ -1,3 +1,4 @@
+import CourseRating from '../components/CourseRating';
 import FeaturedCreditPack, { FeaturedPackLabel } from '../components/FeaturedCreditPack';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BriefcaseBusiness, MoreHorizontal, Plus, X } from 'lucide-react';
@@ -512,7 +513,9 @@ export default function CompanyJobsPage() {
               </tr></thead>
               <tbody className="divide-y divide-[#E5E2D9]">
                 {items.map((item) => <Fragment key={item.id}><tr className="align-middle hover:bg-[#FAF9F5]/60">
-                  <td className="px-4 py-3"><strong className="block break-words text-[#2B362E]" dir="auto">{item.title}</strong><span className="block truncate text-xs text-[#1C221E]/65" dir="auto">{profile?.company_name || t('admin.catalog.jobs.companyUnknown')} · {providerLabel(item.provider_type)}</span>{item.is_featured && <span className="block text-xs font-semibold text-[#2B362E]">{t('provider.featured')}</span>}<button type="button" className="mt-1 text-xs font-medium text-[#8E6B4D] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" aria-expanded={expandedIds.includes(item.id)} onClick={() => toggleDetails(item.id)}>{t('admin.jobDetails.viewDetails')}</button></td>
+                  <td className="px-4 py-3"><strong className="block break-words text-[#2B362E]" dir="auto">{item.title}</strong>
+                    <ProviderReviews item={item} />
+                    <span className="block truncate text-xs text-[#1C221E]/65" dir="auto">{profile?.company_name || t('admin.catalog.jobs.companyUnknown')} · {providerLabel(item.provider_type)}</span>{item.is_featured && <span className="block text-xs font-semibold text-[#2B362E]">{t('provider.featured')}</span>}<button type="button" className="mt-1 text-xs font-medium text-[#8E6B4D] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" aria-expanded={expandedIds.includes(item.id)} onClick={() => toggleDetails(item.id)}>{t('admin.jobDetails.viewDetails')}</button></td>
                   <td className="max-w-48 px-4 py-3" dir="auto">{item.target_major_codes?.length ? item.target_major_codes.map((code) => targetName(majors.find((entry) => entry.code === code), code)).join(' · ') : item.category || t('admin.catalog.jobs.categoryUnknown')}</td>
                   <td className="px-4 py-3" dir="auto">{item.location || t('admin.catalog.jobs.locationUnknown')}</td>
                   <td className="px-3 py-3">{workSchedule(item.job_type)}</td>
@@ -544,6 +547,7 @@ export default function CompanyJobsPage() {
               <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E2D9] pb-3">
                 <div className="min-w-0 space-y-1">
                   <h2 className="break-words text-lg font-semibold text-[#2B362E]" dir="auto">{item.title}</h2>
+                  <ProviderReviews item={item} />
                   {item.is_featured && <span className="inline-flex rounded-full bg-[#2B362E] px-4 py-2 text-xs font-semibold text-white">{t('provider.featured')}</span>}
                   <p className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.applicantsCount')}: <bdi dir="ltr">{number.format(item.applicants_count ?? 0)}</bdi> · {recordDate(item.created_at)}</p>
                 </div>
@@ -635,6 +639,16 @@ export default function CompanyJobsPage() {
       </div><div className="flex shrink-0 flex-wrap gap-3 border-t border-[#E5E2D9] bg-white px-4 py-3 sm:px-6"><Button type="submit" loading={busy}>{t('common.save')}</Button><Button variant="secondary" onClick={() => setModalOpen(false)} disabled={busy}>{t('common.cancel')}</Button></div>
     </form></ModalShell>}
   </section>;
+}
+
+function ProviderReviews({ item }) {
+  const { t } = useTranslation();
+  if (item.provider_type !== 'course_provider') return null;
+
+  return <Link className="inline-flex min-h-10 flex-wrap items-center gap-2 text-sm hover:underline focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to={`/company/jobs/${item.id}/reviews`}>
+    <CourseRating course={item} />
+    <span>{t('reviews.view')}</span>
+  </Link>;
 }
 
 function TargetChoices({ title, options, field, valueKey, selected, onToggle, name, error }) {

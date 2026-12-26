@@ -40,7 +40,7 @@ class AcademicProfileController extends Controller
         $path = $student->targetCareerPath->slug;
         $internships = $opportunities->matching('internship_provider', null, $path)
             ->orderByDesc('created_at')->limit(10)->get();
-        $courses = $opportunities->matching('course_provider', null, $path)
+        $courses = $opportunities->matching('course_provider', null, $path)->withRatings()
             ->where(function ($query): void {
                 $query->where('course_fee_amount', 0)
                     ->orWhere(function ($query): void {

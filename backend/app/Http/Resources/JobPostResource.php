@@ -55,6 +55,10 @@ class JobPostResource extends JsonResource
             'course_details' => $this->course_details,
             'course_fee_amount' => $this->course_fee_amount,
             'course_fee_currency' => $this->course_fee_currency,
+            $this->mergeWhen($this->post_type === 'course' && isset($this->reviews_count), [
+                'reviews_count' => (int) $this->reviews_count,
+                'average_rating' => $this->average_rating === null ? null : round((float) $this->average_rating, 2),
+            ]),
             'company' => $this->whenLoaded('company', fn () => new PublicCompanyResource($this->company)),
             'created_at' => $this->created_at,
         ];

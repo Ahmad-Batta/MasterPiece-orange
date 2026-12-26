@@ -168,7 +168,9 @@ export default function AdminJobsPage() {
   }
 
   return <section className="space-y-8" aria-labelledby="admin-jobs-title">
-    <header className="border-b border-[#E5E2D9] pb-6"><p className="mb-2 text-xs font-semibold text-[#A37E5E]">{t('admin.jobs.eyebrow')}</p><h1 id="admin-jobs-title" className="text-xl font-semibold text-[#2B362E] sm:text-2xl">{t('admin.jobs.title')}</h1><p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/70">{t('admin.jobs.subtitle')}</p></header>
+    <header className="border-b border-[#E5E2D9] pb-6"><p className="mb-2 text-xs font-semibold text-[#A37E5E]">{t('admin.jobs.eyebrow')}</p><h1 id="admin-jobs-title" className="text-xl font-semibold text-[#2B362E] sm:text-2xl">{t('admin.jobs.title')}</h1><p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/70">{t('admin.jobs.subtitle')}</p>
+      <Link className="button-secondary mt-4" to="/admin/jobs/reviews">{t('reviews.manage')}</Link>
+    </header>
     <div className="rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-sm font-medium" htmlFor="admin-jobs-search">{t('common.search')}<span className="relative block"><Search className="pointer-events-none absolute start-3 top-4 h-4 w-4" strokeWidth={1.75} /><input id="admin-jobs-search" className={`${inputClass} ps-9`} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('admin.catalog.jobs.searchPlaceholder')} /></span></label>

@@ -2,7 +2,7 @@ import { Bell, BookOpen, BriefcaseBusiness, CalendarDays, ShieldCheck } from 'lu
 
 export function notificationIcon(type) {
   if (type === 'new_opportunity') return BriefcaseBusiness;
-  if (type === 'course_enrolled_student' || type === 'course_enrolled_provider') return BookOpen;
+  if (['course_enrolled_student', 'course_enrolled_provider', 'course_review_created'].includes(type)) return BookOpen;
   if (type === 'interview_updated') return CalendarDays;
   if (type === 'verification_requested' || type === 'verification_decided') return ShieldCheck;
   return Bell;
@@ -21,6 +21,9 @@ export function notificationText(item, t) {
 }
 
 export function notificationTarget(item, role) {
+  if (item.type === 'course_review_created' && role === 'company' && /^[1-9]\d*$/.test(item.data?.opportunity_id)) {
+    return `/company/jobs/${item.data.opportunity_id}/reviews`;
+  }
   if (item.type === 'new_opportunity' && role === 'seeker') {
     return `/seeker/opportunities/${item.data?.opportunity_id}`;
   }

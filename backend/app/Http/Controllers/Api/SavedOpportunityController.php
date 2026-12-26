@@ -33,7 +33,7 @@ class SavedOpportunityController extends Controller
 
         $records = $saved->orderByDesc('created_at')->orderByDesc('id')->paginate($filters['per_page'] ?? 12);
         $ids = $records->pluck('job_post_id');
-        $visible = $opportunities->matching(null, null, null)->whereIn('post_id', $ids)->get()->keyBy('post_id');
+        $visible = $opportunities->matching(null, null, null)->withRatings()->whereIn('post_id', $ids)->get()->keyBy('post_id');
         $items = [];
         foreach ($records as $record) {
             $post = $visible->get($record->job_post_id);

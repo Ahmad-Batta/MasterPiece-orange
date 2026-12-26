@@ -1,12 +1,22 @@
 # Project Requirements Specification: CareerHub
 
+## Course reviews and ratings
+
+Use the existing `course_reviews.share_profile` boolean. Set it to true on every new review after a clear public identity notice in the form. Protect old false values until the owner explicitly confirms publication through the separate action on their existing review. Ordinary edits preserve this flag. Keep account IDs, contact details and storage paths out of reviewer metadata. Use a short-lived signed avatar link and show initials for a public reviewer whose image is absent or unavailable.
+
+The shared mobile-first review section presents the average, five stars, count and distribution, with no score for an empty course. Each entry includes a localized date, enrollment badge when verified and plain-text comment. Eligible students open the editor explicitly and may cancel draft changes. The editor counts characters against the existing 1,000-character limit. Hidden reviews remain hidden on edit. Admins keep their filters, table, moderation confirmation and mobile row layout.
+
+The additive migration `2026_12_27_000001_create_course_reviews.php` creates `course_reviews` with an unsigned bigint ID, signed integer references to `seeker.seeker_id` and `job_posts.post_id`, a unique pair, integer rating (1–5), nullable comment (1,000 characters), `is_visible` default true and timestamps. The listing index covers post, visibility and creation time. Both foreign keys restrict deletion. Existing account deactivation and closing posts with applications retain the reviews.
+
+Use the confirmed enrollment rule in BUSINESS_RULES.md. Display actual counts and averages on course cards and recommendations, including saved opportunities. Show an empty state when the count is zero. Course details include a five-level distribution, newest-first pages and the student's own form. Show a safe full name for public identities and a generic student label for protected identities. Keep comments as plain text. The owning provider can read published reviews through course management. Admins can search, filter, hide and restore reviews after confirmation. Students confirm deletion. All screens and the provider notification support Arabic RTL and English LTR.
+
 ## Saved opportunities
 
 Students can bookmark visible training and courses, browse their own paginated saved list across career paths, search and filter it, and remove bookmarks. Saved records persist across sessions. Unavailable entries show a generic state and can be removed. Saving has no effect on applications, enrollment, payments or academic matching.
 
 ## Notifications Center
 
-Database notifications inform students about training application and interview changes, confirmed course enrollment, and newly published visible opportunities matching their selected career path. Providers receive new training applications, confirmed course enrollments, and verification decisions. Active admins receive new provider verification requests. Notifications use one shared polymorphic table for `seeker`, `company`, and `admin`; each account can list and mark only its own records. Types and minimal structured data are translated at display time in Arabic or English. No private notes, documents, credentials, or payment details are stored in notification data. Course reviews are outside this feature.
+Database notifications inform students about training application and interview changes, confirmed course enrollment, and newly published visible opportunities matching their selected career path. Providers receive new training applications, confirmed course enrollments, and verification decisions. Active admins receive new provider verification requests. Notifications use one shared polymorphic table for `seeker`, `company`, and `admin`; each account can list and mark only its own records. Types and minimal structured data are translated at display time in Arabic or English. No private notes, documents, credentials, or payment details are stored in notification data. Creating a course review sends its provider a single localized notification with the course ID and title.
 
 ## Current product direction: Jordanian technology learning and opportunities
 

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import CourseReviews from '../components/CourseReviews';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { BriefcaseBusiness, Clock3, Coins, MapPin, MonitorPlay } from 'lucide-react';
@@ -64,6 +65,8 @@ export default function OpportunityDetailsPage() {
   const [paths, setPaths] = useState([]);
   const [loading, setLoading] = useState(!opportunity);
   const [error, setError] = useState(false);
+  const [enrollmentVersion, setEnrollmentVersion] = useState(0);
+  const refreshEnrollment = useCallback(() => setEnrollmentVersion((value) => value + 1), []);
   const [attempt, setAttempt] = useState(0);
   const [interviewOpen, setInterviewOpen] = useState(false);
   const academicMatches = useAcademicMatches(opportunity ? [opportunity] : [], role === 'seeker');
@@ -213,12 +216,13 @@ export default function OpportunityDetailsPage() {
                 <h2 className="text-lg font-semibold text-[#2B362E]">{t(opportunity.provider_type === 'course_provider' ? 'provider.course' : 'provider.internship')}</h2>
                 <div className="flex flex-col gap-3">
               {opportunity.provider_type === 'course_provider' && Number(opportunity.course_fee_amount) > 0
-                ? <CourseCheckoutButton courseId={opportunity.id} amount={opportunity.course_fee_amount} currency={opportunity.course_fee_currency} fullWidth />
-                : <OpportunityApplyButton opportunityId={opportunity.id} isUniversityRequirement={opportunity.is_university_requirement} completedCredits={completedCredits} fullWidth />}
+                ? <CourseCheckoutButton onPaid={refreshEnrollment} courseId={opportunity.id} amount={opportunity.course_fee_amount} currency={opportunity.course_fee_currency} fullWidth />
+                : <OpportunityApplyButton onApplied={refreshEnrollment} opportunityId={opportunity.id} isUniversityRequirement={opportunity.is_university_requirement} completedCredits={completedCredits} fullWidth />}
               {opportunity.provider_type === 'internship_provider' && <Button className="w-full" variant="secondary" onClick={() => setInterviewOpen(true)}>{t('interviewPrep.open')}</Button>}
                 </div>
               </aside>
             </div>
+            {opportunity.provider_type === 'course_provider' && <CourseReviews key={opportunity.id} courseId={opportunity.id} student={role === 'seeker'} enrollmentVersion={enrollmentVersion} />}
           </article>}
     <AnimatePresence>{interviewOpen && opportunity && <InterviewPrepPanel key={opportunity.id} opportunityId={opportunity.id} role={role} onClose={() => setInterviewOpen(false)} />}</AnimatePresence>
   </div>;
