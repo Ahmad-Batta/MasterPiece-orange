@@ -96,6 +96,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/jobs/{id}/feature', [FeaturedPromotionController::class, 'feature'])->whereNumber('id');
         Route::get('/featured-promotions/{id}', [FeaturedPromotionController::class, 'show'])->whereNumber('id');
         Route::get('/stats', [CompanyController::class, 'stats'])->name('api.company.stats');
+        Route::get('/analytics', [CompanyController::class, 'analytics'])->name('api.company.analytics');
         Route::get('/profile', [CompanyController::class, 'profile']);
         Route::put('/profile', [CompanyController::class, 'updateProfile']);
         Route::post('/verify-request', [CompanyController::class, 'requestVerification']);

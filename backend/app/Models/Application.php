@@ -34,6 +34,25 @@ class Application extends Model
         ];
     }
 
+    public static function statusCounts(Builder $applications): array
+    {
+        $counts = array_fill_keys(['pending', 'reviewed', 'shortlisted', 'interview', 'accepted', 'rejected', 'other'], 0);
+        $statuses = $applications->selectRaw('LOWER(TRIM(applications.status)) AS status_key, COUNT(*) AS aggregate')
+            ->groupByRaw('LOWER(TRIM(applications.status))')->pluck('aggregate', 'status_key');
+        foreach ($statuses as $status => $count) {
+            $bucket = match ($status) {
+                'applied', 'pending' => 'pending',
+                'reviewed', 'shortlisted', 'rejected' => $status,
+                'interview', 'interview scheduled' => 'interview',
+                'offered', 'accepted' => 'accepted',
+                default => 'other',
+            };
+            $counts[$bucket] += (int) $count;
+        }
+
+        return $counts;
+    }
+
     public function scopeConfirmedCourseEnrollment(Builder $query): void
     {
         // Both the free apply flow and the verified checkout create an Applied record.

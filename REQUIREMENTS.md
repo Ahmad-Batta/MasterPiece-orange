@@ -10,6 +10,12 @@ The additive migration `2026_12_27_000001_create_course_reviews.php` creates `co
 
 Use the confirmed enrollment rule in BUSINESS_RULES.md. Display actual counts and averages on course cards and recommendations, including saved opportunities. Show an empty state when the count is zero. Course details include a five-level distribution, newest-first pages and the student's own form. Show a safe full name for public identities and a generic student label for protected identities. Keep comments as plain text. The owning provider can read published reviews through course management. Admins can search, filter, hide and restore reviews after confirmation. Students confirm deletion. All screens and the provider notification support Arabic RTL and English LTR.
 
+## Provider analytics
+
+The company sidebar opens `/company/analytics` for training and course providers. Keep current active and closed counts separate from activity over 7, 30 (default), 90 days or all time. The page uses the authenticated company's aggregate results at `GET /api/company/analytics`. Use the existing dashboard shell, Arabic RTL and English LTR, mobile-friendly charts, and loading, empty and retry states.
+
+Training providers see application counts and trends, current status distribution, most requested opportunities and distinct applicants by current university major and career path. The **Acceptance Offer Rate** (نسبة عروض القبول) measures the share of applications submitted in the period currently marked Offered or Accepted. It is unavailable when there are no applications. Course providers see confirmed enrollments and trends, popular courses by confirmed enrollments, eligible published review counts, overall average and highest-rated courses with their review counts. Keep ratings and enrollment eligibility aligned with course management.
+
 ## Saved opportunities
 
 Students can bookmark visible training and courses, browse their own paginated saved list across career paths, search and filter it, and remove bookmarks. Saved records persist across sessions. Unavailable entries show a generic state and can be removed. Saving has no effect on applications, enrollment, payments or academic matching.

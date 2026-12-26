@@ -35,6 +35,7 @@ const CompanyApplicantsPage = lazy(() => import('./pages/CompanyApplicantsPage')
 const CompanyApplicantDetailsPage = lazy(() => import('./pages/CompanyApplicantDetailsPage'));
 const CompanySettingsPage = lazy(() => import('./pages/CompanySettingsPage'));
 const CompanyOverviewPage = lazy(() => import('./pages/CompanyOverviewPage'));
+const CompanyAnalyticsPage = lazy(() => import('./pages/CompanyAnalyticsPage'));
 const CompanyOnboardingPage = lazy(() => import('./pages/CompanyOnboardingPage'));
 const DashboardLayout = lazy(() => import('./layouts/DashboardLayout'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
@@ -100,6 +101,7 @@ function ApplicationRoutes() {
         <Route path="/company" element={<ProtectedRoute role="company"><DashboardLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<CompanyOverviewPage />} />
+          <Route path="analytics" element={<CompanyAnalyticsPage />} />
           <Route path="onboarding" element={<CompanyOnboardingPage />} />
           <Route path="jobs" element={<CompanyJobsPage />} />
           <Route path="jobs/:id/reviews" element={<CourseReviews provider />} />

@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, Bookmark, BookOpen, BriefcaseBusiness, Building2, Compass, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound, Users, X } from 'lucide-react';
+import { Bell, Bookmark, BookOpen, BriefcaseBusiness, Building2, ChartNoAxesCombined, Compass, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound, Users, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
@@ -38,6 +38,7 @@ const seekerNavigation = [
 
 const companyNavigation = [
   { to: '/company/dashboard', key: 'overview', Icon: LayoutDashboard, end: true, group: 'workspace' },
+  { to: '/company/analytics', key: 'analytics', Icon: ChartNoAxesCombined, group: 'workspace' },
   { to: '/company/profile', key: 'profile', Icon: Building2, group: 'workspace' },
   { to: '/company/jobs', key: 'jobs', Icon: BriefcaseBusiness, group: 'management' },
   { to: '/company/applicants', key: 'applicants', Icon: Users, group: 'management' },

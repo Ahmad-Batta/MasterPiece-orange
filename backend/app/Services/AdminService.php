@@ -84,7 +84,7 @@ class AdminService
             })->count(),
             'active_job_posts' => JobPost::query()->where('status', 'active')->count(),
             'total_applications' => Application::query()->count(),
-            'applications_by_status' => $this->applicationsByStatus(),
+            'applications_by_status' => Application::statusCounts(Application::query()),
             'action_required' => [
                 'pending_verifications' => Company::query()->where('verification_status', 'pending')->count(),
                 'failed_payments' => Payment::query()->where('status', 'failed')->count(),
@@ -102,25 +102,6 @@ class AdminService
             'jobs_by_category' => $jobsByCategory,
             'match_score_distribution' => $matchScoreDistribution,
         ];
-    }
-
-    private function applicationsByStatus(): array
-    {
-        $counts = array_fill_keys(['pending', 'reviewed', 'shortlisted', 'interview', 'accepted', 'rejected', 'other'], 0);
-        $statuses = Application::query()->selectRaw('LOWER(TRIM(status)) AS status_key, COUNT(*) AS aggregate')
-            ->groupByRaw('LOWER(TRIM(status))')->pluck('aggregate', 'status_key');
-        foreach ($statuses as $status => $count) {
-            $bucket = match ($status) {
-                'applied', 'pending' => 'pending',
-                'reviewed', 'shortlisted', 'rejected' => $status,
-                'interview', 'interview scheduled' => 'interview',
-                'offered', 'accepted' => 'accepted',
-                default => 'other',
-            };
-            $counts[$bucket] += (int) $count;
-        }
-
-        return $counts;
     }
 
     private function recentActivities(): array

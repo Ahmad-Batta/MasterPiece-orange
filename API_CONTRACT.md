@@ -193,6 +193,16 @@ New application statuses are `Applied`, `Shortlisted`, `Interview Scheduled`, `O
 
 ## 4. Company APIs
 
+### Provider analytics
+
+`GET /api/company/analytics?period=30` requires the verified company session. The server uses the authenticated company and its current provider type. Clients cannot select an owner. Only owned `internship` or `course` posts of the corresponding type qualify. Untyped companies receive `data: { provider_type: null }`. The existing stats response stays independent.
+
+- `period` accepts `7`, `30` (default), `90` or `all`. Other values return 422. Calendar days include today through the request time in UTC.
+- `data.provider_type`, `active` and `closed` describe the current inventory across all dates. The remaining fields describe activity in the period, including activity on now-closed posts.
+- `total` counts applications for training or confirmed enrollments for courses. `trend` contains ordered `{date, count}` rows by day (YYYY-MM-DD) or month (YYYY-MM for all time). Zero buckets fill gaps. With no activity the array is empty. `popular` ranks up to five posts by that count as `{post_id, title, total}`, breaking ties by post ID.
+- Training uses `applied_at` and the current `statuses` buckets from admin stats. **Acceptance Offer Rate** (نسبة عروض القبول) is `offer_rate` = 100 × applications currently Offered or Accepted / all applications submitted in the period, rounded to two decimals. No applications gives null. `majors` and `paths` contain `{id, name_ar, name_en, total}` with distinct applicants counted once per group using current profiles. Missing values have null identifiers and names.
+- Courses count confirmed free applications at submission and eligible paid enrollments at verified payment time. `reviews_count` and `average_rating` cover visible reviews created in the period that still pass enrollment checks. The average weights each review equally and is null without ratings. `highest_rated` lists up to five courses with `post_id`, `title`, `average_rating` and `reviews_count`, ordered by average, then review count descending, then post ID ascending.
+
 - `GET /api/company/profile` returns company details, `verification_status`, `profile_score` (0–100), the boolean `has_verification_document`, and `master_profile` (an object). Company profile responses and the company `data.user` from `GET /api/me` expose the same nullable logo URL under both `image_url` and `logo_url`. `culture` remains a plain string in the response.
 - `POST /api/company/logo` accepts multipart `image` (JPEG, PNG, or WEBP, up to 2 MB). The company profile form crops a selected logo to a square JPEG before upload. Returns the updated profile with both logo URL fields. Replaces the previous managed logo on the public disk. Public logo URLs use Laravel's `public/storage` link.
 - `POST /api/company/verification-document` accepts multipart `document` (PDF, JPEG, or PNG, up to 5 MB). Returns the updated profile with `has_verification_document: true`. Unverified companies enter the manual queue as `pending`. Pending and verified companies retain their current status when replacing a document. Documents are stored privately and their paths are omitted from responses. Invalid uploads return a field-specific `422`.

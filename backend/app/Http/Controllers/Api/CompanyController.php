@@ -11,6 +11,7 @@ use App\Http\Resources\ApplicationResource;
 use App\Http\Resources\CompanyResource;
 use App\Http\Resources\JobPostResource;
 use App\Services\AIInsightsService;
+use App\Services\CompanyAnalyticsService;
 use App\Services\CompanyService;
 use App\Services\EmailOtpService;
 use App\Services\JobService;
@@ -53,6 +54,15 @@ class CompanyController extends Controller
     public function stats(Request $request): JsonResponse
     {
         return ApiResponse::success($this->companyService->stats($request->user()));
+    }
+
+    public function analytics(Request $request, CompanyAnalyticsService $analytics): JsonResponse
+    {
+        $filters = validator($request->query(), [
+            'period' => ['sometimes', 'string', Rule::in(['7', '30', '90', 'all'])],
+        ])->validate();
+
+        return ApiResponse::success($analytics->summary($request->user(), $filters['period'] ?? '30'));
     }
 
     public function uploadLogo(Request $request): JsonResponse
