@@ -55,23 +55,30 @@ class Application extends Model
 
     public function scopeConfirmedCourseEnrollment(Builder $query): void
     {
-        // Both the free apply flow and the verified checkout create an Applied record.
+        // A closed course keeps its students. Paid enrollment uses the original payment.
         $query->join('job_posts as course', 'course.post_id', '=', 'applications.job_post_id')
+            ->leftJoin('course_payments as payment', function ($join): void {
+                $join->on('payment.application_id', '=', 'applications.application_id')
+                    ->on('payment.seeker_id', '=', 'applications.seeker_id')
+                    ->on('payment.job_post_id', '=', 'course.post_id')
+                    ->on('payment.company_id', '=', 'course.company_id')
+                    ->where('payment.status', 'paid')
+                    ->whereNotNull('payment.paid_at');
+            })
             ->where('course.post_type', 'course')
             ->where('applications.status', 'Applied')
             ->where(function ($fees): void {
-                $fees->where('course.course_fee_amount', 0)
-                    ->orWhereExists(function ($payment): void {
-                        $payment->select('id')->from('course_payments')
-                            ->where('course.course_fee_amount', '>', 0)
-                            ->whereColumn('course_payments.application_id', 'applications.application_id')
-                            ->whereColumn('course_payments.seeker_id', 'applications.seeker_id')
-                            ->whereColumn('course_payments.job_post_id', 'course.post_id')
-                            ->whereColumn('course_payments.company_id', 'course.company_id')
-                            ->where('course_payments.status', 'paid')
-                            ->whereNotNull('course_payments.paid_at');
-                    });
+                $fees->where('course.course_fee_amount', 0)->orWhereNotNull('payment.paid_at');
             });
+    }
+
+    public function scopeCountable(Builder $query): void
+    {
+        // Training and legacy jobs keep their existing application rules.
+        $query->where(function (Builder $items): void {
+            $items->whereDoesntHave('jobPost', fn (Builder $post) => $post->where('post_type', 'course'))
+                ->orWhereIn('applications.application_id', self::confirmedCourseEnrollment()->select('applications.application_id'));
+        });
     }
 
     public function seeker(): BelongsTo

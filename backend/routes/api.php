@@ -24,6 +24,7 @@ Route::post('/login', [AuthController::class, 'login'])->name('api.login');
 Route::post('/register', [AuthController::class, 'register'])->name('api.register');
 Route::get('/auth/google/redirect', [AuthController::class, 'googleRedirect'])->name('api.auth.google.redirect');
 Route::get('/auth/google/callback', [AuthController::class, 'googleCallback'])->name('api.auth.google.callback');
+Route::post('/auth/google/exchange', [AuthController::class, 'googleExchange'])->middleware('throttle:20,1')->name('api.auth.google.exchange');
 Route::get('/jobs', [JobController::class, 'index'])->name('api.jobs.index');
 Route::get('/majors', [AcademicCatalogController::class, 'majors']);
 Route::get('/career-paths', [AcademicCatalogController::class, 'careerPaths']);

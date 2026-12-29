@@ -192,10 +192,15 @@ class CourseReviewController extends Controller
 
     public function mine(Request $request, int $id): JsonResponse
     {
-        $this->publicCourse($id);
+        $eligible = $this->enrolled($request->user()->getKey(), $id);
+        // Only an enrolled student can still read their own review after closure.
+        $closed = $eligible && JobPost::whereKey($id)->where('status', 'closed')->exists();
+        if (! $closed) {
+            $this->publicCourse($id);
+        }
 
         return ApiResponse::success([
-            'eligible' => $this->enrolled($request->user()->getKey(), $id),
+            'eligible' => $eligible,
             'review' => $this->ownReview($request, $id)->first(['rating', 'comment', 'is_visible', 'share_profile', 'created_at']),
         ]);
     }

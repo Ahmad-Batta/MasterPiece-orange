@@ -127,6 +127,13 @@ class CompanyAnalyticsTest extends TestCase
         }
         $paid->update(['status' => 'closed']);
         Sanctum::actingAs($owner, ['role:company']);
+        $this->getJson('/api/company/stats')->assertOk()
+            ->assertJsonPath('data.total_applicants', 3);
+        $this->getJson('/api/company/jobs/'.$paid->post_id.'/applicants')->assertOk()
+            ->assertJsonPath('data.pagination.total', 1);
+        $this->getJson('/api/company/jobs')->assertOk()
+            ->assertJsonPath('data.items.0.applicants_count', 1)
+            ->assertJsonPath('data.items.1.applicants_count', 2);
         $this->getJson(self::URL.'?period=7')->assertOk()
             ->assertJsonPath('data.active', 1)->assertJsonPath('data.closed', 1)
             ->assertJsonPath('data.total', 3)->assertJsonPath('data.trend.6.count', 3)

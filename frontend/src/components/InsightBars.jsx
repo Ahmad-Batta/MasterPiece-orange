@@ -9,7 +9,7 @@ export default function InsightBars({ title, subtitle, rows, number, color = 'bg
         {rows.map(({ key, label, count }) => (
           <li key={key}>
             <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0 break-words text-[#1C221E]" dir="auto">{label}</span>
+              <span className="min-w-0 break-words text-[#1C221E]"><bdi dir="auto">{label}</bdi></span>
               <strong className="tabular-nums text-[#2B362E]" dir="ltr">{number(count)}</strong>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-[#FAF9F5]" aria-hidden="true">

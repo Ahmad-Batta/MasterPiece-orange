@@ -1,5 +1,15 @@
 # CareerHub Business Rules — Jordan Tech Learning and Opportunities
 
+## Course enrollment lifecycle — Batch 7.1B
+
+**P1 · Trust and retention.** A course enrollment is separate from a training application. Keep the existing `Applied` row for a successful free enrollment. A paid enrollment also requires the verified, paid, timestamped payment matching the application, student, course and provider. Use this same rule for enrollment counts, review eligibility, published ratings and provider analytics. Count free enrollments at application time and paid ones at payment confirmation. Keep the original confirmation date when filtering activity.
+
+- Providers may change between free and paid before enrollment. Once a course has an enrollment, retain its pricing type. Pending payments reserve that type too. Preserve ambiguous older application or payment links for review. A course with this history cannot be converted to a training post.
+- A new positive JOD price applies only to new checkouts. A student returning to an open session keeps the original quote. Verify the session against the amounts stored for that student. Preserve paid amounts, currency, 20%/80% shares and linked enrollments.
+- Closing stops new applications and checkout sessions. Confirmed enrollments, payment records, reviews and provider reporting survive closure. An already issued session may still settle through normal payment verification. Public discovery, public review pages, reviewer identity and new or edited reviews keep their visibility requirements.
+- Course enrollment has no shortlist, interview, offer or rejection step. Keep existing training decisions, notes, schedules and notifications for training. Closing a course or changing its price never cancels a registration or refunds money. Existing payment failure and expiration handling continues.
+- Keep legacy statuses and payment links as recorded. Flag inconsistent records for manual review. A paid listing with no linked payment cannot by itself establish whether an old application was originally free. Never infer paid access or repair records automatically from today's price.
+
 ## Course reviews and ratings
 
 Before a new course review is submitted, tell the student that their full name and current profile photo will be public. Show initials when a photo is missing. A student who previously withheld their identity keeps a generic label with no personal initials or photo until they explicitly confirm publication for that review. Saving a rating or comment alone preserves that protection. Publishing identity is a one-way choice. Show identity only on a visible review with confirmed enrollment, an active account and a publicly available course. Moderation is independent of identity publication. Show the verified enrollment badge only when the current enrollment check succeeds.
@@ -47,6 +57,6 @@ Admins review company identity, commercial registration, and other verification 
 
 ## Data and transition rules
 
-Keep authentication, Sanctum, global email uniqueness, Google OAuth, and Email OTP working. Do not log secrets or OTP codes. Existing accounts and financial history require a deliberate transition before any live-data cleanup. The user has explicitly requested `migrate:fresh --seed` for verification; that command is destructive and must run only against an isolated test database, never the existing `careerhub` database. Follow the approval policy in [AGENTS.md](AGENTS.md) for schema and backend changes.
+Keep authentication, Sanctum, global email uniqueness, Google OAuth, and Email OTP working. Do not log secrets or OTP codes. Existing accounts and financial history require a deliberate transition before any live-data cleanup. Past test approvals do not authorize database resets or changes in a new batch. Follow the approval policy in [AGENTS.md](AGENTS.md) for schema and backend changes.
 
-Phase 1 builds the study-plan dataset, simple schema, and idempotent seeder. Phase 2 will implement student recommendations and opportunity APIs and then wire the frontend. The API target is documented in [API_CONTRACT.md](API_CONTRACT.md).
+Phase 1 introduced the study-plan dataset, schema, and idempotent seeder. Phase 2 connected student recommendations and the opportunity catalog to the frontend. The active academic profile, recommendations, matching, and discovery endpoints are documented in [API_CONTRACT.md](API_CONTRACT.md).

@@ -34,10 +34,18 @@ class AdminService
 
         $majorCodes = ['ai' => 'DS_AI', 'cs' => 'CS', 'se' => 'SE', 'cyber' => 'CYBER', 'data_ml' => 'DS_AI', 'cis' => 'CIS'];
         $activeBySpecialization = [];
+        $countsByMajor = [];
         foreach ($majorCodes as $key => $majorCode) {
+            if (! isset($countsByMajor[$majorCode])) {
+                $countsByMajor[$majorCode] = JobPost::query()
+                    ->where('status', 'active')
+                    ->whereJsonContains('target_major_codes', $majorCode)
+                    ->count();
+            }
+
             $activeBySpecialization[] = [
                 'key' => $key,
-                'count' => JobPost::query()->where('status', 'active')->whereJsonContains('target_major_codes', $majorCode)->count(),
+                'count' => $countsByMajor[$majorCode],
             ];
         }
 
@@ -280,7 +288,7 @@ class AdminService
         $majorCode = $majorCodes[$filters['specialization'] ?? ''] ?? null;
 
         return JobPost::query()->with(['company', 'category', 'job.category'])
-            ->withCount('applications')
+            ->withCount(['applications' => fn ($items) => $items->countable()])
             ->when($filters['search'] ?? null, fn ($q, $v) => $q->where(fn ($sub) => $sub->where('title', 'like', '%'.$v.'%')->orWhere('content', 'like', '%'.$v.'%')->orWhereHas('company', fn ($company) => $company->where('company_name', 'like', '%'.$v.'%'))))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filters['provider_type'] ?? null, fn ($q, $v) => $q->whereHas('company', fn ($company) => $company->where('provider_type', $v)))
@@ -294,7 +302,7 @@ class AdminService
         return DB::transaction(function () use ($post, $data): JobPost {
             $post = JobPost::query()->lockForUpdate()->findOrFail($post->getKey());
             $wasActive = $post->status === 'active';
-            $post->update(array_filter([
+            $post->fill(array_filter([
                 'title' => $data['title'] ?? null,
                 'content' => $data['description'] ?? null,
                 'category_id' => $data['category_id'] ?? null,
@@ -303,6 +311,10 @@ class AdminService
                 'salary_min' => $data['salary_min'] ?? null,
                 'salary_max' => $data['salary_max'] ?? null,
             ], fn ($value) => $value !== null));
+            if ($post->post_type === 'course' && ! $wasActive && $post->status === 'active') {
+                app(JobService::class)->validateCourse($post, $post->company);
+            }
+            $post->save();
 
             if ($post->job && (isset($data['job_type']) || isset($data['required_skills']))) {
                 $post->job->update(array_filter([

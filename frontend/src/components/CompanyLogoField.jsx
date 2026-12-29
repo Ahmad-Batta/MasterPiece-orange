@@ -1,10 +1,11 @@
+import { displayNumber } from '../utils/displayFormat';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CroppedImageDropzone from './CroppedImageDropzone';
 import ProfileAvatar from './ProfileAvatar';
 
 export default function CompanyLogoField({ src, name, file, onSelect, error, disabled, onboarding = false, accept }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [preview, setPreview] = useState('');
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export default function CompanyLogoField({ src, name, file, onSelect, error, dis
         invalidMessage={t('companyProfileUploads.logo.invalid')}
         actionAbove={onboarding ? t('companyOnboarding.logoSelect') : undefined}
         label={t(onboarding ? 'companyOnboarding.logoDropPrompt' : 'companyProfileUploads.logo.choose')}
-        hint={<>{t('uploads.imageFormatsLabel')} <bdi dir="ltr">JPG · PNG · WEBP</bdi> · {t('uploads.maxImageSizeLabel')} <bdi dir="ltr">2MB</bdi></>}
+        hint={<>{t('uploads.imageFormatsLabel')} <bdi dir="ltr">JPG · PNG · WEBP</bdi> · {t('uploads.maxImageSizeLabel')} <bdi dir="ltr">{displayNumber(2, i18n.language)}MB</bdi></>}
       />
     </div>
   );

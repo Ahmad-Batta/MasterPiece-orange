@@ -1,3 +1,4 @@
+import { displayLocale } from '../utils/displayFormat';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { BriefcaseBusiness } from 'lucide-react';
@@ -204,18 +205,19 @@ export default function SeekerJobsPage({ providerType = '', explore = false }) {
     {loading || (personalized && academicLoading) ? <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label={t('common.loading')}><div className="surface-card state-skeleton h-48" /><div className="surface-card state-skeleton h-48" /><div className="surface-card state-skeleton h-48" /></div>
       : error || (personalized && (academicError || catalogError || !selectedPath)) ? <div className="surface-card space-y-4"><p role="alert">{t('opportunities.loadError')}</p><Button onClick={() => setAttempt(attempt + 1)}>{t('seeker.retry')}</Button></div>
         : <>
-          <p className="text-sm font-medium tabular-nums text-[#2B362E]">{t(countKey, { count: resultCount, formattedCount: new Intl.NumberFormat(i18n.language).format(resultCount) })}</p>
+          <p className="text-sm font-medium tabular-nums text-[#2B362E]">{t(countKey, { count: resultCount, formattedCount: new Intl.NumberFormat(displayLocale(i18n.language)).format(resultCount) })}</p>
           {items.length ? <><div className="grid items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3">
             {items.map((item) => {
-              return <article key={item.id} className="surface-card flex h-full flex-col gap-4">
-                {role === 'seeker' && <div className="flex justify-end"><BookmarkButton id={item.id} saved={bookmarks.savedIds.includes(item.id)} disabled={!bookmarks.ready} pending={bookmarks.pending.includes(item.id)} onToggle={bookmarks.toggle} /></div>}
-                <OpportunityCardInfo item={item} academicMatch={academicMatches[item.id]} compact showAction={false} />
-                {item.description && <p className="line-clamp-3 text-sm leading-relaxed text-[#1C221E]/75" dir="auto">{item.description}</p>}
-                <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-[#E5E2D9] pt-4">
-                  <Link to={`${detailsBase}/${item.id}?return=${encodeURIComponent(location.pathname + location.search)}`} state={{ opportunity: item, from: location.pathname + location.search }} className="button-secondary">{t('opportunities.viewDetails')}</Link>
-                  {!(item.provider_type === 'course_provider' && Number(item.course_fee_amount) > 0) && <OpportunityApplyButton opportunityId={item.id} isUniversityRequirement={item.is_university_requirement} completedCredits={completedCredits} />}
-                </div>
-              </article>;
+              const from = location.pathname + location.search;
+              return <OpportunityCardInfo key={item.id} item={item} academicMatch={academicMatches[item.id]}
+                to={`${detailsBase}/${item.id}?return=${encodeURIComponent(from)}`} state={{ opportunity: item, from }}
+                bookmark={role === 'seeker' && <BookmarkButton id={item.id} saved={bookmarks.savedIds.includes(item.id)}
+                  disabled={!bookmarks.ready} pending={bookmarks.pending.includes(item.id)} onToggle={bookmarks.toggle} />}
+              >
+                {!(item.provider_type === 'course_provider' && Number(item.course_fee_amount) > 0) && <OpportunityApplyButton
+                  opportunityId={item.id} isCourse={item.provider_type === 'course_provider'}
+                  isUniversityRequirement={item.is_university_requirement} completedCredits={completedCredits} />}
+              </OpportunityCardInfo>;
             })}
           </div>
           <PaginationBar page={page} lastPage={result.pagination?.last_page || 1} onChange={changePage} />

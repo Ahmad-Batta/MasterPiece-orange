@@ -12,6 +12,25 @@ class JobPostRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        // Multipart forms send these lists as JSON so an empty list can clear a selection.
+        foreach (['technologies', 'required_academic_course_codes'] as $field) {
+            $value = $this->input($field);
+            if (is_string($value) && str_starts_with($value, '[')) {
+                $this->merge([$field => json_decode($value, true)]);
+            }
+        }
+
+        if (is_array($this->technologies) && array_is_list($this->technologies)) {
+            $names = [];
+            foreach ($this->technologies as $name) {
+                $names[] = is_string($name) ? trim($name) : $name;
+            }
+            $this->merge(['technologies' => $names]);
+        }
+    }
+
     public function rules(): array
     {
         $isUpdate = $this->isMethod('PUT') || $this->isMethod('PATCH');
@@ -21,6 +40,9 @@ class JobPostRequest extends FormRequest
         $courseRequired = ! $isUpdate && $this->user()?->provider_type === 'course_provider' ? 'required' : 'sometimes';
 
         return [
+            'cover_image' => [$targetRequired, 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=1,min_height=1'],
+            'technologies' => [$targetRequired, 'array', 'list', 'max:20'],
+            'technologies.*' => ['required', 'string', 'max:50', 'distinct:ignore_case'],
             'title' => [$required, 'string', 'max:255'],
             'content' => [$required, 'string'],
             'category_id' => [$categoryRequired, 'nullable', 'integer', 'exists:categories,category_id'],

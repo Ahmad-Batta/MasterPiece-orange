@@ -1,3 +1,4 @@
+import { displayNumber } from '../utils/displayFormat';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Circle, LockKeyhole, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -160,7 +161,7 @@ export default function InteractiveStudyPlan() {
         <option value="">{t('academic.selectPath')}</option>
         {paths.map((item) => <option key={item.id} value={item.id}>{names(item)}</option>)}
       </FormField>
-      <FormField type="number" label={t('academic.hours')} value={calculatedHours} disabled error={hoursError} inputClassName="tabular-nums" dir="ltr" />
+      <FormField type="text" label={t('academic.hours')} value={displayNumber(calculatedHours, i18n.language)} disabled error={hoursError} inputClassName="tabular-nums" dir="ltr" />
       {editing && <div className="flex items-end"><Button onClick={save} loading={saving} disabled={!majorId || !pathId || !catalog}>{t('common.save')}</Button></div>}
       <p className="text-sm text-[#1C221E]/70 sm:col-span-2">{t('academic.hoursAutomatic')}</p>
     </div>
@@ -185,16 +186,14 @@ function CourseCard({ course, checked, locked, editing, onToggle, language, byCo
   const statusTone = checked ? 'text-[#15803D]' : locked ? 'text-[#1C221E]/65' : 'text-[#8E6B4D]';
   const StatusIcon = checked ? Check : locked ? LockKeyhole : Circle;
   const prerequisiteNames = (course.prerequisites || []).map((code) => byCode.get(code)).filter(Boolean);
-  // Both title lines share one physical edge even though their text directions differ.
-  const titleAlignment = language === 'ar' ? 'text-right' : 'text-left';
   return <Container className={`block min-w-0 rounded-lg border p-4 transition-colors duration-150 ${tone} ${editing ? 'cursor-pointer hover:border-[#A37E5E] focus-within:ring-2 focus-within:ring-[#A37E5E]' : ''}`}>
     <div className="flex min-w-0 items-start gap-3">
       {editing && <input type="checkbox" checked={checked} onChange={() => onToggle(course.code)} className="mt-1 h-5 w-5 shrink-0 accent-[#15803D]" />}
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex min-w-0 items-start gap-3">
-          <div className={`flex min-w-0 flex-1 flex-col items-stretch gap-1 ${titleAlignment}`}>
-            <span className="block break-words text-base font-semibold leading-snug text-[#2B362E]" dir={language === 'ar' ? 'rtl' : 'ltr'}>{language === 'ar' ? course.name_ar : course.name_en}</span>
-            <span className="block break-words text-xs leading-relaxed text-[#1C221E]/65" dir={language === 'ar' ? 'ltr' : 'rtl'}>{language === 'ar' ? course.name_en : course.name_ar}</span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1 text-start">
+            <span className="block break-words text-base font-semibold leading-snug text-[#2B362E]"><bdi dir={language === 'ar' ? 'rtl' : 'ltr'}>{language === 'ar' ? course.name_ar : course.name_en}</bdi></span>
+            <span className="block break-words text-xs leading-relaxed text-[#1C221E]/65"><bdi dir={language === 'ar' ? 'ltr' : 'rtl'}>{language === 'ar' ? course.name_en : course.name_ar}</bdi></span>
           </div>
           <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold ${statusTone}`}><StatusIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t(`academic.${state}`)}</span>
         </div>

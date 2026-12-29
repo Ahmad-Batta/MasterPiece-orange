@@ -1,6 +1,7 @@
+import { displayIndustry } from '../utils/profileOptions';
 import { useConfirm } from '../components/ConfirmProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m as motion } from 'motion/react';
 import { BadgeCheck, Building2, Check, CircleAlert, Eye, LoaderCircle, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, UserRound, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -615,9 +616,9 @@ export default function AdminAccountsManagement({ view = 'users', providerType }
                   const isPending = account.verification_status === 'pending';
                   const isVerified = account.verification_status === 'verified';
                   return <article key={`mobile-${account.role || 'company'}-${account.id}`} className="min-w-0 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm">
-                    <p className="break-words text-sm font-semibold text-[#1C221E]" dir="auto">{account.company_name || account.name || t('admin.usersCompanies.unnamed')}</p>
-                    <p className="mt-1 break-all text-xs text-[#1C221E]/70" dir="ltr">{account.email}</p>
-                    <p className="mt-4 text-xs text-[#1C221E]/70" dir="auto">{isCompany ? <>{t(`admin.usersCompanies.providerTypes.${account.provider_type || 'untyped'}`)} · {account.industry || t('admin.usersCompanies.focusUnavailable')}</> : t(`admin.usersCompanies.roles.${account.role}`)}</p>
+                    <p className="break-words text-sm font-semibold text-[#1C221E]"><bdi dir="auto">{account.company_name || account.name || t('admin.usersCompanies.unnamed')}</bdi></p>
+                    <p className="mt-1 break-all text-xs text-[#1C221E]/70"><bdi dir="ltr">{account.email}</bdi></p>
+                    <p className="mt-4 text-xs text-[#1C221E]/70">{isCompany ? <>{t(`admin.usersCompanies.providerTypes.${account.provider_type || 'untyped'}`)} · <bdi>{displayIndustry(account.industry, t) || t('admin.usersCompanies.focusUnavailable')}</bdi></> : t(`admin.usersCompanies.roles.${account.role}`)}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {isCompany ? <><StatusPill tone={isPending ? 'warning' : isVerified ? 'success' : 'neutral'}>{t(`admin.usersCompanies.companyStatuses.${account.verification_status}`)}</StatusPill>{!account.is_active && <StatusPill tone="error">{t('admin.usersCompanies.accountStatuses.inactive')}</StatusPill>}</> : <StatusPill tone={account.is_active ? 'success' : 'error'}>{t(`admin.usersCompanies.accountStatuses.${account.is_active ? 'active' : 'inactive'}`)}</StatusPill>}
                     </div>
@@ -641,10 +642,10 @@ export default function AdminAccountsManagement({ view = 'users', providerType }
                       return (
                         <tr key={`${account.role || 'company'}-${account.id}`} className="align-top transition-colors duration-150 hover:bg-[#FAF9F5]">
                           <td className={cellPadding}>
-                            <p className="text-sm font-semibold text-[#1C221E]" dir="auto">{account.company_name || account.name || t('admin.usersCompanies.unnamed')}</p>
-                            <p className="mt-1 text-xs text-[#1C221E]/70" dir="ltr">{account.email}</p>
+                            <p className="text-sm font-semibold text-[#1C221E]"><bdi dir="auto">{account.company_name || account.name || t('admin.usersCompanies.unnamed')}</bdi></p>
+                            <p className="mt-1 text-xs text-[#1C221E]/70"><bdi dir="ltr">{account.email}</bdi></p>
                           </td>
-                          <td className={`${cellPadding} text-xs text-[#1C221E]/70`} dir="auto">{isCompany ? <><span className="block font-medium">{t(`admin.usersCompanies.providerTypes.${account.provider_type || 'untyped'}`)}</span><span>{account.industry || t('admin.usersCompanies.focusUnavailable')}</span></> : t(`admin.usersCompanies.roles.${account.role}`)}</td>
+                          <td className={`${cellPadding} text-xs text-[#1C221E]/70`}>{isCompany ? <><span className="block font-medium">{t(`admin.usersCompanies.providerTypes.${account.provider_type || 'untyped'}`)}</span><span><bdi>{displayIndustry(account.industry, t) || t('admin.usersCompanies.focusUnavailable')}</bdi></span></> : t(`admin.usersCompanies.roles.${account.role}`)}</td>
                           <td className={cellPadding}>
                             {isCompany ? <div className="flex flex-wrap gap-2"><StatusPill tone={isPending ? 'warning' : isVerified ? 'success' : 'neutral'}>{t(`admin.usersCompanies.companyStatuses.${account.verification_status}`)}</StatusPill>{!account.is_active && <StatusPill tone="error">{t('admin.usersCompanies.accountStatuses.inactive')}</StatusPill>}</div> : <StatusPill tone={account.is_active ? 'success' : 'error'}>{t(`admin.usersCompanies.accountStatuses.${account.is_active ? 'active' : 'inactive'}`)}</StatusPill>}
                           </td>

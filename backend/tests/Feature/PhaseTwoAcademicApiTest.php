@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Admin;
 use App\Models\CareerPath;
 use App\Models\Company;
 use App\Models\JobPost;
@@ -13,8 +14,10 @@ use Database\Seeders\HuItStudyPlanSeeder;
 use Database\Seeders\PlansSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -25,6 +28,7 @@ class PhaseTwoAcademicApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('public');
         $this->seed(HuItStudyPlanSeeder::class);
     }
 
@@ -45,6 +49,7 @@ class PhaseTwoAcademicApiTest extends TestCase
         $payload = [
             'title' => 'Practical training', 'content' => 'Work with the team',
             'target_major_codes' => ['CS'], 'target_career_path_slugs' => ['fullstack'],
+            'cover_image' => $this->cover(), 'technologies' => ['.NET', 'C#', 'C++'],
             'required_academic_course_codes' => $courses,
         ];
         $this->postJson('/api/company/jobs', array_replace($payload, ['required_academic_course_codes' => [$courses[0], $courses[0]]]))
@@ -180,6 +185,79 @@ class PhaseTwoAcademicApiTest extends TestCase
         $this->assertContains($elective->course->code, array_column($response->json('data.electives.already_completed'), 'code'));
     }
 
+    public function test_course_publication_requires_consent_even_when_an_admin_reopens_a_draft(): void
+    {
+        $company = $this->company('verified');
+        $company->update(['provider_type' => 'course_provider']);
+        Sanctum::actingAs($company, ['role:company']);
+        $payload = [
+            'title' => 'Free course', 'content' => 'Practice',
+            'target_major_codes' => ['CS'], 'target_career_path_slugs' => ['fullstack'],
+            'cover_image' => $this->cover(), 'technologies' => ['.NET', 'C#', 'C++'],
+            'course_fee_amount' => 0, 'course_fee_currency' => 'JOD',
+        ];
+        $this->postJson('/api/company/jobs', array_diff_key($payload, ['technologies' => true, 'cover_image' => true]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['technologies', 'cover_image']);
+        $this->postJson('/api/company/jobs', $payload)->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->assertEmpty(Storage::disk('public')->allFiles());
+        $draft = $this->postJson('/api/company/jobs', $payload + ['status' => 'closed'])->assertCreated()->json('data.id');
+        $url = '/api/company/jobs/'.$draft;
+        $this->patchJson($url, ['status' => 'active'])->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->assertNull($company->fresh()->courses_commission_agreed_at);
+
+        $admin = Admin::create(['username' => 'Admin', 'email' => 'admin@example.test', 'role' => 'admin', 'is_active' => true]);
+        Sanctum::actingAs($admin, ['role:admin']);
+        $this->patchJson('/api/admin/job-posts/'.$draft, ['status' => 'active'])
+            ->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->assertSame('closed', JobPost::findOrFail($draft)->status);
+
+        Sanctum::actingAs($company, ['role:company']);
+        $this->putJson('/api/company/profile', ['courses_commission_agreed' => true])->assertOk();
+        $firstAgreement = $company->fresh()->courses_commission_agreed_at;
+        $this->assertNotNull($firstAgreement);
+        $this->travel(1)->hour();
+        $this->patchJson($url, ['status' => 'active'])->assertOk();
+        $this->putJson('/api/company/profile', ['courses_commission_agreed' => true])->assertOk();
+        $this->assertEquals($firstAgreement, $company->fresh()->courses_commission_agreed_at);
+    }
+
+    public function test_paid_course_prices_require_jod_on_creation_partial_edits_and_reopening(): void
+    {
+        $company = $this->company('verified');
+        $company->update(['provider_type' => 'course_provider', 'courses_commission_agreed_at' => now()]);
+        Sanctum::actingAs($company, ['role:company']);
+        $input = [
+            'title' => 'Course', 'content' => 'Practice',
+            'target_major_codes' => ['CS'], 'target_career_path_slugs' => ['fullstack'],
+            'cover_image' => $this->cover(), 'technologies' => ['.NET', 'C#', 'C++'],
+            'course_fee_amount' => 20, 'course_fee_currency' => 'USD',
+        ];
+        $this->postJson('/api/company/jobs', $input)->assertUnprocessable()->assertJsonValidationErrors('course_fee_currency');
+        $input['course_fee_amount'] = 0;
+        $id = $this->postJson('/api/company/jobs', $input)->assertCreated()->json('data.id');
+        $url = '/api/company/jobs/'.$id;
+        $this->patchJson($url, ['course_fee_amount' => 20])->assertUnprocessable()->assertJsonValidationErrors('course_fee_currency');
+        $this->putJson($url, ['course_fee_amount' => 20, 'course_fee_currency' => 'JOD'])->assertOk();
+        $this->patchJson($url, ['course_fee_currency' => 'USD'])->assertUnprocessable()->assertJsonValidationErrors('course_fee_currency');
+        $this->assertSame('JOD', JobPost::findOrFail($id)->course_fee_currency);
+
+        // A historical price must stay intact until the provider explicitly corrects it.
+        $post = JobPost::findOrFail($id);
+        $post->update(['course_fee_currency' => 'USD']);
+        $this->patchJson($url, ['title' => 'Updated course'])->assertOk();
+        $this->patchJson($url, ['status' => 'closed'])->assertOk();
+        $this->assertEquals(20, $post->fresh()->course_fee_amount);
+        $this->patchJson($url, ['status' => 'active'])->assertUnprocessable()->assertJsonValidationErrors('course_fee_currency');
+        $this->assertSame('USD', $post->fresh()->course_fee_currency);
+        $this->assertSame('closed', $post->fresh()->status);
+        $admin = Admin::create(['username' => 'Admin', 'email' => 'admin@example.test', 'role' => 'admin', 'is_active' => true]);
+        Sanctum::actingAs($admin, ['role:admin']);
+        $this->patchJson('/api/admin/job-posts/'.$id, ['status' => 'active'])
+            ->assertUnprocessable()->assertJsonValidationErrors('course_fee_currency');
+        Sanctum::actingAs($company, ['role:company']);
+        $this->patchJson($url, ['status' => 'active', 'course_fee_currency' => 'JOD'])->assertOk();
+    }
+
     public function test_verified_provider_opportunities_match_student_targets_and_hide_unverified_posts(): void
     {
         $major = Major::where('code', 'CS')->firstOrFail();
@@ -189,11 +267,12 @@ class PhaseTwoAcademicApiTest extends TestCase
         $company = $this->company('verified');
         Sanctum::actingAs($company, ['role:company']);
 
-        $this->putJson('/api/company/profile', ['provider_type' => 'course_provider'])->assertOk()
+        $this->putJson('/api/company/profile', ['provider_type' => 'course_provider', 'courses_commission_agreed' => true])->assertOk()
             ->assertJsonPath('data.provider_type', 'course_provider');
         $payload = [
             'title' => 'Web Skills', 'content' => 'Practical web course',
             'target_major_codes' => ['CS'], 'target_career_path_slugs' => ['fullstack'],
+            'cover_image' => $this->cover(), 'technologies' => ['.NET', 'C#', 'C++'],
             'course_fee_amount' => 25, 'course_fee_currency' => 'JOD',
         ];
         $this->postJson('/api/company/jobs', array_diff_key($payload, ['course_fee_amount' => true]))
@@ -201,14 +280,21 @@ class PhaseTwoAcademicApiTest extends TestCase
         $post = $this->postJson('/api/company/jobs', $payload)->assertCreated()
             ->assertJsonPath('data.provider_type', 'course_provider')
             ->assertJsonPath('data.course_fee_currency', 'JOD');
-        $this->getJson('/api/company/jobs')->assertOk()->assertJsonPath('data.items.0.id', $post->json('data.id'));
+        $this->getJson('/api/company/jobs')->assertOk()->assertJsonPath('data.items.0.id', $post->json('data.id'))
+            ->assertJsonPath('data.items.0.cover_image_url', $post->json('data.cover_image_url'))
+            ->assertJsonPath('data.items.0.technologies', ['.NET', 'C#', 'C++']);
 
         Sanctum::actingAs($this->company('verified'), ['role:company']);
         $this->patchJson('/api/company/jobs/'.$post->json('data.id'), ['title' => 'Changed'])->assertNotFound();
 
         Sanctum::actingAs($student, ['role:seeker']);
         $this->getJson('/api/seeker/elective-recommendations')->assertOk()
-            ->assertJsonPath('data.low_cost_courses.0.title', 'Web Skills');
+            ->assertJsonPath('data.low_cost_courses.0.title', 'Web Skills')
+            ->assertJsonPath('data.low_cost_courses.0.technologies', $payload['technologies']);
+        $this->putJson('/api/seeker/saved-opportunities/'.$post->json('data.id'))->assertOk();
+        $this->getJson('/api/seeker/saved-opportunities')->assertOk()
+            ->assertJsonPath('data.items.0.opportunity.cover_image_url', $post->json('data.cover_image_url'))
+            ->assertJsonPath('data.items.0.opportunity.technologies', $payload['technologies']);
         $this->getJson('/api/opportunities?provider_type=course_provider&major=CS&career_path=fullstack')
             ->assertOk()->assertJsonPath('data.items.0.title', 'Web Skills');
         $this->getJson('/api/opportunities?major=BIT')->assertOk()->assertJsonPath('data.pagination.total', 0);
@@ -333,6 +419,7 @@ class PhaseTwoAcademicApiTest extends TestCase
         $this->postJson('/api/company/jobs', [
             'title' => 'Mobile Internship', 'content' => 'Build a mobile app',
             'target_major_codes' => ['CS'], 'target_career_path_slugs' => ['mobile'],
+            'cover_image' => $this->cover(), 'technologies' => ['.NET', 'C#', 'C++'],
             'internship_details' => 'Onsite mentoring', 'internship_duration_weeks' => 8,
         ])->assertCreated()->assertJsonPath('data.internship_duration_weeks', 8);
         $this->putJson('/api/company/profile', ['provider_type' => 'course_provider'])
@@ -494,6 +581,89 @@ class PhaseTwoAcademicApiTest extends TestCase
         $this->assertSame('private/old-resume.pdf', DB::table('seeker')->where('seeker_id', $student->seeker_id)->value('resume url'));
         $this->assertTrue(Schema::hasColumn('seeker', 'resume url'));
         $this->student();
+    }
+
+    private function cover(): UploadedFile
+    {
+        // Real PNG bytes so these tests also run without the GD extension.
+        $png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+        return UploadedFile::fake()->createWithContent('cover.png', base64_decode($png));
+    }
+
+    public function test_opportunity_media_validation_and_owner_replacement(): void
+    {
+        $company = $this->company('verified');
+        $company->update(['provider_type' => 'internship_provider']);
+        Sanctum::actingAs($company, ['role:company']);
+        $disk = Storage::disk('public');
+        $url = '/api/company/jobs';
+        $data = [
+            'title' => 'Development', 'content' => 'Practice',
+            'target_major_codes' => ['CS'], 'target_career_path_slugs' => ['fullstack'],
+        ];
+        $this->postJson($url, $data)->assertUnprocessable()->assertJsonValidationErrors(['cover_image', 'technologies']);
+        foreach ([[], [' '], [' PHP ', 'php'], [str_repeat('x', 51)], range('a', 'u')] as $invalid) {
+            $this->postJson($url, $data + ['technologies' => $invalid, 'cover_image' => $this->cover()])
+                ->assertUnprocessable()->assertJsonValidationErrors($invalid && count($invalid) <= 20 ? 'technologies.0' : 'technologies');
+        }
+        $data['technologies'] = [' .NET ', 'C#', 'C++'];
+        $invalidFile = UploadedFile::fake()->createWithContent('fake.png', 'invalid');
+        foreach ([$invalidFile, $this->cover()->size(2049)] as $file) {
+            $this->postJson($url, $data + ['cover_image' => $file])->assertUnprocessable()->assertJsonValidationErrors('cover_image');
+        }
+        $this->assertEmpty($disk->allFiles());
+        $id = $this->postJson($url, $data + ['cover_image' => $this->cover()])->assertCreated()
+            ->assertJsonPath('data.technologies', ['.NET', 'C#', 'C++'])->json('data.id');
+        $path = JobPost::findOrFail($id)->cover_image_path;
+        $disk->assertExists($path);
+        $this->getJson('/api/opportunities')->assertOk()->assertJsonPath('data.items.0.technologies', ['.NET', 'C#', 'C++']);
+        $this->getJson('/api/opportunities/'.$id)->assertOk()->assertJsonPath('data.cover_image_url', $disk->url($path))
+            ->assertJsonMissingPath('data.cover_image_path');
+        $url .= '/'.$id;
+
+        $admin = Admin::create(['username' => 'Admin', 'email' => 'admin@example.test', 'role' => 'admin', 'is_active' => true]);
+        Sanctum::actingAs($admin, ['role:admin']);
+        $this->getJson('/api/admin/job-posts/'.$id)->assertOk()
+            ->assertJsonPath('data.cover_image_url', $disk->url($path))->assertJsonPath('data.technologies', ['.NET', 'C#', 'C++']);
+        $this->getJson('/api/admin/users/company/'.$company->company_id)->assertOk()
+            ->assertJsonPath('data.job_posts.items.0.cover_image_url', $disk->url($path));
+
+        Sanctum::actingAs($this->company('verified'), ['role:company']);
+        $this->patchJson($url, ['cover_image' => $this->cover(), 'technologies' => ['PHP']])->assertNotFound();
+        Sanctum::actingAs($company, ['role:company']);
+        $this->patchJson($url, ['cover_image' => $this->cover(), 'target_major_codes' => []])->assertUnprocessable();
+        $this->assertSame([$path], $disk->allFiles());
+        $this->assertSame($path, JobPost::findOrFail($id)->cover_image_path);
+        $this->post($url, [
+            '_method' => 'PUT', 'cover_image' => $this->cover(), 'technologies' => '["C++","Git"]',
+            'required_academic_course_codes' => '[]',
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('data.technologies', ['C++', 'Git'])
+            ->assertJsonPath('data.required_academic_course_codes', []);
+        $disk->assertMissing($path);
+        $newPath = JobPost::findOrFail($id)->cover_image_path;
+        $this->assertSame([$newPath], $disk->allFiles());
+        $this->patchJson($url, ['title' => 'Updated'])->assertOk()
+            ->assertJsonPath('data.technologies', ['C++', 'Git'])->assertJsonPath('data.cover_image_url', $disk->url($newPath));
+        $this->patchJson($url, ['technologies' => []])->assertOk()->assertJsonPath('data.technologies', []);
+        $this->deleteJson($url)->assertOk();
+        $this->assertEmpty($disk->allFiles());
+    }
+
+    public function test_old_training_can_be_edited_without_adding_a_cover_or_technologies(): void
+    {
+        $company = $this->company('verified');
+        $company->update(['provider_type' => 'internship_provider']);
+        Sanctum::actingAs($company, ['role:company']);
+        $post = JobPost::create([
+            'company_id' => $company->company_id, 'post_type' => 'internship',
+            'content' => 'Original', 'title' => 'Training', 'status' => 'closed',
+            'target_major_codes' => ['CS'], 'target_career_path_slugs' => ['fullstack'],
+        ]);
+        $this->patchJson('/api/company/jobs/'.$post->post_id, ['title' => 'New title'])
+            ->assertOk()->assertJsonPath('data.cover_image_url', null)->assertJsonPath('data.technologies', [])
+            ->assertJsonPath('data.description', 'Original');
+        $this->assertNull($post->fresh()->technologies);
     }
 
     private function student(): Seeker

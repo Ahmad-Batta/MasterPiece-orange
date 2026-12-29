@@ -1,3 +1,4 @@
+import { displayDigits, displayNumber } from '../utils/displayFormat';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Circle, BookOpen, GraduationCap, MapPin, ShieldCheck, Building2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +57,7 @@ function isUrl(value) {
 
 export default function CompanyOnboardingPage() {
   const { t, i18n } = useTranslation();
+  const phoneExample = displayDigits('07XXXXXXXX', i18n.language);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, updateCurrentUser, updateProfileImage } = useAuth();
@@ -288,10 +290,10 @@ export default function CompanyOnboardingPage() {
               className={`absolute start-1/2 top-5 h-px w-full ${completed ? 'bg-[#2B362E]' : 'bg-[#E5E2D9]'}`} />}
             <span className={`relative flex h-10 w-10 items-center justify-center rounded-full border text-sm font-semibold tabular-nums
               ${current ? 'border-[#2B362E] bg-[#2B362E] text-white ring-4 ring-[#2B362E]/10' : completed ? 'border-[#2B362E] bg-[#FAF9F5] text-[#2B362E]' : 'border-[#E5E2D9] bg-white text-[#1C221E]/65'}`}>
-              {completed ? <Check className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /> : <bdi dir="ltr">{number}</bdi>}
+              {completed ? <Check className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /> : <bdi dir="ltr">{displayNumber(number, i18n.language)}</bdi>}
             </span>
             <span className={`text-sm ${current ? 'font-semibold text-[#2B362E]' : 'text-[#1C221E]/70'}`}>
-              {completed && <bdi dir="ltr" className="sr-only">{number} </bdi>}
+              {completed && <bdi dir="ltr" className="sr-only">{displayNumber(number, i18n.language)} </bdi>}
               <span className="sr-only sm:not-sr-only">{label}</span>
             </span>
           </li>
@@ -320,8 +322,8 @@ export default function CompanyOnboardingPage() {
               {field('company_name', { required: true, maxLength: 255 })}
               {field('email', { type: 'email', dir: 'ltr', required: true })}
               <div>
-                {field('phone_number', { type: 'tel', dir: 'ltr', inputMode: 'numeric', maxLength: 10, placeholder: '07XXXXXXXX', required: true })}
-                <p className="mt-1 text-xs text-[#1C221E]/70">{t('companyOnboarding.phoneHintStart')} <bdi dir="ltr">07XXXXXXXX</bdi> {t('companyOnboarding.phoneHintEnd')}</p>
+                {field('phone_number', { type: 'tel', dir: 'ltr', inputMode: 'numeric', maxLength: 10, placeholder: phoneExample, required: true })}
+                <p className="mt-1 text-xs text-[#1C221E]/70">{t('companyOnboarding.phoneHintStart')} <bdi dir="ltr">{phoneExample}</bdi> {t('companyOnboarding.phoneHintEnd')}</p>
               </div>
             </div>
             <CompanyLogoField onboarding accept="image/jpeg,image/png,image/webp" src={profile.image_url || profile.logo_url} name={form.company_name}
@@ -382,7 +384,7 @@ export default function CompanyOnboardingPage() {
             </div>
             <FileDropzone compact accept=".pdf,.jpg,.jpeg,.png" label={t('companyOnboarding.documentSelect')} hint={<bdi>{t('companyProfileUploads.document.hint')}</bdi>} file={document} onSelect={selectDocument} error={errors.document} disabled={saving} />
           </div>
-          {course && <div className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><label className="flex items-start gap-3 text-sm leading-relaxed text-[#1C221E]"><input type="checkbox" checked={form.agreement} onChange={(event) => change('agreement', event.target.checked)} aria-invalid={Boolean(errors.agreement)} className="mt-1 h-4 w-4 shrink-0 accent-[#2B362E] focus-visible:ring-2 focus-visible:ring-[#A37E5E]" /><span>{t('companyOnboarding.agreementStart')} <bdi dir="ltr">20%</bdi> {t('companyOnboarding.agreementEnd')}</span></label>{errors.agreement && <p role="alert" className="mt-2 text-xs text-[#B91C1C]">{errors.agreement}</p>}</div>}
+          {course && <div className="rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><label className="flex items-start gap-3 text-sm leading-relaxed text-[#1C221E]"><input type="checkbox" checked={form.agreement} onChange={(event) => change('agreement', event.target.checked)} aria-invalid={Boolean(errors.agreement)} className="mt-1 h-4 w-4 shrink-0 accent-[#2B362E] focus-visible:ring-2 focus-visible:ring-[#A37E5E]" /><span>{t('companyOnboarding.agreementStart')} <bdi dir="ltr">{displayNumber(20, i18n.language)}%</bdi> {t('companyOnboarding.agreementEnd')}</span></label>{errors.agreement && <p role="alert" className="mt-2 text-xs text-[#B91C1C]">{errors.agreement}</p>}</div>}
         </div>}
       </fieldset>
       {errors.form && <p role="alert" className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]">{errors.form}</p>}

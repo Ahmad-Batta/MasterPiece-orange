@@ -62,6 +62,8 @@ class CoursePaymentTest extends TestCase
         $this->assertSame(0, $student->notifications()->count());
         $this->assertSame(0, $company->notifications()->count());
 
+        // This session was opened at 12.50 JOD. Repricing must not change its signed amount.
+        $course->update(['course_fee_amount' => 18]);
         $valid = $this->event($payment, 'usd', 1763);
         $this->sendEvent($valid)->assertOk()->assertJsonPath('data.processed', true);
         $this->sendEvent($valid)->assertOk();
@@ -70,6 +72,7 @@ class CoursePaymentTest extends TestCase
         $this->assertSame(1, $company->notifications()->where('type', 'course_enrolled_provider')->count());
         $this->assertSame('paid', $payment->fresh()->status);
         $this->assertNotNull($payment->fresh()->application_id);
+        $this->assertSame('12.500', $payment->fresh()->gross_amount);
 
         FeaturedPromotion::create([
             'company_id' => $company->company_id, 'post_ids' => [$course->post_id],
@@ -131,7 +134,7 @@ class CoursePaymentTest extends TestCase
                 $this->params = $params;
 
                 return [json_encode([
-                    'id' => 'cs_test_course_created', 'object' => 'checkout.session',
+                    'id' => 'cs_test_course_created'.$params['metadata']['course_payment_id'], 'object' => 'checkout.session',
                     'url' => 'https://checkout.stripe.com/test-course',
                 ]), 200, []];
             }
@@ -150,6 +153,14 @@ class CoursePaymentTest extends TestCase
             $this->assertSame('4230', $stripe->params['payment_intent_data']['metadata']['charged_amount_cents']);
             $this->assertSame('payment', $stripe->params['mode']);
             $this->assertDatabaseHas('course_payments', ['gross_amount' => '30.000', 'currency' => 'JOD', 'platform_share' => '6.000', 'company_share' => '24.000']);
+
+            $course->update(['course_fee_amount' => 40]);
+            $this->postJson('/api/seeker/courses/'.$course->post_id.'/checkout')
+                ->assertCreated()->assertJsonPath('data.gross_amount', '30.000');
+            Sanctum::actingAs($this->student(), ['role:seeker']);
+            $this->postJson('/api/seeker/courses/'.$course->post_id.'/checkout')
+                ->assertCreated()->assertJsonPath('data.gross_amount', '40.000');
+            $this->assertSame(5640, $stripe->params['line_items'][0]['price_data']['unit_amount']);
         } finally {
             ApiRequestor::setHttpClient(CurlClient::instance());
         }
@@ -209,6 +220,47 @@ class CoursePaymentTest extends TestCase
         }
     }
 
+    public function test_paid_price_edits_protect_enrollments_and_keep_the_first_student_payment(): void
+    {
+        $company = $this->company();
+        $company->update(['courses_commission_agreed_at' => now()]);
+        $post = $this->course($company, '10.00');
+        $post->update(['target_major_codes' => ['CS'], 'target_career_path_slugs' => ['fullstack']]);
+        $student = $this->student();
+        $payment = CoursePayment::create([
+            'seeker_id' => $student->getKey(), 'job_post_id' => $post->post_id,
+            'company_id' => $company->getKey(), 'gross_amount' => 10, 'platform_share' => 2,
+            'company_share' => 8, 'status' => 'pending', 'stripe_session_id' => 'cs_test_course',
+        ]);
+        $url = '/api/company/jobs/'.$post->post_id;
+        Sanctum::actingAs($company, ['role:company']);
+        $this->patchJson($url, ['course_fee_amount' => 0])->assertUnprocessable()->assertJsonValidationErrors('course_fee_amount');
+        $this->patchJson($url, ['course_fee_amount' => 12])->assertOk();
+        $this->assertSame('10.000', $payment->fresh()->gross_amount);
+
+        config(['services.stripe.webhook_secret' => 'whsec_course_test']);
+        $this->sendEvent($this->event($payment, 'usd', 1410))->assertOk();
+        $this->patchJson($url, ['course_fee_amount' => 0])->assertUnprocessable()->assertJsonValidationErrors('course_fee_amount');
+        $this->patchJson($url, ['course_fee_amount' => 15])->assertOk();
+        $this->assertSame('15.00', $post->fresh()->course_fee_amount);
+        $this->assertSame('10.000', $payment->fresh()->gross_amount);
+        $this->assertSame('2.000', $payment->fresh()->platform_share);
+        $this->assertSame('8.000', $payment->fresh()->company_share);
+
+        Sanctum::actingAs($student, ['role:seeker']);
+        $review = '/api/seeker/courses/'.$post->post_id.'/review';
+        $this->getJson($review)->assertOk()->assertJsonPath('data.eligible', true);
+        $this->postJson($review, ['rating' => 5])->assertCreated();
+        Sanctum::actingAs($company, ['role:company']);
+        $this->patchJson($url, ['status' => 'closed'])->assertOk();
+        $this->getJson('/api/company/analytics?period=all')->assertOk()
+            ->assertJsonPath('data.total', 1)->assertJsonPath('data.reviews_count', 1)
+            ->assertJsonPath('data.average_rating', 5);
+        Sanctum::actingAs($this->student(), ['role:seeker']);
+        $this->postJson('/api/seeker/courses/'.$post->post_id.'/checkout')->assertUnprocessable();
+        $this->assertDatabaseCount('course_payments', 1);
+    }
+
     private function company(): Company
     {
         return Company::create([
@@ -252,7 +304,7 @@ class CoursePaymentTest extends TestCase
                     'purpose' => 'course_payment', 'course_payment_id' => (string) $payment->id,
                     'display_amount' => $payment->gross_amount,
                     'display_currency' => $displayCurrency ?? 'JOD',
-                    'charged_amount_cents' => '1763', 'charged_currency' => 'USD',
+                    'charged_amount_cents' => (string) $amount, 'charged_currency' => 'USD',
                 ],
             ]],
         ]);

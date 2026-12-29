@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { ConfirmProvider } from './components/ConfirmProvider';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { MotionConfig } from 'motion/react';
+import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'));
 const AdminOverviewPage = lazy(() => import('./pages/AdminOverviewPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
@@ -141,11 +141,13 @@ function ApplicationRoutes() {
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <AuthProvider>
-        <ToastProvider>
-          <PlatformConfigProvider><ConfirmProvider><ApplicationRoutes /></ConfirmProvider></PlatformConfigProvider>
-        </ToastProvider>
-      </AuthProvider>
+      <LazyMotion features={domAnimation}>
+        <AuthProvider>
+          <ToastProvider>
+            <PlatformConfigProvider><ConfirmProvider><ApplicationRoutes /></ConfirmProvider></PlatformConfigProvider>
+          </ToastProvider>
+        </AuthProvider>
+      </LazyMotion>
     </MotionConfig>
   );
 }

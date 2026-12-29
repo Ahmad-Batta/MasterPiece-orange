@@ -1,3 +1,4 @@
+import { displayNumber } from '../utils/displayFormat';
 import { useEffect, useRef, useState } from 'react';
 import { MailCheck, PencilLine, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -208,7 +209,7 @@ export default function EmailOtpPage() {
           {!sending && <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
           {t('emailOtp.resend')}
         </Button>
-        {cooldown > 0 && <span className="text-sm tabular-nums text-[#1C221E]/70" role="status">{t('emailOtp.cooldownBefore')} <bdi dir="ltr">{cooldown}</bdi> {t('emailOtp.cooldownAfter')}</span>}
+        {cooldown > 0 && <span className="text-sm tabular-nums text-[#1C221E]/70" role="status">{t('emailOtp.cooldownBefore')} <bdi dir="ltr">{displayNumber(cooldown, i18n.language)}</bdi> {t('emailOtp.cooldownAfter')}</span>}
       </div>
     </div>
   </AuthLayout>;

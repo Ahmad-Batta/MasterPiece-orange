@@ -1,3 +1,4 @@
+import { displayLocale, displayDate } from '../utils/displayFormat';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +34,7 @@ function RatingStars({ rating, large = false }) {
 
 function RatingSummary({ data }) {
   const { t, i18n } = useTranslation();
-  const numbers = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
+  const numbers = new Intl.NumberFormat(displayLocale(i18n.language), { maximumFractionDigits: 2 });
   if (!data.reviews_count) return <div className="flex items-center justify-center gap-3 rounded-lg bg-[#FAF9F5] p-4">
     <MessageSquareText className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />
     <p className="font-medium">{t('reviews.empty')}</p>
@@ -76,7 +77,7 @@ function ReviewText({ item, own = false, actions }) {
       {!own && <ProfileAvatar src={item.reviewer_image_url} name={item.reviewer} className="h-11 w-11 text-sm" />}
       <div className={own ? "min-w-0 grow space-y-1" : "min-w-0 flex-1 space-y-1"}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h3 className="min-w-0 break-words text-base font-semibold text-[#2B362E]" dir="auto">{name}</h3>
+          <h3 className="min-w-0 break-words text-base font-semibold text-[#2B362E]"><bdi dir="auto">{name}</bdi></h3>
           {item.verified_enrollment && <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-[#2B362E]/80">
             <BadgeCheck className="h-4 w-4 text-[#2B362E]" strokeWidth={1.75} aria-hidden="true" />
             {t('reviews.verified')}
@@ -85,13 +86,13 @@ function ReviewText({ item, own = false, actions }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <RatingStars rating={item.rating} />
           {item.created_at && <time className="text-xs tabular-nums text-[#1C221E]/70" dateTime={item.created_at}>
-            <bdi>{date.toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}</bdi>
+            <bdi>{displayDate(item.created_at, i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}</bdi>
           </time>}
         </div>
       </div>
       {actions}
     </div>
-    {item.comment && <p className="max-w-prose whitespace-pre-wrap break-words text-start text-sm leading-7 text-[#1C221E] sm:text-base sm:leading-7" dir="auto">{item.comment}</p>}
+    {item.comment && <p className="max-w-prose whitespace-pre-wrap break-words text-start text-sm leading-7 text-[#1C221E] sm:text-base sm:leading-7"><bdi dir="auto">{item.comment}</bdi></p>}
   </article>;
 }
 
@@ -207,7 +208,7 @@ function ReviewForm({ review, saving, error, onSave, onCancel }) {
   const [rating, setRating] = useState(review?.rating ?? 0);
   const [comment, setComment] = useState(review?.comment ?? '');
   const [showRequired, setShowRequired] = useState(false);
-  const numbers = new Intl.NumberFormat(i18n.language, { useGrouping: false });
+  const numbers = new Intl.NumberFormat(displayLocale(i18n.language), { useGrouping: false });
 
   function submit(event) {
     event.preventDefault();
@@ -353,7 +354,7 @@ export default function CourseReviews({ courseId, student, enrollmentVersion, pr
 
   return <section className="surface-card min-w-0 space-y-4 text-sm leading-7">
     {(admin || provider) && <Link className="button-secondary" to={admin ? '/admin/jobs' : '/company/jobs'}>{t('reviews.back')}</Link>}
-    {provider && data && <h1 className="section-title break-words" dir="auto">{data.course_title}</h1>}
+    {provider && data && <h1 className="section-title break-words"><bdi dir="auto">{data.course_title}</bdi></h1>}
     <h2 className="text-xl font-semibold leading-relaxed text-[#2B362E]">{t(admin ? 'reviews.manage' : 'reviews.title')}</h2>
     {admin && <ModerationFilters onFilter={(values) => { setFilters(values); setPage(1); }} />}
     {failed && <div role="alert" className="space-y-4"><p>{t('reviews.loadError')}</p><Button onClick={refresh}>{t('common.retry')}</Button></div>}

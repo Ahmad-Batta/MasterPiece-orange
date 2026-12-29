@@ -1,3 +1,4 @@
+import { displayLocale, displayNumber, displayDate, displayDigits } from '../utils/displayFormat';
 import { useCallback, useEffect, useState } from 'react';
 import { CreditCard, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +11,7 @@ import { getApiData, getApiItems } from '../utils/apiResponse';
 import { useAdminPreferences } from '../utils/adminPreferences';
 
 const control = 'h-10 w-full rounded-lg border border-[#E5E2D9] bg-white px-4 text-sm text-[#1C221E] focus:border-[#A37E5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] disabled:cursor-not-allowed disabled:opacity-50';
-const dateText = (value, language) => value ? new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en-JO', { dateStyle: 'medium' }).format(new Date(value)) : '—';
+const dateText = (value, language) => displayDate(value, language) || '—';
 
 export default function AdminPaymentsPage() {
   const { t, i18n } = useTranslation();
@@ -61,16 +62,16 @@ export default function AdminPaymentsPage() {
     finally { if (!signal.aborted) setLoading(false); }
   }, [tab, status, role, providerType, query, page]);
   useEffect(() => { const controller = new AbortController(); load(controller.signal); return () => controller.abort(); }, [load, attempt]);
-  const number = new Intl.NumberFormat(i18n.language === 'ar' ? 'ar-JO' : 'en-US', { maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(displayLocale(i18n.language), { maximumFractionDigits: 2 });
   const padding = preferences.tableDensity === 'compact' ? 'px-4 py-2' : 'px-4 py-4';
-  const formatJod = (amount) => `${Number(amount || 0).toFixed(3)} JOD`;
+  const formatJod = (amount) => `${displayNumber(amount || 0, i18n.language, 3)} JOD`;
 
   return (
     <section className="space-y-8" aria-labelledby="admin-payments-title">
       <header className="border-b border-[#E5E2D9] pb-6">
         <h1 id="admin-payments-title" className="text-xl font-semibold text-[#2B362E] sm:text-2xl">{t('admin.payments.title')}</h1>
         <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/70">{t('admin.payments.subtitle')}</p>
-        <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/70">{t('admin.payments.courseShareNote')} <bdi dir="ltr">20%</bdi> {t('admin.payments.courseShareScope')}</p>
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-[#1C221E]/70">{t('admin.payments.courseShareNote')} <bdi dir="ltr">{displayNumber(20, i18n.language)}%</bdi> {t('admin.payments.courseShareScope')}</p>
       </header>
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('admin.payments.title')}>
@@ -85,8 +86,8 @@ export default function AdminPaymentsPage() {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {totals.map((total) => (
             <div key={total.currency} className="min-w-0 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm">
-              <p className="text-sm text-[#1C221E]/70">{t('admin.payments.revenue')} · <bdi dir="ltr">{total.currency}</bdi></p>
-              <p className="mt-2 break-words text-2xl font-semibold tabular-nums text-[#2B362E]" dir="ltr">{total.currency === 'JOD' ? formatJod(total.amount) : number.format(Number(total.amount)) + ' ' + total.currency}</p>
+              <p className="metric-label text-sm text-[#1C221E]/70">{t('admin.payments.revenue')} · <bdi dir="ltr">{total.currency}</bdi></p>
+              <p className="mt-2 [overflow-wrap:anywhere] text-2xl font-semibold tabular-nums text-[#2B362E]"><bdi dir="ltr">{total.currency === 'JOD' ? formatJod(total.amount) : number.format(Number(total.amount)) + ' ' + total.currency}</bdi></p>
               <p className="mt-2 text-xs text-[#1C221E]/70"><bdi dir="ltr">{number.format(Number(total.transactions))}</bdi> {t('admin.payments.transactions')}</p>
             </div>
           ))}
@@ -102,8 +103,8 @@ export default function AdminPaymentsPage() {
             ['promotionRevenue', promotionRevenue?.amount, null],
           ].map(([label, amount, share]) => (
             <div key={label} className="min-w-0 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm">
-              <p className="text-sm leading-relaxed text-[#1C221E]/70">{t('admin.payments.' + label)} {share && <bdi dir="ltr">{share}</bdi>}</p>
-              <p className="mt-2 break-words text-xl font-semibold tabular-nums text-[#2B362E]" dir="ltr">{formatJod(amount)}</p>
+              <p className="metric-label text-sm text-[#1C221E]/70">{t('admin.payments.' + label)} {share && <bdi dir="ltr">{displayDigits(share, i18n.language)}</bdi>}</p>
+              <p className="mt-2 [overflow-wrap:anywhere] text-2xl font-semibold tabular-nums text-[#2B362E]"><bdi dir="ltr">{formatJod(amount)}</bdi></p>
             </div>
           ))}
         </div>
@@ -172,18 +173,18 @@ export default function AdminPaymentsPage() {
                     <tr key={tab + '-' + item.id + '-' + (item.role || '')} className="align-top transition-colors duration-150 hover:bg-[#FAF9F5]">
                       {tab === 'history' ? (
                         <>
-                          <td className={padding} dir="auto"><span className="block break-words font-medium text-[#2B362E]">{item.payable?.name || '—'}</span><span className="mt-1 block text-xs text-[#1C221E]/60">{item.payable?.role === 'company' ? t('admin.usersCompanies.providerTypes.' + (item.payable.provider_type || 'untyped')) : t('admin.payments.' + (item.payable?.role || 'unknown'))}</span></td>
-                          <td className={padding} dir="auto"><span className="block min-w-0 break-words">{item.plan?.slug === 'student-interview-30-day' ? t('admin.payments.interviewPass') : item.plan?.name || '—'}</span></td>
-                          <td className={padding}><bdi dir="ltr" className="block whitespace-nowrap tabular-nums font-semibold text-[#2B362E]">{number.format(Number(item.amount))} {item.currency}</bdi></td>
+                          <td className={padding}><span className="break-words font-medium text-[#2B362E]">{item.payable?.name || '—'}</span><span className="mt-1 block text-xs text-[#1C221E]/60">{item.payable?.role === 'company' ? t('admin.usersCompanies.providerTypes.' + (item.payable.provider_type || 'untyped')) : t('admin.payments.' + (item.payable?.role || 'unknown'))}</span></td>
+                          <td className={padding}><span className="block min-w-0 break-words">{item.plan?.slug === 'student-interview-30-day' ? t('admin.payments.interviewPass') : item.plan?.name || '—'}</span></td>
+                          <td className={padding}><bdi dir="ltr" className="whitespace-nowrap tabular-nums font-semibold text-[#2B362E]">{item.currency === 'JOD' ? displayNumber(item.amount, i18n.language, 3) : number.format(Number(item.amount))} {item.currency}</bdi></td>
                           <td className={padding}><StatusPill tone={item.status === 'paid' ? 'success' : item.status === 'failed' ? 'error' : 'warning'}>{t('admin.payments.' + item.status)}</StatusPill></td>
-                          <td className={padding}><bdi dir="ltr" className="block whitespace-nowrap tabular-nums">{dateText(item.paid_at || item.created_at, i18n.language)}</bdi></td>
+                          <td className={padding}><bdi className="whitespace-nowrap tabular-nums">{dateText(item.paid_at || item.created_at, i18n.language)}</bdi></td>
                         </>
                       ) : (
                         <>
-                          <td className={padding} dir="auto"><span className="block break-words font-medium text-[#2B362E]">{item.name}</span><bdi dir="ltr" className="mt-1 block max-w-xs break-all text-xs text-[#1C221E]/60">{item.email}</bdi></td>
+                          <td className={padding}><span className="break-words font-medium text-[#2B362E]">{item.name}</span><bdi dir="ltr" className="break-all">{item.email}</bdi></td>
                           <td className={padding}>{item.role === 'company' ? t('admin.usersCompanies.providerTypes.' + (item.provider_type || 'untyped')) : t('admin.payments.' + item.role)}</td>
                           <td className={padding}><StatusPill tone="success">{t('admin.payments.active')}</StatusPill></td>
-                          <td className={padding}><bdi dir="ltr" className="block whitespace-nowrap tabular-nums">{dateText(item.plan_expires_at, i18n.language)}</bdi></td>
+                          <td className={padding}><bdi className="whitespace-nowrap tabular-nums">{dateText(item.plan_expires_at, i18n.language)}</bdi></td>
                         </>
                       )}
                     </tr>

@@ -1,5 +1,15 @@
 # Project Requirements Specification: CareerHub
 
+## Opportunity covers and technologies (Batch 7.4A)
+
+Training and course providers supply an individual cover they have permission to share and at least one technology on creation, including drafts. Use a 16:9 preview, an optional replacement on edit and a branded type fallback for missing or broken images. The provider logo remains visible separately. Accept up to 20 trimmed, case-insensitively distinct names of 1–50 characters, preserving spelling and symbols. Display removable chips in the form and read-only chips with the opportunity. Support Arabic and English.
+
+The additive `2026_12_29_000001_add_opportunity_cover_and_technologies.php` migration adds nullable `job_posts.cover_image_path` (string) and `job_posts.technologies` (JSON). Old rows can be edited without supplying either field. The owner may replace a cover using the existing post form. The public disk holds covers under `opportunity-covers/{company_id}/`. Keep the previous image on failed saves and remove superseded files after successful replacement. Technologies are descriptive and independent of academic matching, course requirements and legacy job skills.
+
+## Course enrollment consistency (Batch 7.1B)
+
+Course enrollment uses the existing application and payment records. See [BUSINESS_RULES.md](BUSINESS_RULES.md) for confirmation and pricing rules and [API_CONTRACT.md](API_CONTRACT.md) for route behavior. A closed course retains its students and published, eligible ratings. The provider can still read the course enrollment list. Students keep their enrollment history. Training decisions and interview controls are unavailable for course enrollments. Edits to positive prices apply to new checkout sessions only. No historical record is corrected automatically.
+
 ## Course reviews and ratings
 
 Use the existing `course_reviews.share_profile` boolean. Set it to true on every new review after a clear public identity notice in the form. Protect old false values until the owner explicitly confirms publication through the separate action on their existing review. Ordinary edits preserve this flag. Keep account IDs, contact details and storage paths out of reviewer metadata. Use a short-lived signed avatar link and show initials for a public reviewer whose image is absent or unavailable.
@@ -98,7 +108,7 @@ Admin operations additionally use a singleton `platform_settings` table for supp
 - **Automatic Role Detection & Redirection:** On `POST /api/login`, `AuthenticationManager` checks credentials across `admin`, `seeker`, and `companies` tables, verifies the BCrypt password, issues a role-scoped Sanctum token, and returns `{ status, data: { token, role, user } }`. The React frontend automatically redirects the user to the appropriate dashboard (`/seeker/dashboard`, `/company/dashboard`, or `/admin/dashboard`) based on `role`.
 - **Registration & Uniqueness:** Public registration (`/register`) supports creating `Seeker` or `Company` accounts (while `Admin` accounts are seeded). Enforce global email uniqueness across `admin`, `seeker`, and `companies` during registration.
 - **Email Verification:** New Seeker and Company accounts verify their registered email through a six-digit, ten-minute OTP sent with Laravel Mail and stored hashed in persistent cache. Send and verify requests are rate limited; role-protected APIs require verification. Existing accounts created before the configured rollout date remain active, while an email change requires verification. No database columns are added.
-- **Google OAuth:** Provide stateless `GET /api/auth/google/redirect` and `GET /api/auth/google/callback` endpoints using Laravel Socialite. New Google accounts default to `seeker`; `?role=company` registers a company. Existing emails sign in using their existing role. Issue Sanctum tokens and redirect to the frontend callback or return the API envelope for JSON clients.
+- **Google OAuth:** Provide stateless `GET /api/auth/google/redirect` and `GET /api/auth/google/callback` endpoints using Laravel Socialite. New Google accounts default to `seeker`; `?role=company` registers a company. Existing emails sign in using their existing role. Redirect browsers to the frontend callback with a single-use code in the URL fragment. The SPA clears the URL and posts the code to `POST /api/auth/google/exchange` within 60 seconds to obtain a Sanctum session. JSON clients still receive the login envelope directly from the callback.
 - **Authorization:** Strict Role-Based Access Control (RBAC) middleware protecting Seeker, Company, and Admin API endpoints.
 
 ### 4.2 Job Seeker Features (`CandidateService`)

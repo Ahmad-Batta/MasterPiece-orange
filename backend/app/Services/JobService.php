@@ -11,15 +11,16 @@ use App\Models\JobPost;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class JobService
 {
     public function discover(array $filters): LengthAwarePaginator
     {
-        $query = JobPost::query()->where('status', 'active')
+        $query = JobPost::available()
             ->where(fn (Builder $posts) => $posts->whereNull('post_type')->orWhereNotIn('post_type', ['internship', 'course']))
-            ->whereHas('company', fn (Builder $company) => $company->where('verification_status', 'verified')->where('is_active', true))
             ->with(['company', 'job.category']);
 
         if (filled($filters['job_type'] ?? null)) {
@@ -87,35 +88,63 @@ class JobService
     public function companyJobs(Company $company): LengthAwarePaginator
     {
         return JobPost::query()->where('company_id', $company->company_id)
-            ->with(['company', 'job.category', 'category'])->withCount('applications')->withRatings()
+            ->with(['company', 'job.category', 'category'])
+            ->withCount(['applications' => fn ($items) => $items->countable()])->withRatings()
             ->orderByDesc('created_at')->orderByDesc('post_id')->paginate(15);
     }
 
     public function createPost(Company $company, array $input): JobPost
     {
-        return DB::transaction(function () use ($company, $input): JobPost {
-            $post = new JobPost;
-            $this->syncPost($post, $company, $input);
-            if ($post->status === 'active') {
-                app(NotificationService::class)->opportunityPublished($post);
-            }
-
-            return $post->fresh(['company', 'job.category']);
-        });
+        return $this->savePost($company, null, $input);
     }
 
     public function updatePost(Company $company, int $postId, array $input): JobPost
     {
-        return DB::transaction(function () use ($company, $postId, $input): JobPost {
-            $post = JobPost::query()->where('company_id', $company->company_id)->whereKey($postId)->lockForUpdate()->firstOrFail();
-            $wasActive = $post->status === 'active';
-            $this->syncPost($post, $company, $input);
-            if (! $wasActive && $post->status === 'active') {
-                app(NotificationService::class)->opportunityPublished($post);
-            }
+        return $this->savePost($company, $postId, $input);
+    }
 
-            return $post->fresh(['company', 'job.category']);
-        });
+    private function savePost(Company $company, ?int $postId, array $input): JobPost
+    {
+        $newPath = null;
+        $oldPath = null;
+        try {
+            $saved = DB::transaction(function () use ($company, $postId, $input, &$newPath, &$oldPath): JobPost {
+                $post = new JobPost;
+                if ($postId !== null) {
+                    $post = JobPost::query()->where('company_id', $company->company_id)
+                        ->whereKey($postId)->lockForUpdate()->firstOrFail();
+                }
+                $wasActive = $post->status === 'active';
+                $typed = $this->usesProviderPost($post, $company);
+                if ($typed && isset($input['technologies'])) {
+                    $post->technologies = $input['technologies'];
+                }
+                if ($typed && isset($input['cover_image'])) {
+                    $oldPath = $post->cover_image_path;
+                    $newPath = Storage::disk('public')->putFile('opportunity-covers/'.$company->company_id, $input['cover_image']);
+                    if (! $newPath) {
+                        throw ValidationException::withMessages(['cover_image' => 'Cover upload failed.']);
+                    }
+                    $post->cover_image_path = $newPath;
+                }
+
+                $this->syncPost($post, $company, $input);
+                if (! $wasActive && $post->status === 'active') {
+                    app(NotificationService::class)->opportunityPublished($post);
+                }
+
+                return $post->fresh(['company', 'job.category']);
+            });
+        } catch (Throwable $error) {
+            if ($newPath) {
+                Storage::disk('public')->delete($newPath);
+            }
+            throw $error;
+        }
+
+        $saved->deleteCover($oldPath);
+
+        return $saved;
     }
 
     public function deletePost(Company $company, int $postId): array
@@ -145,6 +174,9 @@ class JobService
 
         $query = Application::query()->where('job_post_id', $post->post_id)
             ->with(['seeker', 'jobPost.company', 'jobPost.job.category']);
+        if ($post->post_type === 'course') {
+            $query->countable();
+        }
         if (filled($filters['status'] ?? null)) {
             $query->where('status', $filters['status']);
         }
@@ -168,13 +200,24 @@ class JobService
             $application = Application::query()->whereKey($applicationId)
                 ->whereHas('jobPost', fn (Builder $post) => $post->where('company_id', $company->company_id))
                 ->lockForUpdate()->firstOrFail();
+            if ($application->jobPost->post_type === 'course') {
+                throw ValidationException::withMessages(['status' => $this->courseMessage(
+                    'Course enrollments do not use training application statuses.',
+                    'لا يمكن تغيير حالة تسجيل الدورة باستخدام مراحل طلبات التدريب.'
+                )]);
+            }
+
             $oldStatus = $application->status;
             $oldDate = $application->interview_date?->toDateTimeString();
             $oldLink = $application->interview_link;
+            if ($data['status'] !== 'Interview Scheduled') {
+                $data['interview_date'] = null;
+                $data['interview_link'] = null;
+            }
             $application->update($data);
             $statusChanged = $oldStatus !== $application->status;
-            $interviewChanged = $oldDate !== $application->interview_date?->toDateTimeString()
-                || $oldLink !== $application->interview_link;
+            $interviewChanged = $application->status === 'Interview Scheduled'
+                && ($oldDate !== $application->interview_date?->toDateTimeString() || $oldLink !== $application->interview_link);
             app(NotificationService::class)->applicationChanged($application, $statusChanged, $interviewChanged);
 
             return $application->fresh(['seeker', 'jobPost.company', 'jobPost.job.category']);
@@ -207,6 +250,61 @@ class JobService
         return $job;
     }
 
+    private function courseMessage(string $english, string $arabic): string
+    {
+        return request()->getPreferredLanguage(['en', 'ar']) === 'ar' ? $arabic : $english;
+    }
+
+    private function protectCourseHistory(JobPost $post, string $type, ?float $fee): void
+    {
+        if (! $post->exists || $post->post_type !== 'course') {
+            return;
+        }
+
+        $wasPaid = (float) $post->course_fee_amount > 0;
+        $willBePaid = round((float) $fee, 2) > 0;
+        if ($type === 'course' && $wasPaid === $willBePaid) {
+            return;
+        }
+
+        $payments = CoursePayment::where('job_post_id', $post->post_id)
+            ->whereIn('status', ['pending', 'paid']);
+        if (! $post->applications()->exists() && ! $payments->exists()) {
+            return;
+        }
+
+        if ($type !== 'course') {
+            throw ValidationException::withMessages(['status' => $this->courseMessage(
+                'A course with enrollments or payments cannot become training.',
+                'لا يمكن تحويل دورة لها تسجيلات أو دفعات إلى تدريب.'
+            )]);
+        }
+
+        throw ValidationException::withMessages(['course_fee_amount' => $this->courseMessage(
+            'This course has enrollments or payments. You cannot switch between free and paid.',
+            'توجد تسجيلات أو دفعات لهذه الدورة. لا يمكن تحويلها بين مجانية ومدفوعة.'
+        )]);
+    }
+
+    public function validateCourse(JobPost $post, Company $company): void
+    {
+        $publishing = $post->status === 'active' && (! $post->exists || $post->isDirty('status'));
+        if ($publishing && ! $company->courses_commission_agreed_at) {
+            throw ValidationException::withMessages(['status' => 'Accept the course commission before publishing.']);
+        }
+
+        // Leave historical prices alone on unrelated edits or closure.
+        $priceChanged = $post->isDirty(['course_fee_amount', 'course_fee_currency']);
+        if (($publishing || $priceChanged) && (float) $post->course_fee_amount > 0 && $post->course_fee_currency !== 'JOD') {
+            throw ValidationException::withMessages(['course_fee_currency' => 'Paid course fees must be in JOD.']);
+        }
+    }
+
+    private function usesProviderPost(JobPost $post, Company $company): bool
+    {
+        return $company->provider_type && (! $post->exists || in_array($post->post_type, ['internship', 'course'], true));
+    }
+
     private function syncPost(JobPost $post, Company $company, array $input): void
     {
         $status = $input['status'] ?? $post->status ?? 'active';
@@ -215,9 +313,9 @@ class JobService
             throw ValidationException::withMessages(['status' => 'Company verification is required before publishing an active job.']);
         }
 
-        $usesProviderPost = $company->provider_type && (! $post->exists || in_array($post->post_type, ['internship', 'course'], true));
-        if ($usesProviderPost) {
+        if ($this->usesProviderPost($post, $company)) {
             $type = $company->provider_type === 'course_provider' ? 'course' : 'internship';
+            $this->protectCourseHistory($post, $type, $input['course_fee_amount'] ?? $post->course_fee_amount);
             $majors = $input['target_major_codes'] ?? $post->target_major_codes ?? [];
             $paths = $input['target_career_path_slugs'] ?? $post->target_career_path_slugs ?? [];
             if (! $majors || ! $paths) {
@@ -228,6 +326,12 @@ class JobService
                 $currency = $input['course_fee_currency'] ?? $post->course_fee_currency;
                 if ($fee === null || ! $currency) {
                     throw ValidationException::withMessages(['course_fee_amount' => 'Course fee and currency are required.']);
+                }
+                if ((float) $fee > 0 && round((float) $fee, 2) <= 0) {
+                    throw ValidationException::withMessages(['course_fee_amount' => $this->courseMessage(
+                        'A paid course must cost at least 0.01 JOD.',
+                        'يجب ألا تقل رسوم الدورة المدفوعة عن ⁦0.01⁩ دينار أردني.'
+                    )]);
                 }
             }
 
@@ -264,6 +368,9 @@ class JobService
                 'course_fee_amount' => $courseFeeAmount,
                 'course_fee_currency' => $courseFeeCurrency,
             ]);
+            if ($type === 'course') {
+                $this->validateCourse($post, $company);
+            }
             $post->save();
 
             return;

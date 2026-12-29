@@ -10,12 +10,15 @@ class ApplicationResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $course = $this->resource->relationLoaded('jobPost') && $this->jobPost?->post_type === 'course';
+        $scheduled = ! $course && $this->status === 'Interview Scheduled';
+
         return [
             'id' => $this->application_id,
             'status' => $this->status,
             'applied_at' => $this->applied_at,
-            'interview_date' => $this->interview_date,
-            'interview_link' => $this->interview_link,
+            'interview_date' => $scheduled ? $this->interview_date : null,
+            'interview_link' => $scheduled ? $this->interview_link : null,
             'company_notes' => $this->when($request->user() instanceof Company, $this->company_notes),
             'job' => $this->whenLoaded('jobPost', fn () => new JobPostResource($this->jobPost)),
             'candidate' => $this->whenLoaded('seeker', fn () => [

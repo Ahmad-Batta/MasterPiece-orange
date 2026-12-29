@@ -33,6 +33,7 @@ class JobPostResource extends JsonResource
             'id' => $this->post_id,
             'job_id' => $this->job_id,
             'title' => $this->title,
+            ...$this->opportunityMedia(),
             'description' => $this->content,
             'location' => $location,
             'job_type' => $job?->job_type,

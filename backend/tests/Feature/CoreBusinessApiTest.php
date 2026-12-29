@@ -303,7 +303,7 @@ class CoreBusinessApiTest extends TestCase
     public function test_application_does_not_require_groq_or_cv(): void
     {
         $category = Category::query()->create(['category_name' => 'Engineering']);
-        $company = $this->makeCompany();
+        $company = $this->makeCompany(verificationStatus: 'verified');
         $post = JobPost::query()->create([
             'company_id' => $company->company_id,
             'title' => 'Civil Engineer',

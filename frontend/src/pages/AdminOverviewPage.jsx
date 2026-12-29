@@ -1,5 +1,6 @@
+import { displayLocale, displayNumber } from '../utils/displayFormat';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m as motion, useReducedMotion } from 'motion/react';
 import { ArrowUpRight, BriefcaseBusiness, Building2, ChartNoAxesCombined, CircleDollarSign, FileText, RefreshCw, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -37,19 +38,19 @@ function StatSkeleton() {
 
 function formatCount(value, language) {
   if (value == null || !Number.isFinite(Number(value))) return '—';
-  return new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en-US').format(Number(value));
+  return new Intl.NumberFormat(displayLocale(language)).format(Number(value));
 }
 
 function formatActivityDate(value, language) {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return new Intl.DateTimeFormat(displayLocale(language), { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
 function buildActivitySeries(days, language) {
   let cumulative = 0;
-  const formatter = new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en-US', { weekday: 'short' });
+  const formatter = new Intl.DateTimeFormat(displayLocale(language), { weekday: 'short' });
   return days.map((day) => {
     const date = new Date(`${day.date}T12:00:00`);
     const events = Number(day.events) || 0;
@@ -94,7 +95,7 @@ function PlatformDonut({ stats, t, number }) {
           {segments.map((segment) => (
             <div key={segment.key} className="min-w-0">
               <div className="flex items-center justify-between gap-3 text-xs leading-relaxed text-[#1C221E]"><span>{t(`admin.charts.${segment.key}`)}</span>
-              <span className="tabular-nums text-xs font-semibold text-[#2B362E]" dir="ltr">{number(segment.value)}</span>
+              <span className="tabular-nums text-xs font-semibold text-[#2B362E]"><bdi dir="ltr">{number(segment.value)}</bdi></span>
               </div>
               <div className="mt-2 h-3 overflow-hidden rounded-full bg-[#E5E2D9]"><div className="h-full rounded-full" style={{ width: `${Math.max(0, segment.value) / maximum * 100}%`, backgroundColor: segment.color, opacity: segment.opacity ?? 1 }} /></div>
             </div>
@@ -117,7 +118,7 @@ function ActivityTrajectory({ series, t, number, language, reducedMotion }) {
   const line = splinePath(points);
   const area = `${line} L ${chart.right} ${chart.bottom} L ${chart.left} ${chart.bottom} Z`;
   const active = points[selectedIndex ?? points.length - 1];
-  const dateText = active ? new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en-US', { dateStyle: 'medium' }).format(active.date) : '';
+  const dateText = active ? new Intl.DateTimeFormat(displayLocale(language), { dateStyle: 'medium' }).format(active.date) : '';
 
   return (
     <article className="min-w-0 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm lg:col-span-7">
@@ -131,7 +132,7 @@ function ActivityTrajectory({ series, t, number, language, reducedMotion }) {
 
       <div className="mt-6" onMouseLeave={() => setSelectedIndex(null)}>
         {active && <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] px-4 py-2 text-xs" role="status" aria-live="polite">
-          <p className="font-semibold text-[#2B362E]" dir="ltr">{dateText}</p>
+          <p className="font-semibold text-[#2B362E]"><bdi dir="auto">{dateText}</bdi></p>
           <p className="tabular-nums text-[#1C221E]/75">{t('admin.charts.dailyActivity', { count: number(active.events) })}</p>
           <p className="tabular-nums text-[#1C221E]/75">{t('admin.charts.cumulativeActivity', { count: number(active.cumulative) })}</p>
         </div>}
@@ -152,7 +153,7 @@ function ActivityTrajectory({ series, t, number, language, reducedMotion }) {
           {points.map((point, index) => (
             <g key={point.date.toISOString()} onMouseEnter={() => setSelectedIndex(index)} onFocus={() => setSelectedIndex(index)}>
               <circle cx={point.x} cy={point.y} r="12" fill="transparent" />
-              <motion.circle className="cursor-crosshair focus-visible:outline-none focus-visible:stroke-[#A37E5E] focus-visible:stroke-[4]" cx={point.x} cy={point.y} r={selectedIndex === index ? 5 : 3.5} fill="#FAF9F5" stroke="#2B362E" strokeWidth="2.5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 0.25, delay: reducedMotion ? 0 : index * 0.04 }} tabIndex={0} role="button" aria-label={t('admin.charts.pointAria', { date: new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en-US', { dateStyle: 'medium' }).format(point.date), count: number(point.events) })} />
+              <motion.circle className="cursor-crosshair focus-visible:outline-none focus-visible:stroke-[#A37E5E] focus-visible:stroke-[4]" cx={point.x} cy={point.y} r={selectedIndex === index ? 5 : 3.5} fill="#FAF9F5" stroke="#2B362E" strokeWidth="2.5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 0.25, delay: reducedMotion ? 0 : index * 0.04 }} tabIndex={0} role="button" aria-label={t('admin.charts.pointAria', { date: new Intl.DateTimeFormat(displayLocale(language), { dateStyle: 'medium' }).format(point.date), count: number(point.events) })} />
             </g>
           ))}
           {points.filter((_, index) => index % 2 === 0 || index === points.length - 1).map((point) => <text key={`label-${point.date.toISOString()}`} x={point.x} y="218" textAnchor="middle" fill="#1C221E" fillOpacity="0.65" className="text-[10px]">{point.label}</text>)}
@@ -188,7 +189,7 @@ function SpecializationBars({ specializations, t, number, reducedMotion }) {
               <div key={item.key} role="img" aria-label={t('admin.charts.specializationAria', { specialization: item.label, count: number(item.count) })}>
                 <div className="mb-2 flex items-center justify-between gap-3 text-xs">
                   <span className="min-w-0 font-medium text-[#1C221E]">{item.label}</span>
-                  <span className="tabular-nums shrink-0 font-semibold text-[#2B362E]" dir="ltr">{number(item.count)}</span>
+                  <span className="tabular-nums shrink-0 font-semibold text-[#2B362E]"><bdi dir="ltr">{number(item.count)}</bdi></span>
                 </div>
                 <div className="h-2.5 overflow-hidden rounded-full bg-[#FAF9F5]">
                   <motion.div className="h-full rounded-full bg-[#2B362E]" initial={{ width: 0 }} animate={{ width: `${percentage}%` }} transition={{ duration: reducedMotion ? 0 : 0.55, delay: reducedMotion ? 0 : index * 0.04, ease: 'easeOut' }} />
@@ -233,7 +234,7 @@ function OperationalInsights({ stats, t, number, language }) {
             <Link key={key} to={to} className="flex min-h-14 items-center gap-3 rounded-lg border border-[#E5E2D9] p-3 text-start text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">
               <IconBadge icon={Icon} tone={tone} />
               <span className="min-w-0 flex-1 text-sm font-medium">{t(`admin.insights.${key}`)}</span>
-              <strong className="tabular-nums" dir="ltr">{number(count)}</strong>
+              <strong className="tabular-nums"><bdi dir="ltr">{number(count)}</bdi></strong>
               <ArrowUpRight className="h-4 w-4 shrink-0 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
             </Link>
           ))}
@@ -242,16 +243,16 @@ function OperationalInsights({ stats, t, number, language }) {
       <article className={`${insightCard} lg:col-start-2 lg:row-span-2 lg:row-start-1`}>
         <h2 className="text-base font-semibold text-[#2B362E] sm:text-lg">{t('admin.insights.revenueByCurrency')}</h2>
         <div className="mt-6 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4">
-          <p className="text-xs text-[#1C221E]/70">{t('admin.insights.coursePlatformRevenue')} <bdi dir="ltr">20%</bdi></p>
-          <p className="mt-1 text-lg font-semibold tabular-nums text-[#2B362E]" dir="ltr">{Number(courseRevenue?.platform_share || 0).toFixed(3)} JOD</p>
-          <p className="mt-1 text-xs text-[#1C221E]/70">{t('admin.insights.courseGrossRevenue')}: <bdi dir="ltr">{Number(courseRevenue?.gross_amount || 0).toFixed(3)} JOD</bdi></p>
+          <p className="text-xs text-[#1C221E]/70">{t('admin.insights.coursePlatformRevenue')} <bdi dir="ltr">{displayNumber(20, language)}%</bdi></p>
+          <p className="mt-1 text-lg font-semibold tabular-nums text-[#2B362E]"><bdi dir="ltr">{displayNumber(courseRevenue?.platform_share || 0, language, 3)} JOD</bdi></p>
+          <p className="mt-1 text-xs text-[#1C221E]/70">{t('admin.insights.courseGrossRevenue')}: <bdi dir="ltr">{displayNumber(courseRevenue?.gross_amount || 0, language, 3)} JOD</bdi></p>
         </div>
         {revenueByCurrency.length ? (
           <dl className="mt-4 divide-y divide-[#E5E2D9]">
             {revenueByCurrency.map(({ currency, amount, transactions }) => (
               <div key={currency} className="flex min-w-0 flex-wrap items-baseline justify-between gap-2 py-2">
                 <dt className="text-sm font-medium text-[#1C221E]">{currency}<span className="ms-2 tabular-nums text-xs font-normal text-[#1C221E]/70">{number(transactions)} {t('admin.insights.transactions')}</span></dt>
-                <dd className="min-w-0 break-words tabular-nums font-semibold text-[#2B362E]" dir="ltr">{new Intl.NumberFormat(language, { style: 'currency', currency, currencyDisplay: 'code' }).format(Number(amount))}</dd>
+                <dd className="min-w-0 break-words tabular-nums font-semibold text-[#2B362E]"><bdi dir="ltr">{new Intl.NumberFormat(displayLocale(language), { style: 'currency', currency, currencyDisplay: 'code' }).format(Number(amount))}</bdi></dd>
               </div>
             ))}
           </dl>
@@ -261,8 +262,8 @@ function OperationalInsights({ stats, t, number, language }) {
           <p className="mt-1 text-xs text-[#1C221E]/70">{t('admin.insights.revenueSourcesHint')}</p>
           <div className="mt-4 space-y-4">
             {revenueSources.map((source) => <div key={source.source} className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>{t(`admin.insights.sources.${source.source}`)}</span><bdi dir="ltr" className="tabular-nums font-semibold text-[#2B362E]">{Number(source.amount).toFixed(3)} JOD</bdi></div>
-              <div className="h-3 overflow-hidden rounded-full bg-[#E5E2D9]" role="img" aria-label={t('admin.insights.sourceBarLabel', { source: t(`admin.insights.sources.${source.source}`), amount: Number(source.amount).toFixed(3) })}><div className={`h-full rounded-full ${source.source === 'featured_promotions' ? 'bg-[#A37E5E]' : 'bg-[#2B362E]'}`} style={{ width: `${Number(source.amount) / largestSource * 100}%` }} /></div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>{t(`admin.insights.sources.${source.source}`)}</span><bdi dir="ltr" className="tabular-nums font-semibold text-[#2B362E]">{displayNumber(source.amount, language, 3)} JOD</bdi></div>
+              <div className="h-3 overflow-hidden rounded-full bg-[#E5E2D9]" role="img" aria-label={t('admin.insights.sourceBarLabel', { source: t(`admin.insights.sources.${source.source}`), amount: displayNumber(source.amount, language, 3) })}><div className={`h-full rounded-full ${source.source === 'featured_promotions' ? 'bg-[#A37E5E]' : 'bg-[#2B362E]'}`} style={{ width: `${Number(source.amount) / largestSource * 100}%` }} /></div>
             </div>)}
           </div>
         </div>
@@ -345,14 +346,14 @@ export default function AdminOverviewPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.24, delay: index * 0.04 }}
             >
-              <div className="min-w-0">
-                <h2 className="text-sm font-medium leading-relaxed text-[#1C221E]/75">{t(`admin.metrics.${key}`)}</h2>
-                <p className="mt-2 tabular-nums text-2xl font-semibold tracking-tight text-[#2B362E]" dir="ltr">{number(value)}</p>
-                <p className="mt-2 text-xs leading-relaxed text-[#1C221E]/60">{t(`admin.metrics.captions.${key}`)}</p>
-              </div>
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2B362E]/10 text-[#2B362E]">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2B362E]/10 text-[#2B362E]">
                 <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
               </span>
+              <div className="min-w-0">
+                <h2 className="metric-label text-sm font-medium leading-relaxed text-[#1C221E]/75">{t(`admin.metrics.${key}`)}</h2>
+                <p className="mt-2 [overflow-wrap:anywhere] tabular-nums text-2xl font-semibold tracking-tight text-[#2B362E]"><bdi dir="ltr">{number(value)}</bdi></p>
+                <p className="mt-2 text-xs leading-relaxed text-[#1C221E]/60">{t(`admin.metrics.captions.${key}`)}</p>
+              </div>
             </motion.article>
           ))}
         </div>
@@ -416,9 +417,9 @@ export default function AdminOverviewPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <p className="text-sm font-semibold text-[#2B362E]">{title}</p>
-                          <time className="text-[10px] text-[#1C221E]/60" dir="ltr" dateTime={activity.occurred_at}>{formatActivityDate(activity.occurred_at, i18n.language)}</time>
+                          <time className="text-[10px] text-[#1C221E]/60" dateTime={activity.occurred_at}><bdi dir="auto">{formatActivityDate(activity.occurred_at, i18n.language)}</bdi></time>
                         </div>
-                        <p className="mt-1 text-sm leading-relaxed text-[#1C221E]/80" dir="auto">{description}</p>
+                        <p className="mt-1 text-sm leading-relaxed text-[#1C221E]/80"><bdi dir="auto">{description}</bdi></p>
                       </div>
                       <Link className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-medium text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to={link}>
                         {t('admin.activities.open')}<ArrowUpRight className="h-3 w-3 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />

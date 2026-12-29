@@ -199,6 +199,75 @@ class CourseReviewTest extends TestCase
         $this->getJson($this->listing)->assertJsonPath('data.reviews_count', 0)->assertJsonPath('data.average_rating', null);
     }
 
+    public function test_free_enrollment_survives_closure_and_prevents_conversion_even_while_closed(): void
+    {
+        $this->provider->update(['courses_commission_agreed_at' => now()]);
+        $this->post->update(['target_major_codes' => ['CS'], 'target_career_path_slugs' => ['fullstack']]);
+        $this->enroll();
+        $this->postJson($this->url, ['rating' => 5])->assertCreated();
+        $id = $this->post->getKey();
+        $url = '/api/company/jobs/'.$id;
+        Sanctum::actingAs($this->provider, ['role:company']);
+        $this->withHeader('Accept-Language', 'ar')->patchJson($url, ['course_fee_amount' => 10])
+            ->assertUnprocessable()->assertJsonValidationErrors('course_fee_amount')
+            ->assertJsonPath('errors.course_fee_amount.0', 'توجد تسجيلات أو دفعات لهذه الدورة. لا يمكن تحويلها بين مجانية ومدفوعة.');
+        $this->patchJson($url, ['status' => 'closed'])->assertOk();
+        $this->patchJson($url, ['course_fee_amount' => 10])->assertUnprocessable();
+        $this->getJson($url.'/reviews')->assertOk()->assertJsonPath('data.average_rating', 5);
+        $this->getJson('/api/company/analytics?period=all')->assertOk()
+            ->assertJsonPath('data.total', 1)->assertJsonPath('data.reviews_count', 1);
+
+        Sanctum::actingAs($this->student, ['role:seeker']);
+        $this->getJson($this->url)->assertOk()->assertJsonPath('data.eligible', true)->assertJsonPath('data.review.rating', 5);
+        Sanctum::actingAs($this->student(), ['role:seeker']);
+        $this->getJson($this->url)->assertNotFound();
+        $this->postJson('/api/jobs/'.$id.'/apply')->assertNotFound();
+        $this->getJson($this->listing)->assertNotFound();
+        $this->assertDatabaseCount('applications', 1);
+        Sanctum::actingAs($this->provider, ['role:company']);
+        $this->patchJson($url, ['status' => 'active'])->assertOk();
+        Sanctum::actingAs($this->student, ['role:seeker']);
+        $this->getJson($this->url)->assertOk()->assertJsonPath('data.eligible', true);
+        $this->getJson($this->listing)->assertJsonPath('data.reviews_count', 1);
+    }
+
+    public function test_free_and_paid_switches_are_allowed_before_anyone_enrolls(): void
+    {
+        $this->post->update(['target_major_codes' => ['CS'], 'target_career_path_slugs' => ['fullstack']]);
+        Sanctum::actingAs($this->provider, ['role:company']);
+        $url = '/api/company/jobs/'.$this->post->getKey();
+        $this->patchJson($url, ['course_fee_amount' => 9])->assertOk();
+        $this->patchJson($url, ['course_fee_amount' => 0])->assertOk();
+        $this->assertDatabaseCount('applications', 0);
+        $this->assertDatabaseCount('course_payments', 0);
+    }
+
+    public function test_course_enrollment_cannot_be_managed_as_a_training_application(): void
+    {
+        $this->enroll();
+        $application = Application::firstOrFail();
+        $url = '/api/company/applications/'.$application->getKey().'/status';
+        $this->getJson('/api/seeker/applications')->assertOk()
+            ->assertJsonPath('data.summary.total', 1)->assertJsonPath('data.summary.review', 0);
+        $companyUrl = '/api/company/applications/'.$application->getKey();
+        Sanctum::actingAs($this->provider, ['role:company']);
+        $this->getJson($companyUrl)->assertOk()->assertJsonPath('data.job.provider_type', 'course_provider');
+        foreach (['Shortlisted', 'Interview Scheduled', 'Offered', 'Rejected', 'Applied'] as $status) {
+            $this->patchJson($url, [
+                'status' => $status,
+                'interview_date' => now()->addDay()->toDateTimeString(),
+                'interview_link' => 'https://example.test/meeting',
+                'company_notes' => 'Training decision',
+            ])->assertUnprocessable()->assertJsonValidationErrors('status');
+        }
+        $this->assertSame('Applied', $application->fresh()->status);
+        $this->assertNull($application->fresh()->interview_date);
+        $this->assertNull($application->fresh()->company_notes);
+        $this->assertSame(1, $this->student->notifications()->count());
+        Sanctum::actingAs($this->student, ['role:seeker']);
+        $this->postJson($this->url, ['rating' => 4])->assertCreated();
+    }
+
     public function test_paid_enrollment_requires_a_matching_confirmed_payment(): void
     {
         $this->enroll();

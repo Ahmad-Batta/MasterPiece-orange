@@ -6,8 +6,11 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/Button';
 
-export default function OpportunityApplyButton({ opportunityId, onApplied, isUniversityRequirement = false, completedCredits = null, fullWidth = false }) {
+export default function OpportunityApplyButton({
+  opportunityId, onApplied, isCourse = false, isUniversityRequirement = false, completedCredits = null, fullWidth = false,
+}) {
   const { t } = useTranslation();
+  const action = isCourse ? 'opportunities.enrollment' : 'opportunities';
   const { role } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
@@ -31,14 +34,14 @@ export default function OpportunityApplyButton({ opportunityId, onApplied, isUni
       await api.post(`/jobs/${opportunityId}/apply`);
       setApplied(true);
       onApplied?.();
-      notify(t('opportunities.applied'));
+      notify(t(action + '.applied'));
     } catch (error) {
       if (error.response?.status === 409) {
-        notify(t('opportunities.alreadyApplied'));
+        notify(t(action + '.alreadyApplied'));
       } else if (error.response?.data?.errors?.completed_credit_hours) {
         notify(t('opportunities.creditRequirement'), 'error');
       } else {
-        notify(t('opportunities.applyError'), 'error');
+        notify(t(action + '.applyError'), 'error');
       }
     } finally {
       setLoading(false);
@@ -46,6 +49,6 @@ export default function OpportunityApplyButton({ opportunityId, onApplied, isUni
   }
 
   return <div className={`${fullWidth ? 'w-full' : ''} space-y-2`}><Button className={fullWidth ? 'w-full' : ''} onClick={apply} loading={loading} disabled={applied || creditsLocked}>
-    {loading ? t('opportunities.applying') : applied ? t('opportunities.appliedButton') : t('opportunities.apply')}
+    {loading ? t(action + '.applying') : applied ? t(action + '.appliedButton') : t(action + '.apply')}
   </Button>{creditsLocked && <p className="text-sm text-[#8E6B4D]">{t('opportunities.creditRequirement')}</p>}</div>;
 }

@@ -130,12 +130,14 @@ class CandidateService
 
     public function applicationSummary(Seeker $seeker): array
     {
-        $counts = Application::query()->where('seeker_id', $seeker->seeker_id)
+        $applications = Application::where('seeker_id', $seeker->seeker_id);
+        $total = (clone $applications)->countable()->count();
+        $counts = $applications->whereDoesntHave('jobPost', fn ($post) => $post->where('post_type', 'course'))
             ->selectRaw('LOWER(status) AS status_key, COUNT(*) AS aggregate')
             ->groupByRaw('LOWER(status)')->pluck('aggregate', 'status_key');
 
         return [
-            'total' => (int) $counts->sum(),
+            'total' => $total,
             'review' => (int) $counts->only(['applied', 'pending', 'interview scheduled', 'interview'])->sum(),
             'shortlisted' => (int) $counts->only(['shortlisted', 'offered'])->sum(),
         ];

@@ -1,3 +1,4 @@
+import { displayLocale } from '../utils/displayFormat';
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChartNoAxesCombined, Inbox, Star, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -13,9 +14,9 @@ function Metric({ title, value, icon, hint }) {
   return (
     <article className="surface-card flex min-w-0 items-start gap-4">
       <IconBadge icon={icon} />
-      <div>
-        <h3 className="text-sm text-[#1C221E]/75">{title}</h3>
-        <strong className="text-2xl tabular-nums text-[#2B362E]" dir="ltr">{value}</strong>
+      <div className="min-w-0">
+        <h3 className="metric-label text-sm text-[#1C221E]/75">{title}</h3>
+        <strong className="block [overflow-wrap:anywhere] text-2xl tabular-nums text-[#2B362E]"><bdi dir="ltr">{value}</bdi></strong>
         {hint && <p className="mt-1 text-xs leading-6 text-[#1C221E]/70">{hint}</p>}
       </div>
     </article>
@@ -26,7 +27,7 @@ function Trend({ title, points, monthly, number }) {
   const { t, i18n } = useTranslation();
   const maximum = Math.max(1, ...points.map((point) => point.count));
   const options = monthly ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' };
-  const dates = new Intl.DateTimeFormat(i18n.language, { ...options, timeZone: 'UTC' });
+  const dates = new Intl.DateTimeFormat(displayLocale(i18n.language), { ...options, timeZone: 'UTC' });
 
   return (
     <article className="surface-card min-w-0">
@@ -36,11 +37,11 @@ function Trend({ title, points, monthly, number }) {
         <ol className="flex gap-2">
           {points.map(({ date, count }) => (
             <li key={date} className="flex min-w-20 flex-1 flex-col items-center gap-2">
-              <strong className="text-sm tabular-nums" dir="ltr">{number(count)}</strong>
+              <strong className="text-sm tabular-nums"><bdi dir="ltr">{number(count)}</bdi></strong>
               <div className="flex h-32 w-full max-w-12 items-end rounded-lg bg-[#FAF9F5]" aria-hidden="true">
                 <div className="w-full rounded-lg bg-[#2B362E]" style={{ height: `${100 * count / maximum}%` }} />
               </div>
-              <time dateTime={date} className="whitespace-nowrap text-xs tabular-nums" dir="ltr">{dates.format(new Date(date))}</time>
+              <time dateTime={date} className="whitespace-nowrap text-xs tabular-nums">{dates.format(new Date(date))}</time>
             </li>
           ))}
         </ol>
@@ -78,7 +79,7 @@ function CourseRatings({ courses }) {
 
 export function AnalyticsResults({ data, period }) {
   const { t, i18n } = useTranslation();
-  const numbers = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 });
+  const numbers = new Intl.NumberFormat(displayLocale(i18n.language), { maximumFractionDigits: 2 });
   const number = (value) => numbers.format(value);
   const courses = data.provider_type === 'course_provider';
   const label = (key) => t(`companyAnalytics.${key}`);
@@ -112,15 +113,15 @@ export function AnalyticsResults({ data, period }) {
 
   let rate = label('noValue');
   if (!courses && data.offer_rate !== null) {
-    rate = new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 2 }).format(data.offer_rate / 100);
+    rate = new Intl.NumberFormat(displayLocale(i18n.language), { style: 'percent', maximumFractionDigits: 2 }).format(data.offer_rate / 100);
   }
 
   return (
     <div className="min-w-0 space-y-8">
       <section className="surface-card flex flex-wrap items-center gap-6">
         <h2 className="me-auto text-lg font-semibold">{label('current')}</h2>
-        <p>{label(courses ? 'activeCourses' : 'activeTraining')} <strong className="ms-2 tabular-nums" dir="ltr">{number(data.active)}</strong></p>
-        <p>{label(courses ? 'closedCourses' : 'closedTraining')} <strong className="ms-2 tabular-nums" dir="ltr">{number(data.closed)}</strong></p>
+        <p>{label(courses ? 'activeCourses' : 'activeTraining')} <strong className="ms-2 tabular-nums"><bdi dir="ltr">{number(data.active)}</bdi></strong></p>
+        <p>{label(courses ? 'closedCourses' : 'closedTraining')} <strong className="ms-2 tabular-nums"><bdi dir="ltr">{number(data.closed)}</bdi></strong></p>
       </section>
 
       <section>

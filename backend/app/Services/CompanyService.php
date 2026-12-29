@@ -86,13 +86,13 @@ class CompanyService
 
     public function stats(Company $company): array
     {
-        $applications = Application::query()->whereHas('jobPost', fn ($query) => $query->where('company_id', $company->company_id));
+        $applications = Application::countable()->whereHas('jobPost', fn ($query) => $query->where('company_id', $company->company_id));
         $applicationTotals = $applications->selectRaw(
             'COUNT(*) AS total_applicants, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS shortlisted_count, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS interview_count, AVG(match_percentage) AS average_match_percentage',
             ['Shortlisted', 'Interview Scheduled']
         )->first();
         $perJob = JobPost::query()->where('company_id', $company->company_id)
-            ->withCount('applications')->withAvg('applications', 'match_percentage')
+            ->withCount(['applications' => fn ($items) => $items->countable()])->withAvg('applications', 'match_percentage')
             ->orderByDesc('applications_count')->orderBy('title')->get(['post_id', 'title']);
         $applicantsPerJob = [];
         foreach ($perJob as $post) {

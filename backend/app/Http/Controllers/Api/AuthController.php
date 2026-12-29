@@ -9,6 +9,7 @@ use App\Models\Admin;
 use App\Models\Company;
 use App\Models\Seeker;
 use App\Http\Resources\SeekerResource;
+use App\Services\GoogleOAuthExchange;
 use App\Services\GoogleOAuthState;
 use App\Services\EmailOtpService;
 use App\Services\PlatformSettingsService;
@@ -18,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -143,7 +145,7 @@ class AuthController extends Controller
         return Socialite::driver('google')->stateless()->with(['state' => $state])->redirect();
     }
 
-    public function googleCallback(Request $request): JsonResponse|RedirectResponse
+    public function googleCallback(Request $request, GoogleOAuthExchange $exchange): JsonResponse|RedirectResponse
     {
         $frontendUrl = rtrim((string) config('services.frontend_url', 'http://localhost:5173'), '/');
 
@@ -202,27 +204,18 @@ class AuthController extends Controller
                 $this->emailOtp->markVerified($account);
             }
 
-            $token = $account->createToken('careerhub-google', ['role:'.$role])->plainTextToken;
-            $payload = [
-                'token' => $token,
-                'role' => $role,
-                'user' => $this->presentUser($account, $role),
-            ];
-
             if ($request->wantsJson()) {
-                return response()->json([
-                    'status' => 'success',
-                    'message' => 'Google login successful.',
-                    'data' => $payload,
-                ]);
+                return $this->googleSession($account, $role);
             }
 
-            return redirect()->away($frontendUrl.'/auth/callback?'.http_build_query([
-                'token' => $token,
-                'role' => $role,
-            ]));
+            $code = $exchange->issue($role, $account->getKey());
+
+            return redirect()->away($frontendUrl.'/auth/callback#code='.$code, 302, [
+                'Cache-Control' => 'no-store, private',
+                'Referrer-Policy' => 'no-referrer',
+            ]);
         } catch (Throwable $exception) {
-            report($exception);
+            Log::warning('Google login failed.', ['type' => $exception::class]);
 
             if ($request->wantsJson()) {
                 return response()->json([
@@ -234,6 +227,45 @@ class AuthController extends Controller
 
             return redirect()->away($frontendUrl.'/auth/callback?error=google_auth_failed');
         }
+    }
+
+    public function googleExchange(Request $request, GoogleOAuthExchange $exchange): JsonResponse
+    {
+        $code = $request->json('code');
+        if (! is_string($code) || ! preg_match('/\A[A-Za-z0-9]{64}\z/', $code)) {
+            return ApiResponse::error('Invalid Google sign-in code.', [], 422);
+        }
+
+        $login = $exchange->consume($code);
+        if (! $login) {
+            return ApiResponse::error('Google sign-in expired. Please sign in again.', [], 401);
+        }
+
+        $account = match ($login['role']) {
+            'admin' => Admin::find($login['id']),
+            'company' => Company::find($login['id']),
+            'seeker' => Seeker::find($login['id']),
+            default => null,
+        };
+
+        if (! $account || ! $account->is_active) {
+            return ApiResponse::error(self::ACCOUNT_SUSPENDED_MESSAGE, [], 403);
+        }
+
+        if (! $account instanceof Admin && app(PlatformSettingsService::class)->current()->maintenance_enabled) {
+            return response()->json(['status' => 'error', 'code' => 'MAINTENANCE_MODE', 'message' => 'The platform is under maintenance.', 'errors' => []], 503);
+        }
+
+        return $this->googleSession($account, $login['role']);
+    }
+
+    private function googleSession(Model $account, string $role): JsonResponse
+    {
+        return ApiResponse::success([
+            'token' => $account->createToken('careerhub-google', ['role:'.$role])->plainTextToken,
+            'role' => $role,
+            'user' => $this->presentUser($account, $role),
+        ], 'Google login successful.')->header('Cache-Control', 'no-store, private');
     }
 
     public function logout(Request $request): JsonResponse

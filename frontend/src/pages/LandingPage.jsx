@@ -80,14 +80,7 @@ function LandingOpportunities({ providerType }) {
     </div>;
   } else {
     content = <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-      {items.map((item) => <article key={item.id} className="surface-card flex min-w-0 flex-col gap-4">
-        <OpportunityCardInfo item={item} compact showAction={false} />
-        {item.description && <p className="line-clamp-3 text-sm leading-[1.75] text-[#1C221E]/75" dir="auto">{item.description}</p>}
-        <Link className="button-secondary mt-auto self-start" to={`/opportunities/${item.id}`} state={{ opportunity: item }}>
-          {t('opportunities.viewDetails')}
-          <ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />
-        </Link>
-      </article>)}
+      {items.map((item) => <OpportunityCardInfo key={item.id} item={item} to={`/opportunities/${item.id}`} state={{ opportunity: item }} />)}
     </div>;
   }
 

@@ -73,7 +73,7 @@ export function AuthProvider({ children }) {
     window.addEventListener('careerhub:email-unverified', handleUnverified);
 
     const token = window.localStorage.getItem(TOKEN_KEY);
-    if (!token) {
+    if (!token || window.location.pathname === '/auth/callback') {
       setIsLoading(false);
       return () => {
         window.removeEventListener('careerhub:auth-expired', handleExpired);
@@ -102,10 +102,9 @@ export function AuthProvider({ children }) {
     return acceptSession(data.data);
   }, [acceptSession]);
 
-  const completeOAuth = useCallback(async (token) => {
-    window.localStorage.setItem(TOKEN_KEY, token);
-    const { data } = await api.get('/me');
-    return acceptSession(data.data, token);
+  const completeOAuth = useCallback(async (code) => {
+    const { data } = await api.post('/auth/google/exchange', { code });
+    return acceptSession(data.data);
   }, [acceptSession]);
 
   const logout = useCallback(async () => {

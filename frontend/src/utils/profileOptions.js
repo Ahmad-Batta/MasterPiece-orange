@@ -43,12 +43,26 @@ export function isTenDigitPhone(value) {
   return /^\d{10}$/.test(value);
 }
 
+export function displayIndustry(value, t) {
+  if (value === 'Technology') return t('companyWorkspace.technology');
+  return displayCourseValue(value, 'domains', t);
+}
+
 export function displayCompanyLocation(value, t) {
   if (!value) return '';
-  const [governorate, ...area] = String(value).split(',');
-  const known = ['Amman', 'Irbid', 'Zarqa', 'Balqa', 'Madaba', 'Karak', 'Tafilah', 'Maan', 'Aqaba', 'Mafraq', 'Jerash', 'Ajloun'];
-  if (!known.includes(governorate.trim())) return value;
-  const name = t(`companyOnboarding.governorates.${governorate.trim()}`);
-  const separator = name === governorate.trim() ? ', ' : '، ';
-  return [name, area.join(',').trim()].filter(Boolean).join(separator);
+  const match = String(value).match(/^([^,،]+)(?:[,،]\s*(.*))?$/);
+  if (!match) return value;
+  const city = match[1].trim();
+  const area = match[2];
+  const key = 'companyOnboarding.governorates';
+  const arabic = t(key, { lng: 'ar', returnObjects: true });
+  const english = t(key, { lng: 'en', returnObjects: true });
+  const code = Object.keys(arabic).find((name) => {
+    return city === name || city === english[name] || city === arabic[name] || city === arabic[name].replace(/ّ/g, '');
+  });
+  if (!code) return value;
+  const name = t(`${key}.${code}`);
+  if (!area) return name;
+  const separator = name === english[code] ? ', ' : '، ';
+  return name + separator + area;
 }

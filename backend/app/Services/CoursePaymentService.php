@@ -20,64 +20,26 @@ class CoursePaymentService
 
     public function checkout(Seeker $student, int $postId): array
     {
-        $post = JobPost::query()->with('company')->findOrFail($postId);
-        if ($post->post_type !== 'course' || $post->status !== 'active'
-            || $post->company?->provider_type !== 'course_provider'
-            || $post->company?->verification_status !== 'verified'
-            || ! $post->company?->is_active) {
-            throw ValidationException::withMessages(['course' => 'This course is not available for enrollment.']);
-        }
-        if ((float) $post->course_fee_amount <= 0 || $post->course_fee_currency !== 'JOD') {
-            throw ValidationException::withMessages(['course' => 'Paid course checkout requires a JOD course fee.']);
-        }
-        if (Application::query()->where('seeker_id', $student->seeker_id)->where('job_post_id', $postId)->exists()) {
-            throw ValidationException::withMessages(['course' => 'You are already enrolled in this course.']);
+        // Reserve the price under the same lock as an edit. Contact Stripe after releasing it.
+        [$post, $payment] = DB::transaction(function () use ($student, $postId): array {
+            $post = JobPost::query()->with('company')->lockForUpdate()->findOrFail($postId);
+
+            return [$post, $this->reservePayment($student, $post)];
+        });
+        if ($payment->checkout_url) {
+            return $this->checkoutResponse($payment);
         }
 
         $secret = trim((string) config('services.stripe.secret'));
-        if (! str_starts_with($secret, 'sk_test_') || blank(config('services.stripe.key'))
-            || blank(config('services.stripe.webhook_secret'))) {
-            throw new PaymentGatewayException('Course card payment is not configured.');
-        }
-
-        $grossMinor = (int) round(((float) $post->course_fee_amount) * 1000);
-        $platformMinor = (int) round($grossMinor * 0.20);
-        $companyMinor = $grossMinor - $platformMinor;
+        $grossMinor = (int) round(((float) $payment->gross_amount) * 1000);
         $usdCents = $this->usdCents($grossMinor);
-        $amounts = [
-            'company_id' => $post->company_id,
-            'gross_amount' => number_format($grossMinor / 1000, 3, '.', ''),
-            'platform_share' => number_format($platformMinor / 1000, 3, '.', ''),
-            'company_share' => number_format($companyMinor / 1000, 3, '.', ''),
-            'currency' => 'JOD',
-        ];
-
-        $payment = CoursePayment::query()->firstOrCreate(
-            ['seeker_id' => $student->seeker_id, 'job_post_id' => $postId],
-            $amounts + ['status' => 'pending'],
-        );
-        if ($payment->status === 'paid') {
-            throw ValidationException::withMessages(['course' => 'You have already paid for this course.']);
-        }
-        if ($payment->status === 'pending' && $payment->checkout_url) {
-            return $this->checkoutResponse($payment);
-        }
-        if ($payment->status === 'pending' && $payment->stripe_session_id) {
-            throw new PaymentGatewayException('A course checkout is already in progress.');
-        }
-
-        $payment->update($amounts + [
-            'status' => 'pending',
-            'stripe_session_id' => null,
-            'checkout_url' => null,
-        ]);
 
         try {
             $frontend = rtrim((string) config('services.frontend_url'), '/');
             $metadata = [
                 'purpose' => 'course_payment',
                 'course_payment_id' => (string) $payment->id,
-                'display_amount' => $amounts['gross_amount'],
+                'display_amount' => $payment->gross_amount,
                 'display_currency' => 'JOD',
                 'charged_amount_cents' => (string) $usdCents,
                 'charged_currency' => 'USD',
@@ -112,6 +74,61 @@ class CoursePaymentService
             report($exception);
             throw new PaymentGatewayException('Stripe course checkout could not be started.');
         }
+    }
+
+    private function reservePayment(Seeker $student, JobPost $post): CoursePayment
+    {
+        $postId = $post->post_id;
+        if ($post->post_type !== 'course' || $post->status !== 'active'
+            || $post->company?->provider_type !== 'course_provider'
+            || $post->company?->verification_status !== 'verified'
+            || ! $post->company?->is_active) {
+            throw ValidationException::withMessages(['course' => 'This course is not available for enrollment.']);
+        }
+        if ((float) $post->course_fee_amount <= 0 || $post->course_fee_currency !== 'JOD') {
+            throw ValidationException::withMessages(['course' => 'Paid course checkout requires a JOD course fee.']);
+        }
+        if (Application::query()->where('seeker_id', $student->seeker_id)->where('job_post_id', $postId)->exists()) {
+            throw ValidationException::withMessages(['course' => 'You are already enrolled in this course.']);
+        }
+
+        $secret = trim((string) config('services.stripe.secret'));
+        if (! str_starts_with($secret, 'sk_test_') || blank(config('services.stripe.key'))
+            || blank(config('services.stripe.webhook_secret'))) {
+            throw new PaymentGatewayException('Course card payment is not configured.');
+        }
+
+        $grossMinor = (int) round(((float) $post->course_fee_amount) * 1000);
+        $platformMinor = (int) round($grossMinor * 0.20);
+        $companyMinor = $grossMinor - $platformMinor;
+        $amounts = [
+            'company_id' => $post->company_id,
+            'gross_amount' => number_format($grossMinor / 1000, 3, '.', ''),
+            'platform_share' => number_format($platformMinor / 1000, 3, '.', ''),
+            'company_share' => number_format($companyMinor / 1000, 3, '.', ''),
+            'currency' => 'JOD',
+        ];
+
+        $payment = CoursePayment::query()->firstOrNew([
+            'seeker_id' => $student->seeker_id, 'job_post_id' => $postId,
+        ]);
+        if ($payment->status === 'paid') {
+            throw ValidationException::withMessages(['course' => 'You have already paid for this course.']);
+        }
+        if ($payment->status === 'pending') {
+            if ($payment->checkout_url) {
+                return $payment;
+            }
+            throw new PaymentGatewayException('A course checkout is already in progress.');
+        }
+
+        $payment->fill($amounts + [
+            'status' => 'pending',
+            'stripe_session_id' => null,
+            'checkout_url' => null,
+        ])->save();
+
+        return $payment;
     }
 
     public function status(Seeker $student, int $postId, ?string $sessionId): ?CoursePayment

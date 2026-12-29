@@ -91,22 +91,25 @@ export default function CompanyInfoPage() {
             <section className="space-y-6">
               <header className="surface-card flex items-center gap-4">
                 <ProfileAvatar src={imageUrl} name={company.name} className="h-14 w-14 rounded-xl border border-[#E5E2D9]" />
-                <div className="min-w-0"><h1 className="section-title" dir="auto">{company.name}</h1>{company.verification_status === 'verified' && <div className="mt-2"><StatusPill tone="success">{t('jobs.verified')}</StatusPill></div>}</div>
+                <div className="min-w-0"><h1 className="section-title"><bdi dir="auto">{company.name}</bdi></h1>{company.verification_status === 'verified' && <div className="mt-2"><StatusPill tone="success">{t('jobs.verified')}</StatusPill></div>}</div>
               </header>
-              <div className="surface-card"><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyInfo.overview')}</h2><p className="mt-2 max-w-prose whitespace-pre-line text-sm leading-relaxed text-[#1C221E]/75" dir="auto">{company.description || company.about || company.overview || t('companyInfo.noOverview')}</p></div>
-              <dl className="surface-card grid gap-6 text-sm sm:grid-cols-2">
-                {company.specialization && <div><dt className="font-semibold text-[#2B362E]">{t('companyInfo.specialization')}</dt><dd className="mt-1" dir="auto">{displayCourseValue(company.specialization, 'domains', t)}</dd></div>}
-                {company.domains?.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('companyInfo.domains')}</dt><dd className="mt-1" dir="auto">{company.domains.map((domain) => displayCourseValue(domain, 'domains', t)).join(' · ')}</dd></div>}
+              <div className="surface-card"><h2 className="text-lg font-semibold text-[#2B362E]">{t('companyInfo.overview')}</h2><p className="mt-2 max-w-prose whitespace-pre-line [overflow-wrap:anywhere] text-sm leading-relaxed text-[#1C221E]/75"><bdi dir="auto">{company.description || company.about || company.overview || t('companyInfo.noOverview')}</bdi></p></div>
+              <dl className="surface-card grid [overflow-wrap:anywhere] gap-6 text-sm sm:grid-cols-2">
+                {company.specialization && <div><dt className="font-semibold text-[#2B362E]">{t('companyInfo.specialization')}</dt><dd className="mt-1"><bdi dir="auto">{displayCourseValue(company.specialization, 'domains', t)}</bdi></dd></div>}
+                {company.domains?.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('companyInfo.domains')}</dt><dd className="mt-1"><bdi dir="auto">{company.domains.map((domain) => displayCourseValue(domain, 'domains', t)).join(' · ')}</bdi></dd></div>}
                 {mode && <div><dt className="font-semibold text-[#2B362E]">{t('companyInfo.mode')}</dt><dd className="mt-1">{mode}</dd></div>}
-                {highlights.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('companyInfo.highlights')}</dt><dd className="mt-1" dir="auto">{highlights.join(' · ')}</dd></div>}
+                {highlights.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('companyInfo.highlights')}</dt><dd className="mt-1"><bdi dir="auto">{highlights.join(' · ')}</bdi></dd></div>}
               </dl>
-              {(providerLocation || website) && <dl className="surface-card grid gap-4 text-sm sm:grid-cols-2">
-                {providerLocation && <div><dt className="font-semibold text-[#2B362E]">{t('companyInfo.location')}</dt><dd className="mt-1" dir="auto">{providerLocation}</dd></div>}
-                {website && <div><dt className="font-semibold text-[#2B362E]">{t('companyInfo.website')}</dt><dd className="mt-1 break-all" dir="ltr"><a className="underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" href={websiteUrl} target="_blank" rel="noopener noreferrer">{website}</a></dd></div>}
+              {(providerLocation || website) && <dl className="surface-card grid [overflow-wrap:anywhere] gap-4 text-sm sm:grid-cols-2">
+                {providerLocation && <div><dt className="font-semibold text-[#2B362E]">{t('companyInfo.location')}</dt><dd className="mt-1"><bdi dir="auto">{providerLocation}</bdi></dd></div>}
+                {website && <div><dt className="font-semibold text-[#2B362E]">{t('companyInfo.website')}</dt><dd className="mt-1 break-all"><bdi dir="ltr"><a className="underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" href={websiteUrl} target="_blank" rel="noopener noreferrer">{website}</a></bdi></dd></div>}
               </dl>}
             </section>
             <section className="space-y-4"><h2 className="section-title">{t('companyInfo.opportunities')}</h2>
-              {opportunities.length ? <div className="grid items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3">{opportunities.map((opportunity) => <article key={opportunity.id} className="surface-card flex h-full flex-col gap-4"><OpportunityCardInfo item={opportunity} compact showAction={false} />{opportunity.description && <p className="line-clamp-3 text-sm leading-relaxed text-[#1C221E]/75" dir="auto">{opportunity.description}</p>}<Link className="button-secondary mt-auto self-start" to={`${inDashboard ? '/seeker/opportunities' : '/opportunities'}/${opportunity.id}`} state={{ opportunity }}>{t('opportunities.viewDetails')}</Link></article>)}</div>
+              {opportunities.length ? <div className="grid items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3">{opportunities.map((opportunity) => (
+                <OpportunityCardInfo key={opportunity.id} item={opportunity}
+                  to={`${inDashboard ? '/seeker/opportunities' : '/opportunities'}/${opportunity.id}`} state={{ opportunity }} />
+              ))}</div>
                 : <div className="empty-state"><BriefcaseBusiness className="h-6 w-6 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" /><p>{t('opportunities.emptyTitle')}</p></div>}
             </section>
           </>}

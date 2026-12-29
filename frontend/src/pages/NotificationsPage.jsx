@@ -1,3 +1,4 @@
+import { displayLocale } from '../utils/displayFormat';
 import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
@@ -106,8 +107,8 @@ export default function NotificationsPage() {
             <Icon className="mt-1 h-5 w-5 shrink-0 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2"><h2 className="text-sm font-semibold text-[#2B362E]">{content.title}</h2>{!item.read_at && <span className="rounded-full bg-[#A37E5E] px-2 py-0.5 text-xs text-white">{t('notifications.unreadLabel')}</span>}</div>
-              <p className="break-words text-sm text-[#1C221E]/75" dir="auto">{content.message}</p>
-              <p className="text-xs text-[#1C221E]/60"><bdi dir="ltr">{new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar-JO' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.created_at))}</bdi></p>
+              <p className="break-words text-sm text-[#1C221E]/75"><bdi dir="auto">{content.message}</bdi></p>
+              <p className="text-xs text-[#1C221E]/60"><bdi dir="ltr">{new Intl.DateTimeFormat(displayLocale(i18n.language), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.created_at))}</bdi></p>
               <div className="flex flex-wrap gap-2 pt-2"><button type="button" disabled={busy} onClick={() => openItem(item)} className="h-10 rounded-lg border border-[#2B362E] bg-[#2B362E] px-4 text-sm font-medium text-white hover:bg-[#1F2822] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] disabled:opacity-50">{t('notifications.open')}</button>{!item.read_at && <button type="button" disabled={busy} onClick={() => markRead(item)} className="h-10 rounded-lg border border-[#E5E2D9] bg-white px-4 text-sm font-medium text-[#2B362E] hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] disabled:opacity-50">{t('notifications.markRead')}</button>}</div>
             </div>
           </article>;

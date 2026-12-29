@@ -1,6 +1,9 @@
+import { Link } from 'react-router-dom';
+import { OpportunityCover, TechnologyChips } from './OpportunityMedia';
 import CourseRating from './CourseRating';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, Clock3, Coins, MapPin, MonitorPlay } from 'lucide-react';
+import { ArrowUpRight, BriefcaseBusiness, Clock3, GraduationCap, MapPin, MonitorPlay, Star } from 'lucide-react';
+import { displayNumber } from '../utils/displayFormat';
 import ProfileAvatar from './ProfileAvatar';
 import StatusPill from './StatusPill';
 import { displayCompanyLocation } from '../utils/profileOptions';
@@ -13,9 +16,10 @@ function courseField(details, label) {
   return line ? line.slice(label.length + 2).split(' / ')[0].trim() : '';
 }
 
-export default function OpportunityCardInfo({ item, compact = false, showAction = true, academicMatch }) {
-  const { t } = useTranslation();
+export default function OpportunityCardInfo({ item, academicMatch, bookmark, to, state, children }) {
+  const { t, i18n } = useTranslation();
   const isCourse = item.provider_type === 'course_provider';
+  const isTraining = item.provider_type === 'internship_provider';
   const company = item.company;
   const location = displayCompanyLocation(item.location, t)?.trim();
   const specialization = opportunitySpecialization(item, t);
@@ -25,61 +29,81 @@ export default function OpportunityCardInfo({ item, compact = false, showAction 
   const rawFee = item.course_fee_amount;
   const fee = isCourse && rawFee != null && String(rawFee).trim() !== '' ? Number(rawFee) : null;
   const currency = item.course_fee_currency?.trim();
-  const showFee = fee != null && Number.isFinite(fee) && (fee === 0 || currency);
-  const number = duration !== '' && duration != null ? Number(duration) : null;
-  const showDuration = number != null && Number.isFinite(number) && number > 0;
+  const showFee = fee != null && Number.isFinite(fee) && (fee === 0 || (fee > 0 && currency));
+  const durationValue = duration !== '' && duration != null ? Number(duration) : null;
+  const showDuration = Number.isFinite(durationValue) && durationValue > 0;
   const modality = delivery ? t(`provider.deliveryModes.${delivery}`, { defaultValue: '' }) : '';
 
-  if (compact) return <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 text-sm">
-    <div className="flex min-w-0 items-start gap-3">
-      <ProfileAvatar src={company?.image_url} name={company?.name || item.title} className="h-10 w-10 rounded-lg text-xs" />
-      <div className="min-w-0 flex-1">
-        {company?.name && <p className="break-words text-xs font-medium text-[#1C221E]/70" dir="auto">{company.name}</p>}
-        <h3 className="mt-1 break-words text-base font-semibold leading-snug text-[#2B362E]" dir="auto">{item.title}</h3>
-      </div>
-      {company?.verification_status === 'verified' && <StatusPill tone="success">{t('jobs.verified')}</StatusPill>}
-    </div>
-    {(item.is_featured || item.provider_type || item.is_university_requirement) && <div className="flex flex-wrap gap-2">
-      {item.is_featured && <StatusPill tone="warning">{t('opportunities.featured')}</StatusPill>}
-      {item.provider_type && <StatusPill>{t(isCourse ? 'provider.course' : 'provider.internship')}</StatusPill>}
-      {item.is_university_requirement && <StatusPill tone="warning">{t('opportunities.universityBadge')}</StatusPill>}
-      <AcademicMatchBadge match={academicMatch} isCourse={isCourse} />
-    </div>}
-    {isCourse && <CourseRating course={item} />}
-    {specialization && <p className="min-w-0 break-words text-xs text-[#1C221E]/75">{t('companyInfo.specialization')}: <span dir="auto">{specialization}</span></p>}
-    {(location || modality || showDuration) && <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-[#1C221E]/75">
-      {location && <span className="inline-flex min-w-0 items-center gap-1.5"><MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span>{t('opportunities.location')}: <span dir="auto">{location}</span></span></span>}
-      {showDuration && <span className="inline-flex min-w-0 items-center gap-1.5"><Clock3 className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span>{t('opportunities.duration')}: <bdi dir="ltr">{new Intl.NumberFormat('en-US').format(number)}</bdi> {t(isCourse ? 'opportunities.hoursUnit' : 'provider.weeksUnit')}</span></span>}
-      {modality && <span className="inline-flex min-w-0 items-center gap-1.5"><MonitorPlay className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span>{t('opportunities.courseDelivery')}: {modality}</span></span>}
-    </div>}
-    {(showFee || showAction) && <div className="mt-auto space-y-3">
-      {showFee && <span className="inline-flex items-center gap-1.5 font-semibold text-[#2B362E]"><Coins className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{t('opportunities.price')}: {fee === 0 ? t('provider.free') : <bdi dir="ltr">{new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(fee)} {currency}</bdi>}</span>}
-      {showAction && <span className="inline-flex w-full items-center gap-1 border-t border-[#E5E2D9] pt-3 font-medium text-[#2B362E] group-hover:text-[#A37E5E]">{t('opportunities.viewDetails')}<ArrowUpRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /></span>}
-    </div>}
-  </div>;
+  const schedule = isTraining && item.job_type
+    ? t(`provider.workSchedules.${item.job_type}`, { defaultValue: '' }) : '';
+  const providerName = company?.name || item.company_name;
+  let price = t('opportunities.notSpecified');
+  if (showFee) {
+    price = fee === 0 ? t('provider.free') : <bdi dir="ltr">{displayNumber(fee, i18n.language, 2)} {currency}</bdi>;
+  }
 
-  return <div className="space-y-5 text-sm">
-    <header className="space-y-3">
-      <h3 className="text-base font-semibold leading-relaxed text-[#2B362E] sm:text-lg" dir={/[A-Za-z]/.test(item.title) ? 'ltr' : 'auto'}>{item.title}</h3>
-      {(item.is_featured || item.provider_type || item.is_university_requirement) && <div className="flex flex-wrap gap-2">
-        {item.is_featured && <span className="whitespace-nowrap rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs font-semibold text-[#8E6B4D]">{t('opportunities.featured')}</span>}
-        {item.provider_type && <span className="whitespace-nowrap rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-3 py-1 text-xs text-[#2B362E]">{t(isCourse ? 'provider.course' : 'provider.internship')}</span>}
-        {item.is_university_requirement && <span className="whitespace-nowrap rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-3 py-1 text-xs text-[#8E6B4D]">{t('opportunities.universityBadge')}</span>}
-        <AcademicMatchBadge match={academicMatch} isCourse={isCourse} />
-      </div>}
-      {isCourse && <CourseRating course={item} />}
-    </header>
-    {company?.name && <div className="flex min-w-0 flex-wrap items-center gap-3 border-t border-[#E5E2D9] pt-4 text-[#1C221E]/80">
-      <ProfileAvatar src={company.image_url} name={company.name} className="h-10 w-10 shrink-0 rounded-lg text-xs" />
-      <span className="min-w-0 flex-1 break-words font-medium" dir={/[A-Za-z]/.test(company.name) ? 'ltr' : 'auto'}>{company.name}</span>
-      {company.verification_status === 'verified' && <span className="shrink-0 whitespace-nowrap rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2 py-1 text-xs text-[#15803D]">{t('jobs.verified')}</span>}
-    </div>}
-    {(specialization || location || modality || showDuration || showFee) && <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[#E5E2D9] pt-4">
-      {specialization && <div className="col-span-2 min-w-0"><dt className="text-xs text-[#1C221E]/70">{t('companyInfo.specialization')}</dt><dd className="mt-1 break-words font-medium text-[#2B362E]" dir={/[A-Za-z]/.test(specialization) ? 'ltr' : 'auto'}>{specialization}</dd></div>}
-      {location && <div className="col-span-2 min-w-0"><dt className="text-xs text-[#1C221E]/70">{t('opportunities.location')}</dt><dd className="mt-1 break-words font-medium text-[#2B362E]" dir={/[A-Za-z]/.test(location) ? 'ltr' : 'auto'}>{location}</dd></div>}
-      {modality && <div className="min-w-0"><dt className="text-xs text-[#1C221E]/70">{t('opportunities.courseDelivery')}</dt><dd className="mt-1 font-medium text-[#2B362E]" dir={/[A-Za-z]/.test(modality) ? 'ltr' : 'auto'}>{modality}</dd></div>}
-      {showDuration && <div className="min-w-0"><dt className="text-xs text-[#1C221E]/70">{t('opportunities.duration')}</dt><dd className="mt-1 whitespace-nowrap font-medium tabular-nums text-[#2B362E]"><bdi dir="ltr">{new Intl.NumberFormat('en-US').format(number)}</bdi> {t(isCourse ? 'opportunities.hoursUnit' : 'provider.weeksUnit')}</dd></div>}
-      {showFee && <div className="min-w-0"><dt className="text-xs text-[#1C221E]/70">{t('opportunities.price')}</dt><dd className="mt-1 whitespace-nowrap font-medium tabular-nums text-[#2B362E]">{fee === 0 ? t('provider.free') : <bdi dir="ltr">{new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(fee)} {currency}</bdi>}</dd></div>}
-    </dl>}
+  return <article className="relative flex min-w-0 flex-col rounded-xl border border-[#E5E2D9] bg-white text-start text-sm shadow-sm transition-colors duration-150 hover:border-[#A37E5E]">
+    <div className="relative overflow-hidden rounded-t-xl">
+      <OpportunityCover src={item.cover_image_url} course={isCourse} training={isTraining} flush />
+      {item.is_featured && <span className="absolute start-4 top-4 inline-flex items-center gap-1 rounded-full bg-[#F5EFEA] px-3 py-1 text-xs font-semibold text-[#8E6B4D]">
+        <Star className="h-4 w-4 fill-current" strokeWidth={1.75} aria-hidden="true" />
+        {t('opportunities.featured')}
+      </span>}
+      {bookmark && <div className="absolute end-4 top-4 z-10 rounded-lg bg-white">{bookmark}</div>}
+      {(isCourse || isTraining) && <div className="absolute bottom-4 start-4"><StatusPill>{t(isCourse ? 'opportunities.course' : 'provider.internship')}</StatusPill></div>}
+    </div>
+
+    <div className="flex min-w-0 flex-1 flex-col gap-3 p-6 [overflow-wrap:anywhere]">
+      <div className="space-y-2">
+        {providerName && <div className="flex items-center gap-2">
+          <ProfileAvatar src={company?.image_url} name={providerName} className="h-10 w-10 rounded-lg border border-[#E5E2D9] text-xs" />
+          <span className="min-w-0 flex-1 font-medium text-[#1C221E]/75"><bdi dir="auto">{providerName}</bdi></span>
+          {company?.verification_status === 'verified' && <StatusPill tone="success">{t('jobs.verified')}</StatusPill>}
+        </div>}
+        <h3 className="text-lg font-semibold leading-relaxed text-[#2B362E]"><bdi dir="auto">{item.title}</bdi></h3>
+        {isCourse && item.reviews_count != null && <div className="flex"><CourseRating course={item} /></div>}
+        {(academicMatch || item.is_university_requirement) && <div className="flex flex-wrap gap-2">
+          <AcademicMatchBadge match={academicMatch} isCourse={isCourse} compact />
+          {item.is_university_requirement && <StatusPill tone="warning">{t('opportunities.universityBadge')}</StatusPill>}
+        </div>}
+        <TechnologyChips names={item.technologies} limit={3} />
+        {item.description && <p className="line-clamp-2 leading-relaxed text-[#1C221E]/75"><bdi dir="auto">{item.description}</bdi></p>}
+      </div>
+
+      <dl className="space-y-2 empty:hidden">
+        <Fact icon={GraduationCap} label={t('companyInfo.specialization')} value={specialization} />
+        <Fact icon={MapPin} label={t('opportunities.location')} value={location} />
+        {showDuration && <Fact icon={Clock3} label={t('opportunities.duration')}
+          value={<><bdi dir="ltr">{displayNumber(durationValue, i18n.language)}</bdi> {t(isCourse ? 'opportunities.hoursUnit' : 'provider.weeksUnit')}</>} />}
+        <Fact icon={MonitorPlay} label={t('opportunities.courseDelivery')} value={modality} />
+        <Fact icon={BriefcaseBusiness} label={t('provider.workSchedule')} value={schedule} />
+      </dl>
+
+      <footer className="mt-auto space-y-3 border-t border-[#E5E2D9] pt-4">
+        {isCourse && <div className="flex flex-wrap items-baseline gap-2">
+          <span className="text-[#1C221E]/70">{t('opportunities.price')}:</span>
+          <strong className="text-lg tabular-nums text-[#2B362E]">{price}</strong>
+        </div>}
+        <div className="flex flex-wrap items-end gap-2">
+          <Link to={to} state={state}
+            aria-label={t('opportunities.viewDetails') + ' · ' + item.title}
+            className={`${children ? 'button-secondary' : 'button-primary'} flex-1 after:absolute after:inset-0 after:rounded-xl`}>
+            {t('opportunities.viewDetails')}
+            <ArrowUpRight className="h-4 w-4 rtl:-rotate-90" strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+          {children && <div className="relative z-10 flex-1 [&_button]:w-full">{children}</div>}
+        </div>
+      </footer>
+    </div>
+  </article>;
+}
+
+function Fact({ icon: Icon, label, value }) {
+  if (!value) return null;
+  return <div className="flex items-baseline gap-1 text-sm leading-[1.75]">
+    <dt className="shrink-0 text-[#1C221E]/70">
+      <Icon className="me-2 inline-block h-[1lh] w-4 align-top text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />{label}:
+    </dt>
+    <dd className="min-w-0 flex-1 font-semibold text-[#2B362E]"><bdi dir="auto">{value}</bdi></dd>
   </div>;
 }

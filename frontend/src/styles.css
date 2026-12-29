@@ -93,6 +93,14 @@ input {
 }
 
 @layer components {
+  .metric-label {
+    min-block-size: 2lh;
+  }
+
+  .metric-label + * {
+    overflow-wrap: anywhere;
+  }
+
   .surface-card {
     @apply rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm;
   }

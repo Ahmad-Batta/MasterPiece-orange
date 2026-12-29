@@ -1,7 +1,11 @@
+import { displayLocale, displayNumber, displayDate, displayDigits } from '../utils/displayFormat';
+import { localizedSpecialization } from '../utils/opportunitySpecialization';
+import OpportunityMedia from '../components/OpportunityMedia';
+import OpportunityFields from '../components/OpportunityFields';
 import CourseRating from '../components/CourseRating';
 import FeaturedCreditPack, { FeaturedPackLabel } from '../components/FeaturedCreditPack';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BriefcaseBusiness, MoreHorizontal, Plus, X } from 'lucide-react';
+import { BriefcaseBusiness, ChevronDown, MoreHorizontal, Plus, X } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
@@ -14,9 +18,10 @@ import StatusPill from '../components/StatusPill';
 import { useConfirm } from '../components/ConfirmProvider';
 import { useToast } from '../context/ToastContext';
 import { getApiData, getApiItems } from '../utils/apiResponse';
+import { opportunityUpload, technologyError } from '../utils/opportunityForm';
 import { getValidationErrors } from '../utils/validationErrors';
 import { openBilling } from '../utils/seekerProfile';
-import { courseLevels, courseOutcomes, displayCourseValue } from '../utils/profileOptions';
+import { courseLevels, courseOutcomes, displayCompanyLocation, displayCourseValue } from '../utils/profileOptions';
 
 const deliveryModes = ['Online', 'In person', 'Hybrid'];
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -37,11 +42,28 @@ function readCourseDetails(details) {
 }
 
 const blank = {
+  cover_image: null, technologies: [], technology: '',
   title: '', content: '', status: 'closed', location: '', category_id: '', job_type: '',
   salary_min: '', salary_max: '', experience_level: '', required_skills: '',
   target_major_codes: [], target_career_path_slugs: [], required_academic_course_codes: [], internship_details: '',
   internship_duration_weeks: '', course_domain: '', course_schedule: [], course_hours: '', delivery_mode: '', course_level: '', course_outcomes: '', course_fee_amount: '', course_fee_currency: 'JOD',
 };
+
+function OpportunityThumbnail({ src }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return null;
+
+  return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)}
+    className="aspect-video w-16 shrink-0 rounded-lg border border-[#E5E2D9] object-cover md:w-12 lg:w-16" />;
+}
+
+function OpportunityStatus({ item, draft }) {
+  const { t } = useTranslation();
+  return <div className="flex flex-wrap items-center gap-2">
+    <StatusPill tone={draft ? 'warning' : item.status === 'active' ? 'success' : 'neutral'}>{draft ? t('provider.draft') : t(`companyWorkspace.status.${item.status}`, { defaultValue: t('provider.statusUnknown') })}</StatusPill>
+    {item.is_featured && <span className="whitespace-nowrap rounded-full bg-[#2B362E] px-2 py-1 text-xs font-semibold text-white">{t('provider.featured')}</span>}
+  </div>;
+}
 
 export default function CompanyJobsPage() {
   const { t, i18n } = useTranslation();
@@ -88,6 +110,9 @@ export default function CompanyJobsPage() {
   const verified = profile?.verification_status === 'verified';
   const typed = Boolean(profile?.provider_type);
   const isTypedPost = typed && (!editing || Boolean(editing.provider_type));
+  const isCoursePost = isTypedPost && profile.provider_type === 'course_provider';
+  const canChooseStatus = verified || isCoursePost;
+  const publishStatus = canChooseStatus ? form.status : 'closed';
   const courseCatalogReady = majors.length > 0 && academicCourses.length === majors.length;
   const availableCourses = [];
   const availableCourseCodes = new Set();
@@ -264,12 +289,9 @@ export default function CompanyJobsPage() {
     }
   }
   const name = (item) => (i18n.language === 'ar' ? item.name_ar : item.name_en) || t('provider.unknownTarget');
-  const number = new Intl.NumberFormat(i18n.language === 'ar' ? 'ar-JO' : 'en-US');
+  const number = new Intl.NumberFormat(displayLocale(i18n.language));
   function recordDate(value) {
-    if (!value) return t('admin.jobDetails.notProvided');
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return t('admin.jobDetails.notProvided');
-    return new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar-JO' : 'en-US', { dateStyle: 'medium' }).format(date);
+    return displayDate(value, i18n.language) || t('admin.jobDetails.notProvided');
   }
   function providerLabel(type) {
     if (type === 'course_provider') return t('provider.course');
@@ -300,6 +322,7 @@ export default function CompanyJobsPage() {
     const course = readCourseDetails(item?.course_details);
     const legacyCategory = categories.find((category) => category.name === profile?.industry) || categories[0];
     setForm(item ? {
+      cover_image: null, technologies: item.technologies || [], technology: '',
       title: item.title || '', content: [item.description, course.oldDetails].filter(Boolean).join('\n\n'), status: item.status || 'closed',
       location: item.location || '', category_id: String(item.category_id || legacyCategory?.id || ''), job_type: item.job_type || '',
       salary_min: item.salary_min ?? '', salary_max: item.salary_max ?? '', experience_level: item.experience_level || '', required_skills: (item.required_skills || []).join(', '),
@@ -316,7 +339,8 @@ export default function CompanyJobsPage() {
 
   function change(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
-    setErrors((current) => ({ ...current, [field]: '' }));
+    const errorField = field === 'technology' ? 'technologies' : field;
+    setErrors((current) => ({ ...current, [errorField]: '' }));
   }
 
   async function toggleTarget(field, value) {
@@ -373,10 +397,58 @@ export default function CompanyJobsPage() {
     setErrors((current) => ({ ...current, course_schedule: '' }));
   }
 
+  function technologyList() {
+    const name = form.technology.trim();
+    const error = technologyError(form.technologies, name);
+    if (error) {
+      setErrors((current) => ({ ...current, technologies: t(error) }));
+      return null;
+    }
+    return [...form.technologies, name];
+  }
+
+  function addTechnology() {
+    const technologies = technologyList();
+    if (technologies) {
+      change('technologies', technologies);
+      change('technology', '');
+    }
+  }
+
+  function validationMessage(_, field) {
+    if (field === 'cover_image') return t('provider.coverInvalid');
+    if (field.startsWith('technologies')) return t('provider.technologyLimit');
+    if (field === 'status' && !verified) return t('provider.verificationRequired');
+    if (field === 'status' && profile.provider_type === 'course_provider' && !profile.courses_commission_agreed_at) {
+      return t('provider.courseAgreementRequired');
+    }
+    if (field === 'course_fee_amount') return t('provider.courseFeeLocked');
+    if (field === 'status' && profile.provider_type === 'internship_provider') return t('provider.courseTypeLocked');
+    if (field === 'course_fee_currency') return t('provider.paidCourseCurrency');
+    return t('provider.checkFields');
+  }
+
+  function scrollToError(element) {
+    requestAnimationFrame(() => {
+      const invalid = element.querySelector('[aria-invalid="true"], [role="alert"]');
+      invalid?.scrollIntoView({ block: 'center' });
+    });
+  }
+
   async function save(event) {
     event.preventDefault();
     if (busy) return;
+    const formElement = event.currentTarget;
     const problems = {};
+    let technologies = form.technologies;
+    if (isTypedPost) {
+      if (form.technology.trim()) {
+        technologies = technologyList();
+        if (!technologies) return;
+      }
+      if (!editing && !form.cover_image) problems.cover_image = errors.cover_image || t('provider.coverRequired');
+      if (!editing && !technologies.length) problems.technologies = t('provider.technologyRequired');
+    }
     if (!form.title.trim()) problems.title = t('validation.required');
     if (!form.content.trim()) problems.content = t('validation.required');
     if (isTypedPost && !form.target_major_codes.length) problems.target_major_codes = t('provider.targetRequired');
@@ -384,9 +456,17 @@ export default function CompanyJobsPage() {
     if (isTypedPost && form.required_academic_course_codes.length && (!courseCatalogReady || form.required_academic_course_codes.some((code) => !availableCourseCodes.has(code)))) {
       problems.required_academic_course_codes = courseCatalogReady ? t('academicMatch.invalidCourses') : t('academicMatch.catalogError');
     }
-    if (isTypedPost && profile.provider_type === 'course_provider' && (form.course_fee_amount === '' || Number(form.course_fee_amount) < 0)) problems.course_fee_amount = t('provider.feeRequired');
-    if (isTypedPost && profile.provider_type === 'course_provider' && form.course_hours !== '' && (!Number.isInteger(Number(form.course_hours)) || Number(form.course_hours) < 1)) problems.course_hours = t('provider.hoursInvalid');
-    if (isTypedPost && profile.provider_type === 'course_provider') {
+    if (isCoursePost) {
+      const fee = Number(form.course_fee_amount);
+      const currency = form.course_fee_currency.trim().toUpperCase();
+      const publishing = form.status === 'active' && editing?.status !== 'active';
+      const priceChanged = fee !== Number(editing?.course_fee_amount) || currency !== editing?.course_fee_currency;
+      if (form.course_fee_amount === '' || fee < 0) problems.course_fee_amount = t('provider.feeRequired');
+      if (fee > 0 && currency !== 'JOD' && (publishing || priceChanged)) {
+        problems.course_fee_currency = t('provider.paidCourseCurrency');
+      }
+      if (publishing && !profile.courses_commission_agreed_at) problems.status = t('provider.courseAgreementRequired');
+      if (form.course_hours !== '' && (!Number.isInteger(Number(form.course_hours)) || Number(form.course_hours) < 1)) problems.course_hours = t('provider.hoursInvalid');
       for (const slot of form.course_schedule) {
         if (!slot.start || !slot.end) problems.course_schedule = t('provider.scheduleTimesRequired');
         else if (slot.end <= slot.start) problems.course_schedule = t('provider.scheduleEndAfterStart');
@@ -398,12 +478,18 @@ export default function CompanyJobsPage() {
       return;
     }
     setErrors(problems);
-    if (Object.keys(problems).length) return;
+    if (Object.keys(problems).length) {
+      scrollToError(formElement);
+      return;
+    }
     const payload = {
-      title: form.title.trim(), content: form.content.trim(), status: profile.provider_type === 'course_provider' && isTypedPost ? form.status : verified ? form.status : 'closed',
+      title: form.title.trim(),
+      content: form.content.trim(),
+      status: publishStatus,
       location: form.location.trim() || null,
     };
     if (isTypedPost) {
+      if (technologies.length || editing?.technologies?.length) payload.technologies = technologies;
       payload.target_major_codes = form.target_major_codes;
       payload.target_career_path_slugs = form.target_career_path_slugs;
       payload.required_academic_course_codes = form.required_academic_course_codes;
@@ -435,15 +521,23 @@ export default function CompanyJobsPage() {
     }
     setBusy(true);
     try {
-      if (editing) await api.put(`/company/jobs/${editing.id}`, payload);
-      else await api.post('/company/jobs', payload);
+      const url = editing ? `/company/jobs/${editing.id}` : '/company/jobs';
+      if (form.cover_image) {
+        await api.post(url, opportunityUpload(payload, form.cover_image, editing));
+      } else if (editing) {
+        await api.put(url, payload);
+      } else {
+        await api.post(url, payload);
+      }
       notify(t(editing ? 'provider.updated' : 'provider.created'));
       setModalOpen(false);
       refresh();
     } catch (reason) {
-      const fields = getValidationErrors(reason, { normalizeField: (field) => field.split('.')[0], messageForField: (messages, field) => field === 'status' && !verified ? t('provider.verificationRequired') : t('provider.checkFields') });
-      if (fields && Object.keys(fields).length) setErrors(fields);
-      else notify(t('provider.saveError'), 'error');
+      const fields = getValidationErrors(reason, { normalizeField: (field) => field.split('.')[0], messageForField: validationMessage });
+      if (fields && Object.keys(fields).length) {
+        setErrors(fields);
+        scrollToError(formElement);
+      } else notify(t('provider.saveError'), 'error');
     } finally { setBusy(false); }
   }
 
@@ -469,8 +563,10 @@ export default function CompanyJobsPage() {
       await api.patch(`/company/jobs/${item.id}`, { status: item.status === 'active' ? 'closed' : 'active' });
       notify(t('provider.updated'));
       refresh();
-    } catch { notify(t('provider.saveError'), 'error'); }
-    finally { setActionId(null); }
+    } catch (reason) {
+      const fields = getValidationErrors(reason, { messageForField: validationMessage });
+      notify(fields?.status || fields?.course_fee_amount || fields?.course_fee_currency || t('provider.saveError'), 'error');
+    } finally { setActionId(null); }
   }
 
   async function remove(item) {
@@ -484,9 +580,65 @@ export default function CompanyJobsPage() {
     finally { setActionId(null); }
   }
 
+  function renderDetails(item) {
+    return <div className="grid min-w-0 grid-cols-1 items-start gap-6 [overflow-wrap:anywhere] lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-3">
+        <ProviderReviews item={item} />
+        <OpportunityMedia item={item} />
+      </div>
+      <dl className="grid min-w-0 gap-4 text-sm sm:grid-cols-2">
+        <div className="min-w-0 sm:col-span-2">
+          <dt className="text-sm font-medium text-[#1C221E]/70">{t('admin.jobDetails.description')}</dt>
+          <dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]"><bdi dir="auto">{item.description || t('admin.jobDetails.notProvided')}</bdi></dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-sm font-medium text-[#1C221E]/70">{t('admin.catalog.jobs.columns.company')}</dt>
+          <dd className="mt-1 break-words font-medium text-[#2B362E]"><bdi dir="auto">{profile?.company_name || t('admin.catalog.jobs.companyUnknown')}</bdi><span className="mt-1 block text-xs text-[#1C221E]/65">{providerLabel(item.provider_type)}</span></dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-sm font-medium text-[#1C221E]/70">{t('admin.jobDetails.specialization')}</dt>
+          <dd className="mt-1 break-words text-[#1C221E]"><bdi dir="auto">
+            {item.target_major_codes?.length
+              ? item.target_major_codes.map((code) => targetName(majors.find((entry) => entry.code === code), code)).join(' · ')
+              : localizedSpecialization(item.category, t) || t('admin.catalog.jobs.categoryUnknown')}
+          </bdi></dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-sm font-medium text-[#1C221E]/70">{t('admin.jobDetails.location')}</dt>
+          <dd className="mt-1 break-words text-[#1C221E]"><bdi dir="auto">{displayCompanyLocation(item.location, t) || t('admin.catalog.jobs.locationUnknown')}</bdi></dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-sm font-medium text-[#1C221E]/70">{t('provider.workSchedule')}</dt>
+          <dd className="mt-1 break-words text-[#1C221E]"><bdi dir="auto">{workSchedule(item.job_type)}</bdi></dd>
+        </div>
+        {item.required_skills?.length > 0 && <div className="min-w-0">
+          <dt className="text-sm font-medium text-[#1C221E]/70">{t('companyWorkspace.requirements')}</dt>
+          <dd className="mt-1 break-words text-[#1C221E]"><bdi dir="auto">{item.required_skills.join(' · ')}</bdi></dd>
+        </div>}
+        {item.target_career_path_slugs?.length > 0 && <div className="min-w-0">
+          <dt className="text-sm font-medium text-[#1C221E]/70">{t('provider.paths')}</dt>
+          <dd className="mt-1 break-words text-[#1C221E]"><bdi dir="auto">{item.target_career_path_slugs.map((slug) => targetName(paths.find((entry) => entry.slug === slug), slug)).join(' · ')}</bdi></dd>
+        </div>}
+        <CourseCardDetails details={item.course_details} t={t} />
+        {item.internship_details && <div className="min-w-0">
+          <dt className="text-sm font-medium text-[#1C221E]/70">{t('provider.internshipDetails')}</dt>
+          <dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]"><bdi dir="auto">{item.internship_details}</bdi></dd>
+        </div>}
+        {item.course_fee_amount != null && <div className="min-w-0">
+          <dt className="text-sm font-medium text-[#1C221E]/70">{t('provider.feeAmount')}</dt>
+          <dd className="mt-1 text-[#1C221E]">{Number(item.course_fee_amount) === 0 ? t('provider.free') : <bdi dir="ltr" className="tabular-nums">{t('provider.fee', { amount: displayNumber(item.course_fee_amount, i18n.language, 2), currency: item.course_fee_currency })}</bdi>}</dd>
+        </div>}
+        {item.internship_duration_weeks && <div className="min-w-0">
+          <dt className="text-sm font-medium text-[#1C221E]/70">{t('provider.durationWeeks')}</dt>
+          <dd className="mt-1 text-[#1C221E]"><bdi dir="ltr" className="tabular-nums">{number.format(item.internship_duration_weeks)}</bdi> {t('provider.weeksUnit')}</dd>
+        </div>}
+      </dl>
+    </div>;
+  }
+
   return <section className="min-w-0 space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-4"><IconBadge icon={BriefcaseBusiness} large /><div><h1 className="section-title">{t('provider.opportunitiesTitle')}</h1><p className="mt-1 text-sm text-[#1C221E]/70">{t('provider.opportunitiesIntro')}</p></div></div><Button onClick={() => open()} disabled={loading || !profile}><Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />{t('provider.create')}</Button></header>
-    {profile && <div className="surface-card flex flex-wrap items-center justify-between gap-3 py-3"><div className="space-y-1 text-sm"><p>{t('provider.currentType')}: <strong>{profile.provider_type ? providerLabel(profile.provider_type) : t('provider.selectType')}</strong></p>{profile.provider_type === 'course_provider' && <p className="text-[#1C221E]/75">{t('provider.courseShareHint')} <bdi dir="ltr">20%</bdi></p>}{profile.provider_type === 'internship_provider' && <p className="text-[#1C221E]/75">{t('provider.trainingFree')}</p>}</div><Link className="button-secondary" to="/company/profile">{t('provider.changeType')}</Link></div>}
+    {profile && <div className="surface-card flex flex-wrap items-center justify-between gap-3 py-3"><div className="space-y-1 text-sm"><p>{t('provider.currentType')}: <strong>{profile.provider_type ? providerLabel(profile.provider_type) : t('provider.selectType')}</strong></p>{profile.provider_type === 'course_provider' && <p className="text-[#1C221E]/75">{t('provider.courseShareHint')} <bdi dir="ltr">{displayNumber(20, i18n.language)}%</bdi></p>}{profile.provider_type === 'internship_provider' && <p className="text-[#1C221E]/75">{t('provider.trainingFree')}</p>}</div><Link className="button-secondary" to="/company/profile">{t('provider.changeType')}</Link></div>}
     {profile && <FeaturedCreditPack compact credits={featuredCredits}>
       <Button className="w-full sm:w-auto" onClick={openBilling}>
         <FeaturedPackLabel credits={featuredCredits} />
@@ -499,79 +651,76 @@ export default function CompanyJobsPage() {
       : loadError ? <div className="surface-card space-y-4"><p role="alert">{t('provider.loadError')}</p><Button onClick={refresh}>{t('seeker.retry')}</Button></div>
         : items.length ? <>
           <div className="hidden overflow-x-auto rounded-xl border border-[#E5E2D9] bg-white shadow-sm md:block">
-            <table className="w-full min-w-[900px] table-fixed text-start text-sm">
-              <colgroup><col className="w-[21%]" /><col className="w-[16%]" /><col className="w-[14%]" /><col className="w-[12%]" /><col className="w-[10%]" /><col className="w-[8%]" /><col className="w-[11%]" /><col className="w-[8%]" /></colgroup>
+            <table className="w-full min-w-[680px] table-fixed text-start text-sm">
+              <colgroup>
+                <col />
+                <col className="w-44" />
+                <col className="w-24" />
+                <col className="w-28" />
+                <col className="w-16" />
+              </colgroup>
               <thead className="bg-[#FAF9F5] text-xs text-[#2B362E]"><tr>
                 <th scope="col" className="px-4 py-3 text-start">{t('provider.title')}</th>
-                <th scope="col" className="px-4 py-3 text-start">{t('admin.jobDetails.specialization')}</th>
-                <th scope="col" className="px-4 py-3 text-start">{t('admin.jobDetails.location')}</th>
-                <th scope="col" className="px-3 py-3 text-start">{t('provider.workSchedule')}</th>
-                <th scope="col" className="px-4 py-3 text-start">{t('common.status')}</th>
-                <th scope="col" className="px-4 py-3 text-start">{t('admin.jobDetails.applicantsCount')}</th>
-                <th scope="col" className="px-4 py-3 text-start">{t('admin.jobDetails.posted')}</th>
-                <th scope="col" className="px-4 py-3 text-start">{t('common.actions')}</th>
+                <th scope="col" className="px-2 py-3 text-start">{t('common.status')}</th>
+                <th scope="col" className="px-2 py-3 text-center">{t('admin.jobDetails.applicantsCount')}</th>
+                <th scope="col" className="px-2 py-3 text-center">{t('admin.jobDetails.posted')}</th>
+                <th scope="col" className="px-2 py-3 text-center">{t('common.actions')}</th>
               </tr></thead>
               <tbody className="divide-y divide-[#E5E2D9]">
-                {items.map((item) => <Fragment key={item.id}><tr className="align-middle hover:bg-[#FAF9F5]/60">
-                  <td className="px-4 py-3"><strong className="block break-words text-[#2B362E]" dir="auto">{item.title}</strong>
-                    <ProviderReviews item={item} />
-                    <span className="block truncate text-xs text-[#1C221E]/65" dir="auto">{profile?.company_name || t('admin.catalog.jobs.companyUnknown')} · {providerLabel(item.provider_type)}</span>{item.is_featured && <span className="block text-xs font-semibold text-[#2B362E]">{t('provider.featured')}</span>}<button type="button" className="mt-1 text-xs font-medium text-[#8E6B4D] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" aria-expanded={expandedIds.includes(item.id)} onClick={() => toggleDetails(item.id)}>{t('admin.jobDetails.viewDetails')}</button></td>
-                  <td className="max-w-48 px-4 py-3" dir="auto">{item.target_major_codes?.length ? item.target_major_codes.map((code) => targetName(majors.find((entry) => entry.code === code), code)).join(' · ') : item.category || t('admin.catalog.jobs.categoryUnknown')}</td>
-                  <td className="px-4 py-3" dir="auto">{item.location || t('admin.catalog.jobs.locationUnknown')}</td>
-                  <td className="px-3 py-3">{workSchedule(item.job_type)}</td>
-                  <td className="px-4 py-3"><StatusPill tone={isDraft(item) ? 'warning' : item.status === 'active' ? 'success' : 'neutral'}>{isDraft(item) ? t('provider.draft') : t(`companyWorkspace.status.${item.status}`, { defaultValue: t('provider.statusUnknown') })}</StatusPill></td>
-                  <td className="px-4 py-3 tabular-nums" dir="ltr">{number.format(item.applicants_count ?? 0)}</td>
-                  <td className="px-4 py-3 tabular-nums" dir="ltr">{recordDate(item.created_at)}</td>
-                  <td className="px-2 py-3">
-                    <button type="button" ref={openActionId === item.id ? actionButtonRef : null}
-                      onClick={() => setOpenActionId((current) => current === item.id ? null : item.id)}
-                      aria-label={t('common.actions')} aria-haspopup="true" aria-expanded={openActionId === item.id}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E2D9] text-[#2B362E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">
-                      <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                    {openActionId === item.id && <div ref={actionMenuRef} role="group" aria-label={t('common.actions')} style={{ visibility: 'hidden' }}
-                      className="fixed z-50 m-0 flex w-48 max-h-[calc(100dvh-1rem)] flex-col gap-1 overflow-y-auto rounded-lg border border-[#E5E2D9] bg-white p-2 shadow-sm">
-                      {item.status === 'active' && !item.is_featured && <Button variant="secondary" onClick={() => { setOpenActionId(null); featureOpportunity(item); }} loading={actionId === item.id} disabled={Boolean(actionId) || loading || loadError || !verified}>{t('provider.featureAction')}</Button>}
-                      <Button variant="secondary" onClick={() => { setOpenActionId(null); open(item); }}>{t('common.edit')}</Button>
-                      <Button variant="secondary" onClick={() => { setOpenActionId(null); changeStatus(item); }} loading={actionId === item.id} disabled={!verified && item.status !== 'active'}>{t(item.status === 'active' ? 'provider.close' : 'provider.publish')}</Button>
-                      <Button variant="secondary" onClick={() => { setOpenActionId(null); remove(item); }} disabled={actionId === item.id}>{t('common.delete')}</Button>
-                      {!verified && item.status === 'closed' && <p className="max-w-40 text-xs text-[#1C221E]/70">{t('provider.publishRequiresVerification')}</p>}
-                    </div>}
-                  </td>
-                </tr>{expandedIds.includes(item.id) && <tr className="bg-[#FAF9F5]/70"><td colSpan={8} className="px-4 py-4"><dl className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4"><div className="min-w-0 sm:col-span-2"><dt className="font-semibold text-[#2B362E]">{t('admin.jobDetails.description')}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]/75" dir="auto">{item.description || t('admin.jobDetails.notProvided')}</dd></div>{item.target_career_path_slugs?.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('provider.paths')}</dt><dd className="mt-1 break-words" dir="auto">{item.target_career_path_slugs.map((slug) => targetName(paths.find((entry) => entry.slug === slug), slug)).join(' · ')}</dd></div>}{item.required_skills?.length > 0 && <div><dt className="font-semibold text-[#2B362E]">{t('companyWorkspace.requirements')}</dt><dd className="mt-1 break-words" dir="auto">{item.required_skills.join(' · ')}</dd></div>}{item.course_details && <CourseCardDetails details={item.course_details} t={t} />}{item.internship_details && <div><dt className="font-semibold text-[#2B362E]">{t('provider.internshipDetails')}</dt><dd className="mt-1 whitespace-pre-wrap break-words" dir="auto">{item.internship_details}</dd></div>}{item.internship_duration_weeks && <div><dt className="font-semibold text-[#2B362E]">{t('provider.durationWeeks')}</dt><dd className="mt-1"><bdi dir="ltr">{item.internship_duration_weeks}</bdi> {t('provider.weeksUnit')}</dd></div>}{item.course_fee_amount != null && <div><dt className="font-semibold text-[#2B362E]">{t('provider.feeAmount')}</dt><dd className="mt-1">{Number(item.course_fee_amount) === 0 ? t('provider.free') : <bdi dir="ltr">{t('provider.fee', { amount: Number(item.course_fee_amount).toFixed(2), currency: item.course_fee_currency })}</bdi>}</dd></div>}</dl></td></tr>}</Fragment>)}
+                {items.map((item) => <Fragment key={item.id}>
+                  <tr className="align-middle hover:bg-[#FAF9F5]/60">
+                    <td className="p-4">
+                      <button type="button" aria-expanded={expandedIds.includes(item.id)} onClick={() => toggleDetails(item.id)}
+                        className="group flex min-h-10 w-full items-center gap-2 rounded-lg text-start font-semibold text-[#2B362E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">
+                        <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-aria-expanded:rotate-180" strokeWidth={1.75} aria-hidden="true" />
+                        <OpportunityThumbnail key={item.cover_image_url} src={item.cover_image_url} />
+                        <span className="min-w-0 [overflow-wrap:anywhere] group-hover:underline">
+                          <bdi dir="auto">{item.title}</bdi>
+                          <span className="sr-only"> — {t('admin.jobDetails.viewDetails')}</span>
+                        </span>
+                      </button>
+                    </td>
+                    <td className="px-2 py-3"><OpportunityStatus item={item} draft={isDraft(item)} /></td>
+                    <td className="px-2 py-3 text-center [overflow-wrap:anywhere] tabular-nums"><bdi dir="ltr">{number.format(item.applicants_count ?? 0)}</bdi></td>
+                    <td className="px-2 py-3 text-center text-xs leading-6 tabular-nums"><bdi dir="ltr">{recordDate(item.created_at)}</bdi></td>
+                    <td className="px-2 py-3">
+                      <button type="button" ref={openActionId === item.id ? actionButtonRef : null}
+                        onClick={() => setOpenActionId((current) => current === item.id ? null : item.id)}
+                        aria-label={t('common.actions')} aria-haspopup="true" aria-expanded={openActionId === item.id}
+                        className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E2D9] text-[#2B362E] transition-colors duration-150 hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]">
+                        <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                      {openActionId === item.id && <div ref={actionMenuRef} role="group" aria-label={t('common.actions')} style={{ visibility: 'hidden' }}
+                        className="fixed z-50 m-0 flex w-48 max-h-[calc(100dvh-1rem)] flex-col gap-1 overflow-y-auto rounded-lg border border-[#E5E2D9] bg-white p-2 shadow-sm">
+                        {item.status === 'active' && !item.is_featured && <Button variant="secondary" onClick={() => { setOpenActionId(null); featureOpportunity(item); }} loading={actionId === item.id} disabled={Boolean(actionId) || loading || loadError || !verified}>{t('provider.featureAction')}</Button>}
+                        <Button variant="secondary" onClick={() => { setOpenActionId(null); open(item); }}>{t('common.edit')}</Button>
+                        <Button variant="secondary" onClick={() => { setOpenActionId(null); changeStatus(item); }} loading={actionId === item.id} disabled={!verified && item.status !== 'active'}>{t(item.status === 'active' ? 'provider.close' : 'provider.publish')}</Button>
+                        <Button variant="secondary" onClick={() => { setOpenActionId(null); remove(item); }} disabled={actionId === item.id}>{t('common.delete')}</Button>
+                        {!verified && item.status === 'closed' && <p className="max-w-40 text-xs text-[#1C221E]/70">{t('provider.publishRequiresVerification')}</p>}
+                      </div>}
+                    </td>
+                  </tr>
+                  {expandedIds.includes(item.id) && <tr className="bg-[#FAF9F5]/70">
+                    <td colSpan={5} className="p-6">{renderDetails(item)}</td>
+                  </tr>}
+                </Fragment>)}
               </tbody>
             </table>
           </div>
-          <div className="grid gap-3 md:hidden">
-            {items.map((item) => <article key={item.id} className="surface-card min-w-0 p-4">
-              <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E5E2D9] pb-3">
-                <div className="min-w-0 space-y-1">
-                  <h2 className="break-words text-lg font-semibold text-[#2B362E]" dir="auto">{item.title}</h2>
-                  <ProviderReviews item={item} />
-                  {item.is_featured && <span className="inline-flex rounded-full bg-[#2B362E] px-4 py-2 text-xs font-semibold text-white">{t('provider.featured')}</span>}
-                  <p className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.applicantsCount')}: <bdi dir="ltr">{number.format(item.applicants_count ?? 0)}</bdi> · {recordDate(item.created_at)}</p>
+          <div className="grid min-w-0 grid-cols-1 gap-6 md:hidden">
+            {items.map((item) => <article key={item.id} className="surface-card min-w-0">
+              <header className="space-y-3 border-b border-[#E5E2D9] pb-4">
+                <div className="flex items-center gap-3">
+                  <OpportunityThumbnail key={item.cover_image_url} src={item.cover_image_url} />
+                  <h2 className="min-w-0 [overflow-wrap:anywhere] text-lg font-semibold text-[#2B362E]"><bdi dir="auto">{item.title}</bdi></h2>
                 </div>
-                <StatusPill tone={isDraft(item) ? 'warning' : item.status === 'active' ? 'success' : 'neutral'}>
-                  {isDraft(item) ? t('provider.draft') : t(`companyWorkspace.status.${item.status}`, { defaultValue: t('provider.statusUnknown') })}
-                </StatusPill>
+                <OpportunityStatus item={item} draft={isDraft(item)} />
+                <p className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.applicantsCount')}: <bdi dir="ltr">{number.format(item.applicants_count ?? 0)}</bdi> · <bdi dir="ltr">{recordDate(item.created_at)}</bdi></p>
               </header>
-              <details className="py-3"><summary className="cursor-pointer text-sm font-medium text-[#8E6B4D]">{t('admin.jobDetails.viewDetails')}</summary><dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('admin.jobDetails.description')}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]" dir="auto">{item.description || t('admin.jobDetails.notProvided')}</dd></div>
-                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.catalog.jobs.columns.company')}</dt><dd className="mt-1 break-words font-medium text-[#2B362E]" dir="auto">{profile?.company_name || t('admin.catalog.jobs.companyUnknown')}</dd><p className="mt-1 text-xs text-[#1C221E]/65">{providerLabel(item.provider_type)}</p></div>
-                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.specialization')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.target_major_codes?.length ? item.target_major_codes.map((code) => targetName(majors.find((entry) => entry.code === code), code)).join(' · ') : item.category || t('admin.catalog.jobs.categoryUnknown')}</dd></div>
-                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.location')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.location || t('admin.catalog.jobs.locationUnknown')}</dd></div>
-                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('provider.workSchedule')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{workSchedule(item.job_type)}</dd></div>
-                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.applicantsCount')}</dt><dd className="mt-1 tabular-nums text-[#1C221E]" dir="ltr">{number.format(item.applicants_count ?? 0)}</dd></div>
-                <div className="min-w-0 rounded-lg border border-[#E5E2D9] bg-[#FAF9F5] p-4"><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.posted')}</dt><dd className="mt-1 tabular-nums text-[#1C221E]" dir="ltr">{recordDate(item.created_at)}</dd></div>
-              </dl>
-              <dl className="mt-3 grid gap-2 border-t border-[#E5E2D9] pt-3 text-sm sm:grid-cols-2">
-                {item.required_skills?.length > 0 && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('companyWorkspace.requirements')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.required_skills.join(' · ')}</dd></div>}
-                {item.target_career_path_slugs?.length > 0 && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.paths')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{item.target_career_path_slugs.map((slug) => targetName(paths.find((entry) => entry.slug === slug), slug)).join(' · ')}</dd></div>}
-                <CourseCardDetails details={item.course_details} t={t} />
-                {item.internship_details && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.internshipDetails')}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]" dir="auto">{item.internship_details}</dd></div>}
-                {item.course_fee_amount != null && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.feeAmount')}</dt><dd className="mt-1 text-[#1C221E]">{Number(item.course_fee_amount) === 0 ? t('provider.free') : <bdi dir="ltr" className="tabular-nums">{t('provider.fee', { amount: Number(item.course_fee_amount).toFixed(2), currency: item.course_fee_currency })}</bdi>}</dd></div>}
-                {item.internship_duration_weeks && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.durationWeeks')}</dt><dd className="mt-1 text-[#1C221E]"><bdi dir="ltr" className="tabular-nums">{item.internship_duration_weeks}</bdi> {t('provider.weeksUnit')}</dd></div>}
-              </dl></details>
+              <details className="py-3">
+                <summary className="min-h-10 cursor-pointer rounded-lg py-2 hover:underline focus-visible:ring-2 focus-visible:ring-[#A37E5E] text-sm font-medium text-[#8E6B4D]">{t('admin.jobDetails.viewDetails')}</summary>
+                {renderDetails(item)}
+              </details>
               <footer className="border-t border-[#E5E2D9] pt-3">
                 <div className="flex flex-wrap items-center gap-2">
                   {item.status === 'active' && !item.is_featured && <Button variant="secondary" onClick={() => featureOpportunity(item)} loading={actionId === item.id} disabled={Boolean(actionId) || loading || loadError || !verified}>{t('provider.featureAction')}</Button>}
@@ -589,6 +738,8 @@ export default function CompanyJobsPage() {
     {modalOpen && <ModalShell className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C221E]/50 p-3 sm:p-4" canClose={!busy} onClose={() => setModalOpen(false)}><form className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[#E5E2D9] bg-white shadow-sm" onSubmit={save} noValidate><div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#E5E2D9] bg-white px-4 py-3 sm:px-6"><div><h2 className="text-lg font-semibold text-[#2B362E]">{t(editing ? 'provider.edit' : 'provider.create')}</h2><p className="text-sm text-[#1C221E]/70">{providerLabel(editing ? editing.provider_type : profile.provider_type)}</p></div><button type="button" className="button-secondary h-10 w-10 px-0" onClick={() => setModalOpen(false)} disabled={busy} aria-label={t('common.close')}><X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></button></div><div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
       <section className="space-y-3"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.basicDetails')}</h3><div className="grid gap-3 sm:grid-cols-2"><FormField label={t('provider.title')} value={form.title} onChange={(event) => change('title', event.target.value)} error={errors.title} required /><FormField label={t('provider.location')} value={form.location} onChange={(event) => change('location', event.target.value)} error={errors.location} /></div>
       <FormField as="textarea" inputClassName="h-20 min-h-20 resize-y py-2" label={t(profile.provider_type === 'course_provider' && isTypedPost ? 'provider.courseDescription' : 'provider.description')} value={form.content} onChange={(event) => change('content', event.target.value)} error={errors.content} required /></section>
+      {isTypedPost && <OpportunityFields form={form} change={change} editing={editing} course={isCoursePost}
+        errors={errors} setErrors={setErrors} busy={busy} addTechnology={addTechnology} />}
       {isTypedPost ? <><section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.audienceDetails')}</h3><TargetChoices title={t('academicMatch.targetMajors')} options={majors} field="target_major_codes" valueKey="code" selected={form.target_major_codes} onToggle={toggleTarget} name={name} error={errors.target_major_codes} /><TargetChoices title={t('academicMatch.path')} options={paths} field="target_career_path_slugs" valueKey="slug" selected={form.target_career_path_slugs} onToggle={toggleTarget} name={name} error={errors.target_career_path_slugs} /></section>
         <section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('academicMatch.requiredCourses')}</h3><p className="text-xs text-[#1C221E]/70">{t('academicMatch.providerHint')}</p>
           {form.target_major_codes.length > 0 && <FormField label={t('common.search')} value={courseSearch} onChange={(event) => { setCourseSearch(event.target.value); setCoursePage(1); }} />}
@@ -597,7 +748,7 @@ export default function CompanyJobsPage() {
             <p className="text-xs text-[#1C221E]/70" aria-live="polite">{t('academicMatch.courseCounts', { matching: number.format(matchingCourses.length), selected: number.format(form.required_academic_course_codes.length) })}</p>
             {!courseCatalogReady && !courseCatalogError && <p className="text-sm text-[#1C221E]/70">{t('common.loading')}</p>}
             {courseCatalogReady && <div className="rounded-lg border border-[#E5E2D9] p-3 sm:p-4">
-              <div className="grid gap-2 sm:grid-cols-2">{pageCourses.map((course) => <label key={course.code} className="flex min-w-0 cursor-pointer items-start gap-2 text-sm"><input type="checkbox" className="mt-1 shrink-0 accent-[#2B362E]" checked={form.required_academic_course_codes.includes(course.code)} onChange={() => toggleTarget('required_academic_course_codes', course.code)} /><span className="min-w-0 break-words"><bdi dir="ltr">{course.code}</bdi> — <span dir="auto">{name(course)}</span></span></label>)}</div>
+              <div className="grid gap-2 sm:grid-cols-2">{pageCourses.map((course) => <label key={course.code} className="flex min-w-0 cursor-pointer items-start gap-2 text-sm"><input type="checkbox" className="mt-1 shrink-0 accent-[#2B362E]" checked={form.required_academic_course_codes.includes(course.code)} onChange={() => toggleTarget('required_academic_course_codes', course.code)} /><span className="min-w-0 break-words"><bdi dir="ltr">{course.code}</bdi> — <span><bdi dir="auto">{name(course)}</bdi></span></span></label>)}</div>
               {matchingCourses.length === 0 && <p className="text-sm text-[#1C221E]/70">{t('academicMatch.noMatchingCourses')}</p>}
               <PaginationBar page={coursePage} lastPage={courseLastPage} onChange={setCoursePage} label={t('academicMatch.requiredCourses')} />
             </div>}
@@ -615,7 +766,7 @@ export default function CompanyJobsPage() {
             <fieldset className="space-y-3">
               <legend className="text-sm font-semibold text-[#2B362E]">{t('provider.courseSchedule')}</legend>
               <p className="text-sm text-[#1C221E]/70">{t('provider.courseScheduleHint')}</p>
-              <p className="text-xs text-[#1C221E]/70">{t('provider.midnightHint')} <bdi dir="ltr">12:00 AM</bdi> · {t('provider.noonHint')} <bdi dir="ltr">12:00 PM</bdi></p>
+              <p className="text-xs text-[#1C221E]/70">{t('provider.midnightHint')} <bdi dir="ltr">{displayDigits('12:00 AM', i18n.language)}</bdi> · {t('provider.noonHint')} <bdi dir="ltr">{displayDigits('12:00 PM', i18n.language)}</bdi></p>
               {weekdays.map((day) => {
                 const slot = form.course_schedule.find((item) => item.day === day);
                 return <div key={day} className="rounded-lg border border-[#E5E2D9] bg-white p-3">
@@ -624,18 +775,18 @@ export default function CompanyJobsPage() {
                     {t(`provider.weekdays.${day}`)}
                   </label>
                   {slot && <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                    <FormField type="time" dir="ltr" label={t('provider.startTime')} value={slot.start} onChange={(event) => changeCourseTime(day, 'start', event.target.value)} error={errors.course_schedule && !slot.start ? errors.course_schedule : ''} />
-                    <FormField type="time" dir="ltr" label={t('provider.endTime')} value={slot.end} onChange={(event) => changeCourseTime(day, 'end', event.target.value)} error={errors.course_schedule && (!slot.end || slot.end <= slot.start) ? errors.course_schedule : ''} />
+                    <FormField type="time" lang={i18n.language} dir="ltr" label={t('provider.startTime')} value={slot.start} onChange={(event) => changeCourseTime(day, 'start', event.target.value)} error={errors.course_schedule && !slot.start ? errors.course_schedule : ''} />
+                    <FormField type="time" lang={i18n.language} dir="ltr" label={t('provider.endTime')} value={slot.end} onChange={(event) => changeCourseTime(day, 'end', event.target.value)} error={errors.course_schedule && (!slot.end || slot.end <= slot.start) ? errors.course_schedule : ''} />
                   </div>}
                 </div>;
               })}
             </fieldset>
             <div className="grid gap-4 sm:grid-cols-2"><FormField type="number" dir="ltr" min="0" step="0.01" label={t('provider.feeAmount')} value={form.course_fee_amount} onChange={(event) => change('course_fee_amount', event.target.value)} error={errors.course_fee_amount} required /><FormField dir="ltr" label={t('provider.currency')} maxLength={3} value={form.course_fee_currency} onChange={(event) => change('course_fee_currency', event.target.value.toUpperCase())} error={errors.course_fee_currency} required /></div>
             <p className="text-xs text-[#1C221E]/70">{t('provider.lowCostHintGeneral')}</p>
-            <p className="text-xs text-[#1C221E]/70">{t('provider.courseShareHint')} <bdi dir="ltr">20%</bdi></p>
+            <p className="text-xs text-[#1C221E]/70">{t('provider.courseShareHint')} <bdi dir="ltr">{displayNumber(20, i18n.language)}%</bdi></p>
           </section>}</>
         : <div className="space-y-4"><div className="grid gap-4 sm:grid-cols-2"><FormField label={t('companyWorkspace.jobType')} value={form.job_type} onChange={(event) => change('job_type', event.target.value)} /><FormField label={t('companyWorkspace.experienceLevel')} value={form.experience_level} onChange={(event) => change('experience_level', event.target.value)} /><FormField type="number" dir="ltr" min="0" label={t('companyWorkspace.salaryMin')} value={form.salary_min} onChange={(event) => change('salary_min', event.target.value)} /><FormField type="number" dir="ltr" min="0" label={t('companyWorkspace.salaryMax')} value={form.salary_max} onChange={(event) => change('salary_max', event.target.value)} /></div><FormField label={t('companyWorkspace.requirements')} value={form.required_skills} onChange={(event) => change('required_skills', event.target.value)} placeholder={t('companyWorkspace.skillsHint')} /><Button variant="secondary" onClick={writeDescription} loading={writing} disabled={busy}>{t('companyWorkspace.writeAi')}</Button></div>}
-      <section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.publishingDetails')}</h3><FormField as="select" label={t('common.status')} value={profile.provider_type === 'course_provider' && isTypedPost ? form.status : verified ? form.status : 'closed'} onChange={(event) => change('status', event.target.value)} error={errors.status || (!verified && form.status === 'active' ? t('provider.verificationRequired') : '')} disabled={!verified && !(profile.provider_type === 'course_provider' && isTypedPost)}><option value="active">{t('companyWorkspace.status.active')}</option><option value="closed">{!verified && isTypedPost ? t('provider.draft') : t('companyWorkspace.status.closed')}</option></FormField></section>
+      <section className="space-y-3 border-t border-[#E5E2D9] pt-4"><h3 className="text-sm font-semibold text-[#2B362E]">{t('provider.publishingDetails')}</h3><FormField as="select" label={t('common.status')} value={publishStatus} onChange={(event) => change('status', event.target.value)} error={errors.status || (!verified && form.status === 'active' ? t('provider.verificationRequired') : '')} disabled={!canChooseStatus}><option value="active">{t('companyWorkspace.status.active')}</option><option value="closed">{!verified && isTypedPost ? t('provider.draft') : t('companyWorkspace.status.closed')}</option></FormField></section>
       </div><div className="flex shrink-0 flex-wrap gap-3 border-t border-[#E5E2D9] bg-white px-4 py-3 sm:px-6"><Button type="submit" loading={busy}>{t('common.save')}</Button><Button variant="secondary" onClick={() => setModalOpen(false)} disabled={busy}>{t('common.cancel')}</Button></div>
     </form></ModalShell>}
   </section>;
@@ -652,18 +803,19 @@ function ProviderReviews({ item }) {
 }
 
 function TargetChoices({ title, options, field, valueKey, selected, onToggle, name, error }) {
-  return <fieldset className="space-y-2"><legend className="text-sm font-medium text-[#2B362E]">{title}</legend><div className="grid gap-2 sm:grid-cols-2">{options.map((item) => <label key={item[valueKey]} className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-[#A37E5E] ${selected.includes(item[valueKey]) ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#2B362E]' : 'border-[#E5E2D9] bg-white text-[#1C221E] hover:border-[#A37E5E]'}`}><input type="checkbox" checked={selected.includes(item[valueKey])} readOnly={field === 'target_major_codes'} onChange={field === 'target_major_codes' ? undefined : () => onToggle(field, item[valueKey])} onClick={field === 'target_major_codes' ? () => onToggle(field, item[valueKey]) : undefined} className="h-4 w-4 shrink-0 accent-[#2B362E]" /><span dir="auto">{name(item)}</span></label>)}</div>{error && <p className="text-xs text-[#B91C1C]" role="alert">{error}</p>}</fieldset>;
+  return <fieldset className="space-y-2"><legend className="text-sm font-medium text-[#2B362E]">{title}</legend><div className="grid gap-2 sm:grid-cols-2">{options.map((item) => <label key={item[valueKey]} className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-[#A37E5E] ${selected.includes(item[valueKey]) ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#2B362E]' : 'border-[#E5E2D9] bg-white text-[#1C221E] hover:border-[#A37E5E]'}`}><input type="checkbox" checked={selected.includes(item[valueKey])} readOnly={field === 'target_major_codes'} onChange={field === 'target_major_codes' ? undefined : () => onToggle(field, item[valueKey])} onClick={field === 'target_major_codes' ? () => onToggle(field, item[valueKey]) : undefined} className="h-4 w-4 shrink-0 accent-[#2B362E]" /><span><bdi dir="auto">{name(item)}</bdi></span></label>)}</div>{error && <p className="text-xs text-[#B91C1C]" role="alert">{error}</p>}</fieldset>;
 }
 
 function CourseCardDetails({ details, t }) {
+  const { i18n } = useTranslation();
   if (!details) return null;
   const course = readCourseDetails(details);
-  if (course.oldDetails) return <div className="min-w-0 sm:col-span-2"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseDetails')}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]" dir="auto">{course.oldDetails}</dd></div>;
+  if (course.oldDetails) return <div className="min-w-0 sm:col-span-2"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseDetails')}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#1C221E]"><bdi dir="auto">{course.oldDetails}</bdi></dd></div>;
 
   return <>
-    {course.course_domain && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseDomain')}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{displayCourseValue(course.course_domain, 'domains', t)}</dd></div>}
-    {course.course_hours && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseHours')}</dt><dd className="mt-1 text-[#1C221E]"><bdi dir="ltr" className="tabular-nums">{course.course_hours}</bdi></dd></div>}
-    {course.course_schedule.length > 0 && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseSchedule')}</dt><dd className="mt-1 text-[#1C221E]"><ul className="space-y-1">{course.course_schedule.map((slot) => <li key={slot.day}>{t(`provider.weekdays.${slot.day}`)}: <bdi dir="ltr" className="tabular-nums">{slot.start}–{slot.end}</bdi></li>)}</ul></dd></div>}
+    {course.course_domain && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseDomain')}</dt><dd className="mt-1 break-words text-[#1C221E]"><bdi dir="auto">{displayCourseValue(course.course_domain, 'domains', t)}</bdi></dd></div>}
+    {course.course_hours && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseHours')}</dt><dd className="mt-1 text-[#1C221E]"><bdi dir="ltr" className="tabular-nums">{displayDigits(course.course_hours, i18n.language)}</bdi></dd></div>}
+    {course.course_schedule.length > 0 && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseSchedule')}</dt><dd className="mt-1 text-[#1C221E]"><ul className="space-y-1">{course.course_schedule.map((slot) => <li key={slot.day}>{t(`provider.weekdays.${slot.day}`)}: <bdi dir="ltr" className="tabular-nums">{displayDigits(slot.start, i18n.language)}–{displayDigits(slot.end, i18n.language)}</bdi></li>)}</ul></dd></div>}
     {course.delivery_mode && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.deliveryMode')}</dt><dd className="mt-1 text-[#1C221E]">{t(`provider.deliveryModes.${course.delivery_mode}`, { defaultValue: t('provider.unknownTarget') })}</dd></div>}
     {course.course_level && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.courseLevel')}</dt><dd className="mt-1 text-[#1C221E]">{displayCourseValue(course.course_level, 'levels', t)}</dd></div>}
     {course.course_outcomes && <div className="min-w-0"><dt className="font-medium text-[#1C221E]/70">{t('provider.outcomesLabel')}</dt><dd className="mt-1 text-[#1C221E]">{displayCourseValue(course.course_outcomes, 'outcomes', t)}</dd></div>}

@@ -1,0 +1,677 @@
+[
+  {
+    "file": "public/course-detail-reviews.png",
+    "group": "public",
+    "title": "تفاصيل الدورة والتقييمات",
+    "route": "/opportunities/2",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/OpportunityDetailsPage.jsx"
+  },
+  {
+    "file": "public/email-verification.png",
+    "group": "public",
+    "title": "تأكيد البريد",
+    "route": "/verify-email",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/EmailOtpPage.jsx"
+  },
+  {
+    "file": "public/landing-en.png",
+    "group": "public",
+    "title": "الرئيسية بالإنجليزية",
+    "route": "/",
+    "language": "en",
+    "width": 1440,
+    "component": "pages/LandingPage.jsx"
+  },
+  {
+    "file": "public/landing-mobile.png",
+    "group": "public",
+    "title": "الرئيسية على الهاتف",
+    "route": "/",
+    "language": "ar",
+    "width": 375,
+    "component": "pages/LandingPage.jsx"
+  },
+  {
+    "file": "public/landing.png",
+    "group": "public",
+    "title": "الصفحة الرئيسية",
+    "route": "/",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/LandingPage.jsx"
+  },
+  {
+    "file": "public/language-switch.png",
+    "group": "public",
+    "title": "تبديل اللغة في تسجيل الدخول",
+    "route": "/login",
+    "language": "en",
+    "width": 1440,
+    "component": "pages/LoginPage.jsx"
+  },
+  {
+    "file": "public/listings-empty.png",
+    "group": "public",
+    "title": "حالة القائمة الفارغة",
+    "route": "/opportunities",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerJobsPage.jsx"
+  },
+  {
+    "file": "public/listings-loading.png",
+    "group": "public",
+    "title": "حالة التحميل",
+    "route": "/opportunities",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerJobsPage.jsx"
+  },
+  {
+    "file": "public/listings.png",
+    "group": "public",
+    "title": "قائمة الفرص",
+    "route": "/opportunities",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerJobsPage.jsx"
+  },
+  {
+    "file": "public/login.png",
+    "group": "public",
+    "title": "تسجيل الدخول",
+    "route": "/login",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/LoginPage.jsx"
+  },
+  {
+    "file": "public/long-text-mobile.png",
+    "group": "public",
+    "title": "نص طويل على الهاتف",
+    "route": "/opportunities/1",
+    "language": "ar",
+    "width": 375,
+    "component": "pages/OpportunityDetailsPage.jsx"
+  },
+  {
+    "file": "public/pagination.png",
+    "group": "public",
+    "title": "الصفحة الثانية والترقيم",
+    "route": "/opportunities",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerJobsPage.jsx"
+  },
+  {
+    "file": "public/provider-profile.png",
+    "group": "public",
+    "title": "ملف الجهة",
+    "route": "/companies/1",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyInfoPage.jsx"
+  },
+  {
+    "file": "public/register.png",
+    "group": "public",
+    "title": "إنشاء حساب",
+    "route": "/register",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/RegisterPage.jsx"
+  },
+  {
+    "file": "public/training-detail.png",
+    "group": "public",
+    "title": "تفاصيل التدريب",
+    "route": "/opportunities/1",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/OpportunityDetailsPage.jsx"
+  },
+  {
+    "file": "seeker/applications.png",
+    "group": "seeker",
+    "title": "طلباتي",
+    "route": "/seeker/applications",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerApplicationsPage.jsx"
+  },
+  {
+    "file": "seeker/billing-dialog.png",
+    "group": "seeker",
+    "title": "نافذة الخطة والفوترة",
+    "route": "/seeker/dashboard",
+    "language": "ar",
+    "width": 1440,
+    "component": "components/UpgradeModal.jsx"
+  },
+  {
+    "file": "seeker/course-detail.png",
+    "group": "seeker",
+    "title": "تفاصيل الدورة",
+    "route": "/seeker/opportunities/2",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/OpportunityDetailsPage.jsx"
+  },
+  {
+    "file": "seeker/course-mobile.png",
+    "group": "seeker",
+    "title": "تفاصيل الدورة على الهاتف",
+    "route": "/seeker/opportunities/2",
+    "language": "ar",
+    "width": 375,
+    "component": "pages/OpportunityDetailsPage.jsx"
+  },
+  {
+    "file": "seeker/courses.png",
+    "group": "seeker",
+    "title": "الدورات المخصصة",
+    "route": "/seeker/course-offerings",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerJobsPage.jsx"
+  },
+  {
+    "file": "seeker/dashboard-en.png",
+    "group": "seeker",
+    "title": "لوحة الطالب بالإنجليزية",
+    "route": "/seeker/dashboard",
+    "language": "en",
+    "width": 1440,
+    "component": "pages/SeekerOverviewPage.jsx"
+  },
+  {
+    "file": "seeker/dashboard-mobile.png",
+    "group": "seeker",
+    "title": "لوحة الطالب على الهاتف",
+    "route": "/seeker/dashboard",
+    "language": "ar",
+    "width": 375,
+    "component": "pages/SeekerOverviewPage.jsx"
+  },
+  {
+    "file": "seeker/dashboard.png",
+    "group": "seeker",
+    "title": "لوحة الطالب",
+    "route": "/seeker/dashboard",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerOverviewPage.jsx"
+  },
+  {
+    "file": "seeker/explore.png",
+    "group": "seeker",
+    "title": "استكشاف المجالات",
+    "route": "/seeker/explore",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerJobsPage.jsx"
+  },
+  {
+    "file": "seeker/interview-questions.png",
+    "group": "seeker",
+    "title": "أسئلة محاكاة المقابلة",
+    "route": "/seeker/opportunities/1",
+    "language": "ar",
+    "width": 1440,
+    "component": "components/InterviewPrepPanel.jsx"
+  },
+  {
+    "file": "seeker/interview-simulator.png",
+    "group": "seeker",
+    "title": "نافذة التدريب على المقابلة",
+    "route": "/seeker/opportunities/1",
+    "language": "ar",
+    "width": 1440,
+    "component": "components/InterviewPrepPanel.jsx"
+  },
+  {
+    "file": "seeker/mobile-navigation.png",
+    "group": "seeker",
+    "title": "قائمة الهاتف",
+    "route": "/seeker/dashboard",
+    "language": "ar",
+    "width": 375,
+    "component": "layouts/DashboardLayout.jsx"
+  },
+  {
+    "file": "seeker/notifications.png",
+    "group": "seeker",
+    "title": "الإشعارات",
+    "route": "/seeker/notifications",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/NotificationsPage.jsx"
+  },
+  {
+    "file": "seeker/onboarding.png",
+    "group": "seeker",
+    "title": "الإعداد الأولي",
+    "route": "/seeker/onboarding",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerOnboardingPage.jsx"
+  },
+  {
+    "file": "seeker/profile-editor.png",
+    "group": "seeker",
+    "title": "تعديل الملف",
+    "route": "/seeker/profile",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerProfilePage.jsx"
+  },
+  {
+    "file": "seeker/profile.png",
+    "group": "seeker",
+    "title": "الملف الشخصي",
+    "route": "/seeker/profile",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerProfilePage.jsx"
+  },
+  {
+    "file": "seeker/provider-profile.png",
+    "group": "seeker",
+    "title": "ملف الجهة",
+    "route": "/seeker/companies/1",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyInfoPage.jsx"
+  },
+  {
+    "file": "seeker/review-editor.png",
+    "group": "seeker",
+    "title": "كتابة تقييم",
+    "route": "/seeker/opportunities/2",
+    "language": "ar",
+    "width": 1440,
+    "component": "components/CourseReviews.jsx"
+  },
+  {
+    "file": "seeker/saved.png",
+    "group": "seeker",
+    "title": "الفرص المحفوظة",
+    "route": "/seeker/saved-opportunities",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerSavedOpportunitiesPage.jsx"
+  },
+  {
+    "file": "seeker/settings-billing.png",
+    "group": "seeker",
+    "title": "الإعدادات",
+    "route": "/seeker/settings",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerSettingsPage.jsx"
+  },
+  {
+    "file": "seeker/study-plan.png",
+    "group": "seeker",
+    "title": "الخطة الدراسية",
+    "route": "/seeker/courses",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerCoursesPage.jsx"
+  },
+  {
+    "file": "seeker/training-detail-match.png",
+    "group": "seeker",
+    "title": "تفاصيل التدريب والتوافق",
+    "route": "/seeker/opportunities/1",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/OpportunityDetailsPage.jsx"
+  },
+  {
+    "file": "seeker/training.png",
+    "group": "seeker",
+    "title": "التدريب المخصص",
+    "route": "/seeker/trainings",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/SeekerJobsPage.jsx"
+  },
+  {
+    "file": "provider/actions-dropdown.png",
+    "group": "provider",
+    "title": "قائمة إجراءات الفرصة",
+    "route": "/company/jobs",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyJobsPage.jsx"
+  },
+  {
+    "file": "provider/analytics-en.png",
+    "group": "provider",
+    "title": "التحليلات بالإنجليزية",
+    "route": "/company/analytics",
+    "language": "en",
+    "width": 1440,
+    "component": "pages/CompanyAnalyticsPage.jsx"
+  },
+  {
+    "file": "provider/applicant-details.png",
+    "group": "provider",
+    "title": "تفاصيل المتقدم",
+    "route": "/company/applicants/1",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyApplicantDetailsPage.jsx"
+  },
+  {
+    "file": "provider/applicants-selected.png",
+    "group": "provider",
+    "title": "طلبات فرصة تدريب محددة",
+    "route": "/company/applicants",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyApplicantsPage.jsx"
+  },
+  {
+    "file": "provider/applicants.png",
+    "group": "provider",
+    "title": "طلبات المتقدمين",
+    "route": "/company/applicants",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyApplicantsPage.jsx"
+  },
+  {
+    "file": "provider/billing-dialog.png",
+    "group": "provider",
+    "title": "نافذة الخطة والفوترة",
+    "route": "/company/dashboard",
+    "language": "ar",
+    "width": 1440,
+    "component": "components/UpgradeModal.jsx"
+  },
+  {
+    "file": "provider/course-analytics.png",
+    "group": "provider",
+    "title": "تحليلات الدورات",
+    "route": "/company/analytics",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyAnalyticsPage.jsx"
+  },
+  {
+    "file": "provider/course-dashboard.png",
+    "group": "provider",
+    "title": "لوحة مزود الدورات",
+    "route": "/company/dashboard",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyOverviewPage.jsx"
+  },
+  {
+    "file": "provider/course-reviews.png",
+    "group": "provider",
+    "title": "تقييمات الدورات",
+    "route": "/company/jobs/2/reviews",
+    "language": "ar",
+    "width": 1440,
+    "component": "components/CourseReviews.jsx"
+  },
+  {
+    "file": "provider/create-opportunity.png",
+    "group": "provider",
+    "title": "إنشاء دورة",
+    "route": "/company/jobs",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyJobsPage.jsx"
+  },
+  {
+    "file": "provider/create-training.png",
+    "group": "provider",
+    "title": "إنشاء تدريب",
+    "route": "/company/jobs",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyJobsPage.jsx"
+  },
+  {
+    "file": "provider/edit-opportunity.png",
+    "group": "provider",
+    "title": "تعديل فرصة",
+    "route": "/company/jobs",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyJobsPage.jsx"
+  },
+  {
+    "file": "provider/interview-scheduling.png",
+    "group": "provider",
+    "title": "جدولة المقابلة",
+    "route": "/company/applicants/1",
+    "language": "ar",
+    "width": 1440,
+    "component": "components/CompanyApplicationStatusModal.jsx"
+  },
+  {
+    "file": "provider/jobs-mobile.png",
+    "group": "provider",
+    "title": "إدارة الفرص على الهاتف",
+    "route": "/company/jobs",
+    "language": "ar",
+    "width": 375,
+    "component": "pages/CompanyJobsPage.jsx"
+  },
+  {
+    "file": "provider/notifications.png",
+    "group": "provider",
+    "title": "الإشعارات",
+    "route": "/company/notifications",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/NotificationsPage.jsx"
+  },
+  {
+    "file": "provider/onboarding.png",
+    "group": "provider",
+    "title": "الإعداد الأولي",
+    "route": "/company/onboarding",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyOnboardingPage.jsx"
+  },
+  {
+    "file": "provider/opportunities.png",
+    "group": "provider",
+    "title": "إدارة الفرص",
+    "route": "/company/jobs",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyJobsPage.jsx"
+  },
+  {
+    "file": "provider/profile.png",
+    "group": "provider",
+    "title": "الملف الشخصي",
+    "route": "/company/profile",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyProfilePage.jsx"
+  },
+  {
+    "file": "provider/settings-billing.png",
+    "group": "provider",
+    "title": "الإعدادات",
+    "route": "/company/settings",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanySettingsPage.jsx"
+  },
+  {
+    "file": "provider/training-analytics.png",
+    "group": "provider",
+    "title": "تحليلات التدريب",
+    "route": "/company/analytics",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyAnalyticsPage.jsx"
+  },
+  {
+    "file": "provider/training-dashboard.png",
+    "group": "provider",
+    "title": "لوحة مزود التدريب",
+    "route": "/company/dashboard",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/CompanyOverviewPage.jsx"
+  },
+  {
+    "file": "admin/accounts-mobile.png",
+    "group": "admin",
+    "title": "الحسابات على الهاتف",
+    "route": "/admin/users",
+    "language": "ar",
+    "width": 375,
+    "component": "pages/AdminUsersPage.jsx"
+  },
+  {
+    "file": "admin/accounts.png",
+    "group": "admin",
+    "title": "إدارة الحسابات",
+    "route": "/admin/users",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/AdminUsersPage.jsx"
+  },
+  {
+    "file": "admin/course-providers.png",
+    "group": "admin",
+    "title": "جهات الدورات",
+    "route": "/admin/course-providers",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/AdminCompaniesPage.jsx"
+  },
+  {
+    "file": "admin/notification-dropdown.png",
+    "group": "admin",
+    "title": "قائمة الإشعارات",
+    "route": "/admin/overview",
+    "language": "ar",
+    "width": 1440,
+    "component": "components/NotificationBell.jsx"
+  },
+  {
+    "file": "admin/notifications.png",
+    "group": "admin",
+    "title": "الإشعارات",
+    "route": "/admin/notifications",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/NotificationsPage.jsx"
+  },
+  {
+    "file": "admin/opportunities.png",
+    "group": "admin",
+    "title": "إدارة الفرص",
+    "route": "/admin/jobs",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/AdminJobsPage.jsx"
+  },
+  {
+    "file": "admin/opportunity-details.png",
+    "group": "admin",
+    "title": "تفاصيل الفرصة",
+    "route": "/admin/jobs/2",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/AdminJobDetailsPage.jsx"
+  },
+  {
+    "file": "admin/overview-en.png",
+    "group": "admin",
+    "title": "لوحة الإدارة بالإنجليزية",
+    "route": "/admin/overview",
+    "language": "en",
+    "width": 1440,
+    "component": "pages/AdminOverviewPage.jsx"
+  },
+  {
+    "file": "admin/overview.png",
+    "group": "admin",
+    "title": "لوحة الإدارة",
+    "route": "/admin/overview",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/AdminOverviewPage.jsx"
+  },
+  {
+    "file": "admin/payments.png",
+    "group": "admin",
+    "title": "المدفوعات",
+    "route": "/admin/payments",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/AdminPaymentsPage.jsx"
+  },
+  {
+    "file": "admin/provider-verification.png",
+    "group": "admin",
+    "title": "تفاصيل الجهة والتوثيق",
+    "route": "/admin/companies/1",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/AdminCompanyProfilePage.jsx"
+  },
+  {
+    "file": "admin/providers.png",
+    "group": "admin",
+    "title": "إدارة الجهات والتوثيق",
+    "route": "/admin/companies",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/AdminCompaniesPage.jsx"
+  },
+  {
+    "file": "admin/review-moderation.png",
+    "group": "admin",
+    "title": "مراجعة التقييمات",
+    "route": "/admin/jobs/reviews",
+    "language": "ar",
+    "width": 1440,
+    "component": "components/CourseReviews.jsx"
+  },
+  {
+    "file": "admin/settings.png",
+    "group": "admin",
+    "title": "إعدادات المنصة",
+    "route": "/admin/settings",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/AdminSettingsPage.jsx"
+  },
+  {
+    "file": "admin/student-details.png",
+    "group": "admin",
+    "title": "تفاصيل الطالب",
+    "route": "/admin/seekers/1",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/AdminSeekerProfilePage.jsx"
+  },
+  {
+    "file": "admin/training-providers.png",
+    "group": "admin",
+    "title": "جهات التدريب",
+    "route": "/admin/training-providers",
+    "language": "ar",
+    "width": 1440,
+    "component": "pages/AdminCompaniesPage.jsx"
+  }
+]

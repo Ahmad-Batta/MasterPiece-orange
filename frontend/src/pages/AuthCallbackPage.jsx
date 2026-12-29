@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, CircleAlert } from 'lucide-react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
 import { dashboardPath, useAuth } from '../context/AuthContext';
@@ -10,19 +10,26 @@ import AuthLayout from '../components/AuthLayout';
 export default function AuthCallbackPage() {
   const { t } = useTranslation();
   const { completeOAuth } = useAuth();
-  const [searchParams] = useSearchParams();
+  const started = useRef(false);
   const navigate = useNavigate();
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     document.title = t('auth.callbackTitle');
-    const token = searchParams.get('token');
-    window.history.replaceState({}, document.title, '/auth/callback');
-    if (!token) {
+  }, [t]);
+
+  useEffect(() => {
+    // The exchange is single-use, including when StrictMode replays this effect.
+    if (started.current) return;
+    started.current = true;
+
+    const code = new URLSearchParams(window.location.hash.slice(1)).get('code');
+    window.history.replaceState(window.history.state, document.title, '/auth/callback');
+    if (!code) {
       setHasError(true);
       return;
     }
-    completeOAuth(token)
+    completeOAuth(code)
       .then(async (session) => {
         if (session.role === 'seeker') {
           try {
@@ -48,7 +55,7 @@ export default function AuthCallbackPage() {
         navigate(dashboardPath(session.role), { replace: true });
       })
       .catch(() => setHasError(true));
-  }, [completeOAuth, navigate, searchParams, t]);
+  }, [completeOAuth, navigate]);
 
   return (
     <AuthLayout>

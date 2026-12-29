@@ -52,6 +52,7 @@ class FreemiumPaymentTest extends TestCase
     {
         $seeker = $this->seeker();
         $company = $this->company();
+        $company->update(['verification_status' => 'verified']);
         $firstPost = $this->jobPost($company, 'Backend Engineer');
         $secondPost = $this->jobPost($company, 'Data Engineer');
         Sanctum::actingAs($seeker, ['role:seeker']);

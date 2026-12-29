@@ -68,6 +68,16 @@
     "governorates": { "Amman": "Amman", "Zarqa": "Zarqa", "Irbid": "Irbid", "Aqaba": "Aqaba", "Mafraq": "Mafraq", "Jarash": "Jarash", "Ajloun": "Ajloun", "Balqa": "Balqa", "Madaba": "Madaba", "Karak": "Karak", "Tafilah": "Tafilah", "Ma'an": "Ma'an" }
   },
   "provider": {
+    "cover": "Opportunity cover (required)",
+    "coverReplace": "Replace cover (optional)",
+    "coverHint": "Use an image you have permission to share. JPEG, PNG or WebP up to 2 MB. Recommended ratio 16:9.",
+    "coverInvalid": "Choose a valid JPEG, PNG or WebP image up to 2 MB.",
+    "coverRequired": "Upload a cover for the new opportunity.",
+    "technologies": "Technologies",
+    "technologyHint": "Enter one name at a time and press Add or Enter. New opportunities require at least one technology.",
+    "technologyLimit": "Enter 1 to 50 characters per name and up to 20 technologies.",
+    "technologyDuplicate": "This technology is already on the list.",
+    "technologyRequired": "Add at least one technology.",
     "workSchedule": "Work schedule",
     "workSchedules": { "Full-time": "Full-time", "Part-time": "Part-time", "Contract": "Contract", "Internship": "Internship", "Temporary": "Temporary" },
     "basicDetails": "Basic information",
@@ -118,6 +128,10 @@
     "statusUnknown": "Unknown status",
     "weeksUnit": "weeks",
     "lowCostHintGeneral": "Free or affordable courses may appear in relevant recommendations.",
+    "courseAgreementRequired": "Accept the 20% platform share in provider onboarding before publishing this course.",
+    "paidCourseCurrency": "Enter the course fee in Jordanian dinars and use JOD as the currency code.",
+    "courseFeeLocked": "This course has enrollments or payments. You cannot switch between free and paid.",
+    "courseTypeLocked": "A course with enrollments or payments cannot become training.",
     "profileTitle": "Provider type", "profileHint": "Choose courses or training in Jordan's tech sector. Close active opportunities before changing type.", "type": "Provider type", "selectType": "Choose provider type", "internship": "Training", "course": "Courses", "internship_provider": "Training provider", "course_provider": "Course provider", "legacy": "Earlier opportunity", "profileSaved": "Provider type saved.", "profileError": "Could not save provider type.", "closeActiveFirst": "Close active opportunities before changing provider type.",
     "opportunitiesTitle": "Manage courses and training", "opportunitiesIntro": "Create and update tech courses or training opportunities for learners and opportunity seekers in Jordan.", "currentType": "Your provider type", "changeType": "Change provider type", "courseShareHint": "CareerHub's share of course revenue:", "draftOnly": "Your provider is awaiting verification. You can save closed drafts; active publishing requires verification.", "create": "Create opportunity", "edit": "Edit opportunity", "title": "Opportunity title", "description": "Description", "location": "Location", "category": "Category", "selectCategory": "Select category (optional for providers)", "majors": "Target HU IT majors", "paths": "Target career paths", "targetRequired": "Select at least one option.", "internshipDetails": "Training details", "durationWeeks": "Duration in weeks", "courseDetails": "Course details", "feeAmount": "Course fee", "currency": "Currency code", "feeRequired": "Enter a nonnegative fee.", "lowCostHint": "Free courses and courses priced at 50 JOD or less may appear in low-cost recommendations.", "free": "Free", "fee": "{{amount}} {{currency}}", "weeks": "{{count}} weeks", "checkFields": "Check this value.", "saveError": "Could not save this opportunity.", "loadError": "Could not load your opportunities.", "created": "Opportunity created.", "updated": "Opportunity updated.", "deleted": "Opportunity deleted.", "closedInstead": "Opportunity closed to preserve its history.", "deleteConfirm": "Remove {{title}}? Opportunities with applications will be closed instead.", "close": "Close", "publish": "Publish", "emptyTitle": "No opportunities yet", "emptyBody": "Create a course or training opportunity. Unverified providers can save a closed draft."
   },
@@ -126,6 +140,17 @@
     "open": "Practice Interview (6 Questions)", "title": "Internship interview practice", "intro": "Practice six questions tailored to this internship and your study plan.", "signIn": "Sign in as a student to practice this interview.", "signInButton": "Sign in", "loadError": "Could not prepare the questions. Please try again.", "evaluateError": "Could not evaluate your answers. Please try again.", "fallbackNote": "These questions were prepared locally because AI is unavailable.", "questionNumber": "Question {{current}} of {{total}}", "hint": "Hint", "yourAnswer": "Your answer", "answerPlaceholder": "Write your answer here", "previous": "Previous", "next": "Next", "evaluate": "Evaluate my answers", "resultTitle": "Your practice results", "score": "Readiness score: {{score}} / 100", "scoreNote": "This is practice feedback based on answer detail, not a hiring decision.", "strengths": "Strengths", "tips": "Ways to improve", "feedback": "Feedback", "questionScore": "Question score: {{score}} / 100", "sampleAnswer": "Sample answer"
   },
   "opportunities": {
+    "course": "Course",
+    "trainingApplication": "Training application",
+    "courseEnrollment": "Course enrollment",
+    "enrollment": {
+      "apply": "Enroll",
+      "applying": "Enrolling…",
+      "appliedButton": "Enrolled",
+      "applied": "You have enrolled in the course.",
+      "alreadyApplied": "You are already enrolled or enrollment has closed.",
+      "applyError": "Could not enroll in this course. Try again."
+    },
     "trainingsTitle": "Explore training",
     "coursesTitle": "Explore courses",
     "exploreTitle": "Explore Other Fields",
@@ -1282,7 +1307,12 @@
   "companyOverview": {
     "trainingFree": "Training opportunities are completely free to publish, with no posting fees or commission.",
     "businessTitle": "Business performance",
-    "businessHint": "Course earnings and application progress from recorded activity.",
+    "courseIntro": "Course activity and reviews across all time, including closed courses.",
+    "businessHint": "Recorded revenue from paid courses across all time.",
+    "recentEnrollments": "Recent enrollments",
+    "viewEnrollments": "View enrollments",
+    "noEnrollments": "No confirmed enrollments yet.",
+    "enrollmentsUnavailable": "Open the enrollment list to view confirmed enrollments.",
     "businessHintTraining": "Application progress from recorded activity.",
     "grossRevenue": "Gross course revenue",
     "platformShare": "CareerHub share",
@@ -1311,14 +1341,14 @@
     "title": "Company overview", "intro": "Your tech courses, training opportunities, and applications in one place.", "workspace": "Company workspace", "navigationLabel": "Company navigation", "navigation": { "analytics": "Analytics", "overview": "Overview", "profile": "Company profile", "jobs": "Courses and training", "applicants": "Applicants", "settings": "Settings" }, "verification": { "verified": "Verified provider", "pending": "Verification under review", "unverified": "Verification required" }, "verificationHint": { "verified": "Your active opportunities can appear to learners and opportunity seekers.", "pending": "CareerHub is reviewing your company details and verification document.", "unverified": "Complete verification details before publishing public opportunities." }, "providerType": "Provider type", "courseShare": "CareerHub's share of course revenue:", "viewProfile": "View company profile", "activeJobs": "Active opportunities", "applicants": "Total applications", "quota": "Remaining AI analysis uses", "unlimited": "Unlimited", "recent": "Recent applications", "noApplicants": "No applications yet. Publish a course or training opportunity to get started.", "quickActions": "Quick actions", "postJob": "Manage courses and training", "reviewApplicants": "Review applications", "loadError": "Could not load the company overview."
   },
   "courseCheckout": {
-    "pay": "Pay for this course",
+    "pay": "Pay to enroll",
     "paid": "Payment confirmed. Your course enrollment is recorded.",
     "pending": "Your payment is being confirmed. Refresh this page shortly.",
     "cancelled": "Checkout was cancelled. You can try again.",
     "error": "Could not complete the course payment. Please try again or contact support.",
     "invalidCheckout": "Could not open a valid checkout link. Please try again.",
     "jodOnly": "This course cannot be checked out until its fee is set in JOD.",
-    "viewEnrollment": "View my course application"
+    "viewEnrollment": "View my enrollment"
   },
   "companySettings": { "title": "Company settings", "intro": "Manage your account and password." },
   "applicantDetails": {
@@ -1344,6 +1374,7 @@
     "notProvided": "Not provided"
   },
   "companyApplicants": {
+    "courseEnrollment": "Course enrollment",
     "title": "Course and training applications", "intro": "Review applications for your opportunities and use saved reports when available.", "total": "Applications", "scored": "AI analysis reports on this page", "shortlisted": "Shortlisted applications", "job": "Course or training opportunity", "selectJob": "Choose an opportunity", "allStatuses": "All statuses", "sort": "Sort applications", "byScore": "Highest match", "byNewest": "Newest first", "chooseJob": "Choose an opportunity to review applications", "chooseJobHint": "Select one of your courses or training opportunities above.", "empty": "No applications found", "emptyHint": "Choose another opportunity or review the selected status.", "loadError": "Could not load applications. Please try again.", "retry": "Try again", "unknown": "Unknown applicant", "noHeadline": "Specialization not provided", "statusOther": "Earlier status", "insights": "AI analysis and interview", "match": "Match percentage", "profile": "Applicant profile", "reviewAi": "Analyze / refresh with AI", "reviewed": "AI report updated.", "reviewError": "Could not refresh the AI report.", "strengths": "Strengths", "weaknesses": "Gaps to discuss", "noReport": "No analysis report is available for this application.", "questions": "Tailored interview questions", "copy": "Copy questions", "copied": "Questions copied.", "copyError": "Could not copy questions.", "decision": "Update application status", "interviewDate": "Interview date and time", "interviewLink": "Interview link", "notes": "Private company notes", "saved": "Application updated.", "saveError": "Could not update this application.", "status": { "Applied": "Applied", "Shortlisted": "Shortlisted", "Interview Scheduled": "Interview scheduled", "Offered": "Offer made", "Rejected": "Rejected", "Pending": "Pending", "Interview": "Interview" }
   },
   "companyWorkspace": {
@@ -1361,6 +1392,9 @@
     "plansAvailable": "Upgrade options are available in your account."
   },
   "reviews": {
+    "outOf": "{{rating}} out of {{max}}",
+    "cardCount_one": "{{number}} review",
+    "cardCount_other": "{{number}} reviews",
     "write": "Write a review",
     "verified": "Verified enrollment",
     "publicNotice": "Your full name and profile photo will appear publicly with your review. If you have no photo, your initials will appear instead.",

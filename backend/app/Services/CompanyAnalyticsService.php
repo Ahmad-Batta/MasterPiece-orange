@@ -38,15 +38,7 @@ class CompanyAnalyticsService
         $applications = Application::query()->whereIn('applications.job_post_id', $postIds);
         $date = 'applications.applied_at';
         if ($courses) {
-            // The enrollment scope checks eligibility. The join supplies the confirmation time for paid courses.
-            $applications->confirmedCourseEnrollment()
-                ->leftJoin('course_payments as payment', function ($join): void {
-                    $join->on('payment.application_id', '=', 'applications.application_id')
-                        ->on('payment.seeker_id', '=', 'applications.seeker_id')
-                        ->on('payment.job_post_id', '=', 'course.post_id')
-                        ->on('payment.company_id', '=', 'course.company_id')
-                        ->where('course.course_fee_amount', '>', 0);
-                });
+            $applications->confirmedCourseEnrollment();
             $date = 'COALESCE(payment.paid_at, applications.applied_at)';
         }
 

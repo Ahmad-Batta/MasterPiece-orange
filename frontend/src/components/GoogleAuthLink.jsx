@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { motion } from 'motion/react';
+import { m as motion } from 'motion/react';
 
 function googleRedirectUrl(role) {
   const configuredApi = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';

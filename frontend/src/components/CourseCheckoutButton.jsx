@@ -1,3 +1,4 @@
+import { displayNumber } from '../utils/displayFormat';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -7,11 +8,12 @@ import { getApiData } from '../utils/apiResponse';
 import Button from './Button';
 
 export default function CourseCheckoutButton({ courseId, amount, currency, fullWidth = false, onPaid }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { role } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [status, setStatus] = useState('unpaid');
+  const [pendingAmount, setPendingAmount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -32,6 +34,7 @@ export default function CourseCheckoutButton({ courseId, amount, currency, fullW
         if (!active) return;
         const payment = getApiData(response);
         setStatus(payment.status);
+        setPendingAmount(payment.status === 'pending' ? payment.gross_amount : null);
         setError(false);
         if (payment.status === 'paid') {
           setMessage(t('courseCheckout.paid'));
@@ -83,7 +86,7 @@ export default function CourseCheckoutButton({ courseId, amount, currency, fullW
     {currency !== 'JOD' ? <p className="text-sm text-[#B91C1C]" role="alert">{t('courseCheckout.jodOnly')}</p>
       : status === 'paid' ? <Link to="/seeker/applications" className={`button-secondary ${fullWidth ? 'w-full' : ''}`}>{t('courseCheckout.viewEnrollment')}</Link>
         : <Button className={fullWidth ? 'w-full' : ''} onClick={checkout} loading={busy} disabled={loading}>
-          {loading ? t('common.loading') : <>{t('courseCheckout.pay')} <bdi dir="ltr" className="tabular-nums">{Number(amount).toFixed(2)} JOD</bdi></>}
+          {loading ? t('common.loading') : <>{t('courseCheckout.pay')} <bdi dir="ltr" className="tabular-nums">{displayNumber(pendingAmount ?? amount, i18n.language, 2)} JOD</bdi></>}
         </Button>}
   </div>;
 }

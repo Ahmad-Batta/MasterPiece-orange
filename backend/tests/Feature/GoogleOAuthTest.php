@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Seeker;
+use App\Services\GoogleOAuthExchange;
 use App\Services\GoogleOAuthState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\RedirectResponse;
@@ -62,7 +63,7 @@ class GoogleOAuthTest extends TestCase
         $this->assertSame(['role:seeker'], PersonalAccessToken::findToken($response->json('data.token'))->abilities);
     }
 
-    public function test_google_callback_creates_a_seeker_and_redirects_with_a_sanctum_token(): void
+    public function test_browser_callback_issues_only_a_temporary_code_until_successful_exchange(): void
     {
         config(['services.frontend_url' => 'http://localhost:5173']);
         $this->mockGoogleUser(SocialiteUser::fake([
@@ -76,16 +77,63 @@ class GoogleOAuthTest extends TestCase
         $response = $this->get('/api/auth/google/callback?state='.urlencode($state));
         $response->assertRedirect();
         $location = $response->headers->get('Location');
-        $this->assertStringStartsWith('http://localhost:5173/auth/callback?', $location);
+        $this->assertNull(parse_url($location, PHP_URL_QUERY));
+        $this->assertStringStartsWith('http://localhost:5173/auth/callback#code=', $location);
+        $this->assertStringNotContainsString('token=', $location);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
 
-        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
-        $this->assertSame('seeker', $query['role'] ?? null);
-        $this->assertNotEmpty($query['token'] ?? null);
+        parse_str(parse_url($location, PHP_URL_FRAGMENT), $fragment);
+        $this->assertSame(['code'], array_keys($fragment));
+        $this->assertSame(64, strlen($fragment['code']));
+        $session = $this->postJson('/api/auth/google/exchange', $fragment);
+        $session->assertOk()->assertJsonPath('data.role', 'seeker');
+        $this->assertTrue($session->headers->hasCacheControlDirective('no-store'));
         $seeker = Seeker::query()->where('email', 'new-google@example.com')->firstOrFail();
         $this->assertSame('New', $seeker->{'first name'});
         $this->assertSame('Google Seeker', $seeker->{'last name'});
         $this->assertStringStartsWith('$2y$', $seeker->password);
-        $this->assertNotNull(PersonalAccessToken::findToken($query['token']));
+        $this->assertSame($seeker->getKey(), PersonalAccessToken::findToken($session->json('data.token'))->tokenable_id);
+    }
+
+    public function test_expired_google_code_does_not_create_a_session(): void
+    {
+        $student = $this->googleStudent();
+        $code = app(GoogleOAuthExchange::class)->issue('seeker', $student->getKey());
+        $this->travel(61)->seconds();
+
+        $this->postJson('/api/auth/google/exchange', ['code' => $code])->assertUnauthorized();
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    public function test_only_one_request_can_exchange_a_code_and_the_browser_cannot_choose_the_role(): void
+    {
+        $student = $this->googleStudent();
+        $code = app(GoogleOAuthExchange::class)->issue('seeker', $student->getKey());
+
+        $this->postJson('/api/auth/google/exchange', ['code' => $code, 'role' => 'admin'])
+            ->assertOk()->assertJsonPath('data.role', 'seeker');
+        $this->postJson('/api/auth/google/exchange', ['code' => $code])->assertUnauthorized();
+        $this->assertDatabaseCount('personal_access_tokens', 1);
+    }
+
+    public function test_invalid_google_codes_and_accounts_suspended_after_the_callback_are_rejected(): void
+    {
+        $this->postJson('/api/auth/google/exchange', [])->assertUnprocessable();
+        $this->postJson('/api/auth/google/exchange', ['code' => 'invalid'])->assertUnprocessable();
+        $this->postJson('/api/auth/google/exchange', ['code' => str_repeat('a', 64)])->assertUnauthorized();
+
+        $student = $this->googleStudent();
+        $code = app(GoogleOAuthExchange::class)->issue('seeker', $student->getKey());
+        $student->update(['is_active' => false]);
+        $this->postJson('/api/auth/google/exchange', ['code' => $code])->assertForbidden();
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
+    private function googleStudent(): Seeker
+    {
+        $category = Category::query()->create(['category_name' => 'IT']);
+
+        return $this->makeSeeker($category, 'oauth-regression@example.test');
     }
 
     public function test_google_company_state_creates_a_company_account(): void

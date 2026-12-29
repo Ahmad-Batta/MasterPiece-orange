@@ -1,3 +1,7 @@
+import OpportunityMedia from '../components/OpportunityMedia';
+import { displayLocale, displayDate } from '../utils/displayFormat';
+import { localizedSpecialization } from '../utils/opportunitySpecialization';
+import { displayCompanyLocation } from '../utils/profileOptions';
 import { useCallback, useEffect, useState } from 'react';
 import { Archive, BriefcaseBusiness, CircleAlert, Edit3, LoaderCircle, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -70,30 +74,28 @@ function EditJobModal({ job, categories, onClose, onSaved }) {
 
 function AdminOpportunityCard({ job, t, language, returnTo, busy, onEdit, onStatus, onRemove }) {
   const majorNames = (job.target_major_codes || []).map((code) => t(`opportunities.catalogFallback.${code}`, { defaultValue: t('provider.unknownTarget') }));
-  const specialization = majorNames.length ? majorNames.join(' · ') : job.category || t('admin.catalog.jobs.categoryUnknown');
-  const created = job.created_at ? new Date(job.created_at) : null;
-  const createdText = created && !Number.isNaN(created.getTime())
-    ? new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en-US', { dateStyle: 'medium' }).format(created)
-    : t('admin.jobDetails.notProvided');
+  const specialization = majorNames.length ? majorNames.join(' · ') : localizedSpecialization(job.category, t) || t('admin.catalog.jobs.categoryUnknown');
+  const createdText = displayDate(job.created_at, language) || t('admin.jobDetails.notProvided');
   const facts = [
     ['specialization', specialization],
-    ['location', job.location || t('admin.catalog.jobs.locationUnknown')],
+    ['location', displayCompanyLocation(job.location, t) || t('admin.catalog.jobs.locationUnknown')],
     ['jobType', job.job_type || t('admin.catalog.jobs.typeUnknown')],
   ];
 
   return <article className="min-w-0 rounded-xl border border-[#E5E2D9] bg-white p-6 shadow-sm">
+    <div className="mb-4 max-w-sm"><OpportunityMedia item={job} /></div>
     <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E5E2D9] pb-6">
       <div className="min-w-0 space-y-2">
-        <Link className="block break-words text-lg font-semibold text-[#2B362E] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to={`/admin/jobs/${job.id}`} state={{ returnTo }} dir="auto">{job.title}</Link>
-        <p className="text-xs text-[#1C221E]/60" dir="ltr">#{job.id}</p>
+        <Link className="block break-words text-lg font-semibold text-[#2B362E] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to={`/admin/jobs/${job.id}`} state={{ returnTo }}><bdi dir="auto">{job.title}</bdi></Link>
+        <p className="text-xs text-[#1C221E]/60"><bdi dir="ltr">#{job.id}</bdi></p>
       </div>
       <StatusPill tone={job.status === 'active' ? 'success' : 'warning'}>{t(`admin.catalog.status.${job.status}`, { defaultValue: t('admin.catalog.status.unknown') })}</StatusPill>
     </header>
     <dl className="grid gap-x-6 gap-y-4 py-6 text-sm sm:grid-cols-2 xl:grid-cols-3">
-      <div className="min-w-0"><dt className="text-xs text-[#1C221E]/65">{t('admin.catalog.jobs.columns.company')}</dt><dd className="mt-1 break-words" dir="auto">{job.company?.id ? <Link className="font-medium text-[#2B362E] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to={`/admin/companies/${job.company.id}`} state={{ returnTo }}>{job.company.name}</Link> : t('admin.catalog.jobs.companyUnknown')}</dd><p className="mt-1 text-xs text-[#1C221E]/60">{t(`admin.usersCompanies.providerTypes.${job.provider_type || 'untyped'}`)}</p></div>
-      {facts.map(([key, value]) => <div key={key} className="min-w-0"><dt className="text-xs text-[#1C221E]/65">{t(`admin.jobDetails.${key}`)}</dt><dd className="mt-1 break-words text-[#1C221E]" dir="auto">{value}</dd></div>)}
-      <div><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.applicantsCount')}</dt><dd className="mt-1 tabular-nums text-[#1C221E]" dir="ltr">{new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en-US').format(job.applicants_count ?? 0)}</dd></div>
-      <div><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.posted')}</dt><dd className="mt-1 tabular-nums text-[#1C221E]" dir="ltr">{createdText}</dd></div>
+      <div className="min-w-0"><dt className="text-xs text-[#1C221E]/65">{t('admin.catalog.jobs.columns.company')}</dt><dd className="mt-1 break-words">{job.company?.id ? <Link className="font-medium text-[#2B362E] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" to={`/admin/companies/${job.company.id}`} state={{ returnTo }}><bdi>{job.company.name}</bdi></Link> : t('admin.catalog.jobs.companyUnknown')}</dd><p className="mt-1 text-xs text-[#1C221E]/60">{t(`admin.usersCompanies.providerTypes.${job.provider_type || 'untyped'}`)}</p></div>
+      {facts.map(([key, value]) => <div key={key} className="min-w-0"><dt className="text-xs text-[#1C221E]/65">{t(`admin.jobDetails.${key}`)}</dt><dd className="mt-1 break-words text-[#1C221E]"><bdi dir="auto">{value}</bdi></dd></div>)}
+      <div><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.applicantsCount')}</dt><dd className="mt-1 tabular-nums text-[#1C221E]"><bdi dir="ltr">{new Intl.NumberFormat(displayLocale(language)).format(job.applicants_count ?? 0)}</bdi></dd></div>
+      <div><dt className="text-xs text-[#1C221E]/65">{t('admin.jobDetails.posted')}</dt><dd className="mt-1 tabular-nums text-[#1C221E]"><bdi dir="auto">{createdText}</bdi></dd></div>
     </dl>
     <footer className="flex flex-wrap gap-2 border-t border-[#E5E2D9] pt-6">
       <Link className={actionClass} to={`/admin/jobs/${job.id}`} state={{ returnTo }}>{t('admin.jobDetails.viewDetails')}</Link>
@@ -124,7 +126,7 @@ export default function AdminJobsPage() {
   const [attempt, setAttempt] = useState(0);
   const [busyId, setBusyId] = useState(null);
   const [editing, setEditing] = useState(null);
-  const count = new Intl.NumberFormat(i18n.language === 'ar' ? 'ar-JO' : 'en-US');
+  const count = new Intl.NumberFormat(displayLocale(i18n.language));
 
   useEffect(() => { const timer = window.setTimeout(() => setQuery(search.trim()), 250); return () => window.clearTimeout(timer); }, [search]);
   useEffect(() => setPage(1), [query, status, specialization, providerType]);

@@ -99,12 +99,14 @@ class AdminController extends Controller
                     ->get(['post_id', 'title', 'status', 'created_at'])
                     ->map(fn (JobPost $post): array => ['id' => $post->post_id, 'title' => $post->title, 'status' => $post->status, 'created_at' => $post->created_at])->all(),
             ];
-            $posts = $user->jobPosts()->with(['category', 'job.category'])->withCount('applications')
+            $posts = $user->jobPosts()->with(['category', 'job.category'])
+                ->withCount(['applications' => fn ($items) => $items->countable()])
                 ->orderByDesc('created_at')->orderByDesc('post_id')
                 ->paginate($filters['jobs_per_page'] ?? 10, ['*'], 'jobs_page', $filters['jobs_page'] ?? 1);
             $details['job_posts'] = $this->paginated($posts, fn (JobPost $post): array => [
                 'id' => $post->post_id,
                 'title' => $post->title,
+                ...$post->opportunityMedia(),
                 'category' => $post->category?->category_name ?? $post->job?->category?->category_name,
                 'job_type' => $post->job?->job_type,
                 'location' => $post->location ?? $post->job?->location ?? $user->location,
@@ -335,7 +337,7 @@ class AdminController extends Controller
         ]);
 
         $post = JobPost::query()->with(['company', 'category', 'job.category'])->findOrFail($id);
-        $applications = $post->applications()->with('seeker')
+        $applications = $post->applications()->countable()->with('seeker')
             ->orderByDesc('applied_at')->orderByDesc('application_id')
             ->paginate($filters['applicants_per_page'] ?? 10, ['*'], 'applicants_page', $filters['applicants_page'] ?? 1);
 
@@ -365,6 +367,7 @@ class AdminController extends Controller
             'category_id' => $post->category_id ?? $post->job?->category_id,
             'title' => $post->title,
             'description' => $post->content,
+            ...$post->opportunityMedia(),
             'requirements' => $skills,
             'required_skills' => $skills,
             'responsibilities' => null,

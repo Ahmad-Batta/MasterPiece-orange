@@ -1,8 +1,10 @@
+import { displayDigits } from '../utils/displayFormat';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, Bookmark, BookOpen, BriefcaseBusiness, Building2, ChartNoAxesCombined, Compass, CreditCard, LayoutDashboard, LogOut, Menu, Search, Settings2, ShieldCheck, UserRound, Users, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../api/axios';
+import DashboardFooter from '../components/DashboardFooter';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import ProfileAvatar from '../components/ProfileAvatar';
 import NotificationBell from '../components/NotificationBell';
@@ -49,7 +51,7 @@ const companyNavigation = [
 const navigationGroups = ['workspace', 'opportunities', 'account'];
 
 export default function DashboardLayout() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { role, user, logout } = useAuth();
   const isSeeker = role === 'seeker';
   const isCompany = role === 'company';
@@ -154,35 +156,43 @@ export default function DashboardLayout() {
   if (isDesktop && !desktopSidebarOpen) sidebarPosition = 'hidden';
   if (!isDesktop && !mobileSidebarOpen) sidebarPosition = '-translate-x-full rtl:translate-x-full';
 
-  const reloadProfile = useCallback(async (signal) => {
+  const profileRequest = useRef(null);
+  const reloadProfile = useCallback(async () => {
+    profileRequest.current?.abort();
+    const controller = new AbortController();
+    profileRequest.current = controller;
+    const signal = controller.signal;
     setProfileLoading(true);
     setProfileError(false);
     try {
       const response = await api.get(isCompany ? '/company/profile' : '/seeker/profile', { signal });
-      if (!signal?.aborted) setProfile(getApiData(response));
+      if (!signal.aborted) setProfile(getApiData(response));
     } catch (error) {
-      if (!signal?.aborted && error.code !== 'ERR_CANCELED') setProfileError(true);
+      if (!signal.aborted && error.code !== 'ERR_CANCELED') setProfileError(true);
     } finally {
-      if (!signal?.aborted) setProfileLoading(false);
+      if (!signal.aborted) setProfileLoading(false);
     }
   }, [isCompany]);
 
   useEffect(() => {
     if (!isSeeker && !isCompany) return undefined;
-    let controller;
-    const refresh = () => {
-      controller?.abort();
-      controller = new AbortController();
-      reloadProfile(controller.signal);
-    };
-    refresh();
+    reloadProfile();
     const events = ['careerhub:billing-updated', 'careerhub:quota-exceeded'];
-    events.forEach((event) => window.addEventListener(event, refresh));
+    events.forEach((event) => window.addEventListener(event, reloadProfile));
     return () => {
-      controller.abort();
-      events.forEach((event) => window.removeEventListener(event, refresh));
+      profileRequest.current?.abort();
+      events.forEach((event) => window.removeEventListener(event, reloadProfile));
     };
   }, [isSeeker, isCompany, reloadProfile]);
+
+  const previousPath = useRef(location.pathname);
+  useEffect(() => {
+    const changedPage = previousPath.current !== location.pathname;
+    previousPath.current = location.pathname;
+    if (isCompany && changedPage && location.pathname === '/company/dashboard') {
+      reloadProfile();
+    }
+  }, [isCompany, location.pathname, reloadProfile]);
 
   const loadPendingVerifications = useCallback(async (signal) => {
     try {
@@ -245,13 +255,13 @@ export default function DashboardLayout() {
               to={to}
               end={end}
               onClick={() => setMobileSidebarOpen(false)}
-              className={({ isActive }) => `inline-flex min-h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 ${(isActive || (role === 'admin' && adminDetailSection === key)) ? role === 'admin' ? 'bg-[#2B362E]/10 text-[#2B362E]' : 'bg-[#2B362E] text-white' : 'text-[#1C221E] hover:bg-[#FAF9F5] hover:text-[#2B362E]'}`}
+              className={({ isActive }) => `inline-flex min-h-10 w-full shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E] focus-visible:ring-offset-2 ${(isActive || (role === 'admin' && adminDetailSection === key)) ? 'bg-[#2B362E] text-white' : 'text-[#1C221E] hover:bg-[#FAF9F5] hover:text-[#2B362E]'}`}
             >
               <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               {key === 'notifications' ? t('notifications.title') : t(isCompany ? `companyOverview.navigation.${key}` : `${isSeeker ? 'seeker' : 'admin'}.navigation.${key}`)}
               {!isCompany && (key === 'trainingProviders' || key === 'courseProviders') && preferences.showPendingVerificationBadge && pendingVerifications[key] > 0 && (
                 <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full border border-[#E6D7C8] bg-[#F5EFEA] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#8E6B4D]" dir="ltr" aria-label={t('admin.navigation.pendingVerifications', { count: pendingVerifications[key] })}>
-                  {pendingVerifications[key] > 99 ? '99+' : pendingVerifications[key]}
+                  {displayDigits(pendingVerifications[key] > 99 ? '99+' : pendingVerifications[key], i18n.language)}
                 </span>
               )}
             </NavLink>
@@ -267,14 +277,14 @@ export default function DashboardLayout() {
         </div>}
       </aside>
 
-      <div className={`min-w-0 flex-1 ${isDesktop && desktopSidebarOpen ? role === 'admin' ? 'lg:ms-64' : 'lg:ms-60' : ''}`}>
+      <div className={`flex min-h-dvh min-w-0 flex-1 flex-col ${isDesktop && desktopSidebarOpen ? role === 'admin' ? 'lg:ms-64' : 'lg:ms-60' : ''}`}>
         <header className={`sticky top-0 z-20 border-b bg-white/95 backdrop-blur ${role === 'admin' ? 'border-[#E5E2D9]' : 'border-[#E5E2DC]'}`}>
           <div className={`mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 ${isCompany ? 'min-h-14 py-1' : 'min-h-16 py-2'}`}>
             <div className="flex min-w-0 items-center gap-2">
               <button ref={menuButtonRef} type="button" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E5E2D9] bg-white text-[#2B362E] hover:bg-[#FAF9F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A37E5E]" onClick={toggleSidebar} aria-label={sidebarButtonLabel} aria-expanded={sidebarVisible} aria-controls="dashboard-sidebar"><Menu className="h-5 w-5" aria-hidden="true" /></button>
               {(isSeeker || isCompany) && <ProfileAvatar src={imageUrl} name={displayName} className="h-8 w-8 text-xs" />}
               <div className="min-w-0">
-              <p className={`truncate font-semibold text-[#2B362E] ${role === 'admin' ? 'text-base' : 'text-sm'}`} dir="auto">{displayName}</p>
+              <p className={`truncate font-semibold text-[#2B362E] ${role === 'admin' ? 'text-base' : 'text-sm'}`}><bdi dir="auto">{displayName}</bdi></p>
               <span className={`inline-flex items-center gap-1 text-xs text-[#1C221E]/65 ${role === 'admin' ? 'rounded-full border border-[#E5E2D9] bg-[#FAF9F5] px-2 py-0.5' : ''}`}>
                 {isSeeker ? t('profileView.seekerRole') : isCompany ? t('admin.usersCompanies.roles.company') : <><ShieldCheck className="h-3 w-3 text-[#A37E5E]" strokeWidth={1.75} aria-hidden="true" />{t('admin.shell.roleBadge')}</>}
               </span>
@@ -293,11 +303,12 @@ export default function DashboardLayout() {
           </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8" aria-live="polite">
+        <main id="main-content" className="mx-auto w-full max-w-7xl grow px-4 py-6 sm:px-6 sm:py-8 lg:px-8" aria-live="polite">
           <Suspense fallback={<div className="grid gap-6" role="status" aria-label={t('common.loading')}><div className="h-10 w-1/3 rounded-lg bg-[#E5E2D9]/60" /><div className="surface-card h-64 animate-pulse bg-[#E5E2D9]/60" /></div>}>
             <Outlet context={{ profile, setProfile, profileLoading, profileError, reloadProfile, refreshNotificationCount }} />
           </Suspense>
         </main>
+        <DashboardFooter />
       </div>
     </div>
   );

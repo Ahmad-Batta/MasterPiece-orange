@@ -1,3 +1,4 @@
+import { displayLocale } from '../utils/displayFormat';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,7 +20,7 @@ export default function PaginationBar({ page, lastPage, onChange, disabled = fal
   const total = Number(lastPage);
   if (!Number.isInteger(total) || total < 1 || (total === 1 && !showSinglePage)) return null;
   const current = Math.min(total, Math.max(1, Number(page) || 1));
-  const format = new Intl.NumberFormat(i18n.resolvedLanguage || i18n.language, { useGrouping: false });
+  const format = new Intl.NumberFormat(displayLocale(i18n.language), { useGrouping: false });
   const text = (key) => t(`common.pagination.${key}`);
 
   return (
